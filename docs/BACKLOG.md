@@ -164,16 +164,16 @@ needs; and someone who has never played it gets through the apprenticeship witho
   battery and starter state; a dead mag sputters; a flooded engine coughs; a good start catches.
   Varied, layered sounds rather than one tone. Acceptance: each start state has its sound; self-test
   checks the state-to-sound mapping.
-- **BT3. Text size** (beta tip 40). A text-size setting (Small, Medium, Large) applied to the sheets,
+- ~~**BT3. Text size** (beta tip 40). A text-size setting (Small, Medium, Large) applied to the sheets,
   cards and HUD; everything still fits at 1280x720 at Large. Acceptance: self-test measures fit at
   each size; screenshots.
 - **BT4. The economy over a long career** (beta tip 45). A simulation of 20+ jobs at each difficulty
   with typical mistakes: cash never runs away or starves; pay, fee, guess charge and parts tuned
   from the numbers. Acceptance: the run's figures written up; any change to `ECONOMY`, `HANGAR_FEE`
   or `WRONG_GUESS` agreed with Thad.
-- **BT5. Roadmap status brought up to date.** `docs/ROADMAP_STATUS.md` still says mail order takes a
+- ~~**BT5. Roadmap status brought up to date.** `docs/ROADMAP_STATUS.md` still says mail order takes a
   day, keys aren't remappable and the like. Re-check every tip against the code. Acceptance: each
-  status line cites the code or check that shows it.
+  status line cites the code or check that shows it.~~ In iteration 40.
 - **BT6. A first-time player test** (tip 20). Someone who hasn't played it plays the apprenticeship
   from a fresh install while Claude reads the play log; what they get stuck on becomes backlog items.
   Needs Thad to find the player. Acceptance: the session's notes and the items it produced.

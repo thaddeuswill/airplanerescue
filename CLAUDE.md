@@ -21,6 +21,7 @@ godot --headless --path . -- --self-test --all-faults          # every fault one
 godot --headless --path . -- --self-test --faults=tire,magneto # a chosen set
 godot --headless --path . -- --self-test --difficulty=hard     # easy, medium (default) or hard
 godot --headless --path . -- --self-test --tutorial=2         # play apprenticeship lesson 1, 2 or 3
+godot --headless --path . -- --self-test --text-fit            # every sheet fits 1280x720 at each text size (=prefix writes screenshots)
 ```
 
 - Run the plain self-test several times: faults are random, so one pass proves little.

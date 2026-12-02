@@ -1,0 +1,522 @@
+# Backlog
+
+Ordered: the top is next. Thad sets the order (`docs/PROCESS.md`). Each item has its acceptance
+criteria. Done items move to the iteration log in `docs/PROCESS.md`.
+
+## Current iteration
+
+**Iteration 38 (2026-11-26): walk round the engine by arrows; only the jobs you have the tools for
+(E1).** Toward beta. Taken ahead of the BT items as Thad's newest request about the core loop.
+
+- **Goal**: the open engine is explored by moving round it, and a part never offers work you can't do.
+- **Items (E1)**, settled at planning:
+  - Arrows on the picture's edges, each labelled with where it goes, move you round the open
+    engine as if walking round it: from the left side, right to the rear accessory case, up to the
+    top, down underneath; from the rear case, right on to the firewall, left back to the side; from
+    the top or underneath, back down or up to the side, right to the rear case; and so on. Every
+    view is reached by arrows alone. The view tabs under the picture go (the arrows replace them);
+    "Close the cowl" stays where it is.
+  - No front view this iteration: there's no art for one and its parts would need placing; it goes
+    in the backlog as E2. The other spots (wheels, tail, cabin) keep their tabs; they have one row of
+    views, not an engine to walk round.
+  - Tools: a part offers only the jobs whose tool is in your roll (or, for an instrument, in your
+    hand), on every difficulty. Easy no longer lists the rest greyed out; instead a quiet line on
+    the card says what would open more work there and where it is ("More work here with the timing
+    light (red toolbox)").
+- **Risk gate**: what could break: a view no longer reachable (checked: the self-test walks the
+  arrows from the side and reaches every view, and each arrow's way back exists); the self-test's
+  own walk of the views (it calls the view change directly; kept); a job that can't be found or
+  fixed on Easy without the greyed hint (the quiet line keeps the hint; the self-test checks no
+  card offers a job without its tool and that Easy shows the line when one is missing); arrows over
+  parts or the tool roll at 1280x720 (they sit in the margin round the picture; screenshots).
+  No numbers, no save change.
+- **Acceptance**: as E1.
+
+## Next
+
+### Toward beta (ordered by Claude at Thad's request, 2026-11-24: "our goal right now is to get to beta")
+
+**Beta, for this game** (from `docs/DEVELOPMENT_STAGES.md` stage 4, polish and feel): every system in
+the game is in and reads clearly; no known crash, soft-lock or lost save; the money balanced over a
+long career; the actions you repeat feel and sound right; text can be read at the size a player
+needs; and someone who has never played it gets through the apprenticeship without help.
+
+- ~~**T1. A parse error must fail the self-test, not hang it** (found in iteration 14, proposed by
+  Claude). The watchdog lives in `selftest.gd`, so a script that doesn't parse leaves Godot idle
+  with no output until something outside kills it. Acceptance: a deliberate parse error ends the
+  run non-zero within a minute, saying where.~~ In iteration 29.
+- ~~**F5. Don't pay for the owner's fuel** (Thad, 2026-11-23: "i dont think we should pay for the fuel
+  in the plane because its not our plane"). Today the fuel truck bill for the customer's plane
+  comes out of your pocket and shows under Fuel on the ticket (with your own flight there). The
+  owner's plane is fuelled at the owner's cost: billed to the owner like supplies, or not a cost to
+  you at all; your own flight to the job stays yours. Acceptance: the fuel truck costs you nothing
+  net; the ticket's Fuel line is your trip only; the map's estimate drops the plane's fuel;
+  self-test checks.~~ In iteration 30.
+- ~~**K1. The references within reach** (Thad, 2026-11-24: "we need to have the parts catalog and
+  maintenance manual and the exploded diagram of the IPC easily accessible"). Today the service
+  manual opens on N (at the job's page, with each chapter's exploded drawing after its procedures),
+  but the parts catalog only opens at the parts shed or the hangar's mail-order box, and the IPC
+  drawing for the part in hand takes paging. Wanted: all three a key or a click away wherever you
+  work: the manual at the job's procedure, the IPC exploded drawing for the part you're on (with its
+  part numbers), and the parts catalog to look up a part and its price (buying still where the parts
+  are sold, or by mail). To settle at planning: keys or a references tab on one sheet; whether
+  looking up opens the shop or a read-only catalog. Acceptance: from the walk-around, a work scene
+  and the work order, each of the three opens in one action at the right page; self-test opens
+  each from each place; screenshots.~~ In iteration 31.
+- ~~**M1. Difficulty first on the calls; the plane's papers when you arrive** (Thad, 2026-11-23:
+  "differential the text so you can easyly find out what you need thats important, where, how
+  difficult and, how much i am getting paid the accept screen should have the logbook and the pilot
+  discrepancy on there before you fix the plane"; corrected: "no it shows you the logs and
+  everything after you accept not before the only thing that matters is difficulty of the job").
+  - The call list: difficulty is the most prominent thing in each row; where and pay set apart
+    next; parts, fuel, fee and distance smaller and quieter. The owner's story of what happened
+    stays on each call, readable (Thad: "you can keep the story of what happened").
+  - After you accept and arrive, before any work: a screen with the plane's logbook (its past
+    entries) and the pilot's discrepancy (the squawk as written up). Then on to the walk-around.
+  - Needs: the planes have no past logbook entries today; M1 makes a few per plane (from its
+    years sat and type), plain and short.
+  - Acceptance: on the call list difficulty is the largest text in each row; on arrival the
+    logbook and discrepancy screen comes before the first spot can be worked; self-test checks
+    both; screenshots at 1280x720.~~ In iteration 32.
+- ~~**H1. The plane's history, deeper** (Thad, 2026-11-25: "i think the history of the airplane on the
+  log books lets expand on that"). Today the papers show three generic entries from a short list.
+  Wanted: a history worth reading that tells a mechanic something: entries tied to the plane's real
+  faults where a sharp reader would catch a clue (the last oil change long ago on a plane with black
+  oil; a magneto "repaired" by someone who isn't an A&P; a prop strike nobody logged), the
+  inspections and their findings, past owners, how long it sat and why; more entries, paged like the
+  squawk notes. Settle at planning: how many entries, which faults leave a trail in the logbook, and
+  whether a misleading or missing entry can be the clue (logbook research is real A&P work).
+  Acceptance: each fault type with a logbook clue shows it on some plane; the self-test checks that
+  every clue entry matches a real fault on that plane and that no entry gives the answer outright;
+  screenshots.~~ In iteration 35.
+- ~~**U5. One money format.** Thousands separators wherever money shows (map, wallet, ending, game
+  over, messages). Acceptance: self-test finds no "$" followed by four or more bare digits on any
+  sheet.~~ In iteration 33.
+- ~~**U6. Small text fixes.** The cockpit card's foot line wraps instead of cutting off; curly quotes
+  in the squawk; no stop after a question; the calls walkthrough says how calls are ordered; the
+  task list marks the next task and drops "To do:"; badge offers in the label style; the
+  inspector's note in accent ink; a backing behind the badge row. Acceptance: each visible in a
+  screenshot; the cut-off line checked by the self-test.~~ In iteration 33.
+- ~~**A2. The apprenticeship as a side-panel quest, not a pop-up** (Thad, 2026-11-23: "i dont want
+  that apprenticeship to be a pop up"; "it should be more of a sidepanel quest type behavior").
+  The apprenticeship lives in a quest panel at the side of the screen, like a quest tracker: the
+  quest ("Apprenticeship, 3 jobs"), each job as an objective with its state (done, in progress,
+  locked), the current job's steps ticking as you do them (today's checklist card folds into it),
+  and each job's reward shown on it (the gift). Finishing a job ticks it off there, the panel
+  says what was learned and what comes next, and the next job's objective opens; nothing pops up
+  or needs dismissing. The bonus money stays on the ticket. Collapsible, and hidden over sheets
+  and the cockpit like the tracker. Acceptance: no overlay after a lesson; the panel shows the
+  quest, the three jobs' states, the steps and the rewards; it survives a save and load;
+  self-test checks; screenshots at 1280x720 (it must not cover the work scenes' tool roll).~~ In
+  iteration 34.
+- ~~**R1. Registration numbers instead of plane descriptions everywhere** (Thad, 2026-11-23: "the
+  red plane or this other plane kinda looks sloppy, it doesn't really look like something that
+  you would see in the real world"). The map, job sheets, work orders, logbook, radio and owner
+  lines name the plane by its N-number (from D3) instead of "Rag-wing taildragger". Decided by
+  Thad 2026-11-23: the work order and logbook give the make and model after it ("N4127K, Piper
+  J-3"); the station is the airport identifier (the ticket already uses `STATIONS`, D3). Settled by
+  Thad 2026-11-25: "only difference between planes is tail number": every plane is a Piper J-3
+  (C85-12); the five type descriptions go, and only the N-number tells planes apart (how pay and
+  difficulty vary by type today is settled at planning). Acceptance: no type description left in
+  player text; self-test checks; screenshots.~~ In iteration 36.
+- ~~**E1. Walk round the engine by arrows; only the jobs you have the tools for** (Thad, 2026-11-25:
+  "moving around the engine in the scenes by click arrow to get to the front bottom and side of the
+  engine to navigate the engine and only scenes with tools pop up if you have that tool in
+  inventory").
+  - Navigation: today the open engine's views (left side, top, rear accessory case, underneath,
+    firewall) are a row of tabs under the picture. Wanted: arrows on the picture's edges that move
+    you round the engine as if walking round it (left and right to go round the sides and front,
+    down to go underneath, up for the top), each arrow saying where it goes. Settle at planning:
+    whether a front view is added (there's none today: it needs its art and its parts placed) and
+    whether the tabs stay as well.
+  - Tools: today a part only offers a job whose tool is in your roll, except on Easy, which also
+    lists the missing ones greyed out with where to get the tool. Wanted: only jobs you have the
+    tool for show, on every difficulty. Settle at planning how Easy still tells a new player a
+    tool exists (for example a quiet line on the part, not a greyed-out job).
+  - Acceptance: every view is reached by arrows alone; the arrows match the engine's layout;
+    no part shows a job without its tool in the roll on any difficulty; the self-test walks
+    every view by arrow and checks no job shows without its tool; screenshots at 1280x720 (the
+    arrows mustn't cover parts or the tool roll).~~ In iteration 38.
+- **E2. A front view of the engine** (from E1). The arrows can't reach the front of the engine: there
+  is no front view. Needs its art (the prop hub, the nose case and the front of the cylinders) and
+  its parts placed. Acceptance: reached by arrow from the side; its parts offer their jobs.
+- **P1. Paint schemes** (Thad, 2026-11-25: "we can work on color uv mapping for dif styles but for
+  right now thats it"). Later, not toward beta: different colour schemes on the one Cub model through
+  its UV mapping, so planes look different as well as carrying different tail numbers. Acceptance to
+  be set when it's planned.
+- ~~**AP1. Buy the full assembly or the piece parts** (Thad, 2026-11-25: "so when you repair stuff
+  will you have to buy these separate or full assy for the players id love full assys and indiv").
+  Today each repair takes one part, bought whole (the fault's `part`); the catalog's piece parts are
+  look-up only. Wanted: for repairs where the IPC has the pieces, a choice: the full assembly (costs
+  more, fewer steps: swap it and time it) or the individual parts (cheaper, more steps: e.g. a
+  magneto's points and condenser, set the gap, time it). Bought at the counter or by mail like
+  today; the repair scene follows the choice; the owner's quote covers the cheaper way, so the full
+  assembly is your call to buy time with money. Needs at planning: which repairs get piece-part
+  routes (start with the magneto and the carburetor), and prices: in `c85_parts.json` 56 of 93 parts are
+  sourced (Continental or Piper, verified) and 37 are game values (unverified); Thad decides whether
+  the game values stand as balance or need sources. Acceptance: both routes solvable by `solve()` for each chosen repair;
+  the shop sells both; self-test buys each route and finishes the job; screenshots.~~ In iteration
+  37 (the magneto; the carburetor and others to follow as their piece parts are sourced).
+- **BT1. Torque you can feel** (beta tip 35). The wrench clicks, the needle snaps and the scene
+  nudges when a fastener reaches its band; an over-torque sounds and looks wrong. Acceptance: the
+  cue fires at the band and only there; self-test checks; a short screen capture.
+- **BT2. Cranking that sounds like the fault** (beta tips 32-33). Starter speed and sound follow the
+  battery and starter state; a dead mag sputters; a flooded engine coughs; a good start catches.
+  Varied, layered sounds rather than one tone. Acceptance: each start state has its sound; self-test
+  checks the state-to-sound mapping.
+- **BT3. Text size** (beta tip 40). A text-size setting (Small, Medium, Large) applied to the sheets,
+  cards and HUD; everything still fits at 1280x720 at Large. Acceptance: self-test measures fit at
+  each size; screenshots.
+- **BT4. The economy over a long career** (beta tip 45). A simulation of 20+ jobs at each difficulty
+  with typical mistakes: cash never runs away or starves; pay, fee, guess charge and parts tuned
+  from the numbers. Acceptance: the run's figures written up; any change to `ECONOMY`, `HANGAR_FEE`
+  or `WRONG_GUESS` agreed with Thad.
+- **BT5. Roadmap status brought up to date.** `docs/ROADMAP_STATUS.md` still says mail order takes a
+  day, keys aren't remappable and the like. Re-check every tip against the code. Acceptance: each
+  status line cites the code or check that shows it.
+- **BT6. A first-time player test** (tip 20). Someone who hasn't played it plays the apprenticeship
+  from a fresh install while Claude reads the play log; what they get stuck on becomes backlog items.
+  Needs Thad to find the player. Acceptance: the session's notes and the items it produced.
+
+
+
+- ~~**B1. Better achievements** (Thad, 2026-11-24: "we can relook at the achivements and we can make
+  them better those ones we have now are cheap").~~ In iteration 25. The seven badges today are each earned once, for
+  one clean moment (a clean start, a take-off without a ground loop), and most come in the first
+  job or two. A redesign: what each should take (skill shown over time, harder conditions, rarer
+  faults, streaks), how many, and how they tie to the rank ladder (IA needs 6 badges today, 6 of
+  7 since L1). Start with a short proposal for Thad to choose from (each badge, its standard and why
+  it's worth earning), then build the chosen set. Acceptance: Thad approves the set; each badge's
+  standard measured by the self-test (earned when met, withheld when not); old careers keep what
+  they earned where it maps, otherwise migrated; the rank rule updated to match.
+
+- ~~**W1. No wallet: cash at the top right** (Thad, 2026-11-23: "remove the wallet menu just show your
+  cash at the top right of the screen instead").~~ In iteration 23. The wallet pocket (Tab) and its sheet go; your cash
+  shows at the top right of the main screen, in figures (Courier Prime, thousands separators),
+  backed against the 3D world; the money pop and the cockpit's list share that corner today, so
+  they're placed so as not to overlap (found in iteration 22). What the wallet also held moves where it already lives elsewhere:
+  parts in the truck and materials on the parts table and in the catalog's "you have"; the tool
+  roll in the work scenes and the catalog foot; the hangar fee on the map's estimate. The
+  walkthrough page and the HUD pocket icon for it go; U4's wallet finding is moot. Acceptance: no
+  wallet sheet or key; cash always visible top right in the world (hidden over sheets like the
+  tracker, or kept, to settle at planning); self-test reads it and checks it matches; screenshots
+  at 1280x720.
+
+- ~~**LB1. The logbook, by importance** (Thad, 2026-11-23: asked what matters most in the log, agreed
+  to Claude's order).~~ In iteration 19. From the top: (1) rank and what the next rank needs, the most prominent;
+  (2) one compact entry per job, newest first: registration, what was fixed, what it cleared (the
+  last job may keep its "Next time" line); (3) badges as a compact grid of eight on one page;
+  (4) planes rescued as a figure in the header, not a row. Dropped: each entry's pay, fuel and
+  parts breakdown and its "Cost extra" list (the ticket showed them once). Covers U4's badge board
+  finding; the job stats moved here in D4 stay as part of the entry. Acceptance: the four in that
+  order and size; no money breakdown in the entries; fits fewer pages than today for the same
+  career (measured); self-test checks the order; screenshots at 1280x720.
+
+- ~~**E6. The "all planes rescued" ending as a ticket** (Thad, 2026-11-23: "have the planes rescued
+  look like the finished mission screen no added stuff on the panel that doesnt pertain to the
+  game or help in any way").~~ In iteration 20. The ending sheet (all 10 planes rescued) becomes a centred glass card
+  in the end-of-mission ticket's style and hierarchy: the career's figures large (planes rescued,
+  earned, cash in hand) with small labels, the badges and rank as achievements, one primary
+  button (Keep flying) and the others quiet. Anything that doesn't serve the game or help goes: to
+  settle at planning, item by item (today: the closing lines of prose, "Longest neglected").
+  Covers U4's ending finding. Acceptance: same card, tokens and type scale as the ticket; every
+  row on it named as serving play; self-test opens it and checks the figures and the one primary;
+  screenshots at 1280x720 and 1920x1080.
+
+- ~~**C1. The cockpit checklist: smaller, in the corner, on glass** (Thad, 2026-11-23: "the run up
+  callouts for how to start the engine should be smaller in the corner and a glassy panel
+  instead").~~ In iteration 21. The before-start, run-up and take-off card (`preflight.gd`) moves from a cream paper
+  card at the top left to a smaller frosted-glass panel in a corner, in the ticket's glass style
+  (the `Style` glass tokens and `shaders/glass.gdshader`): earth glass, cream text, gain green for a
+  ticked step, the current step marked. Smaller type within the HUD minimum (13 px). Keeps every
+  step, its key and its live reading; U6's cut-off foot line fixed with it. Acceptance: the card
+  takes less of the screen than today (area measured), sits in a corner clear of the gauges and
+  the top message band, reads over bright sky and snow (contrast measured over white), every step
+  and key still shown; screenshots at 1280x720 of all three phases.
+
+- ~~**L1. Signing off is one button** (Thad, 2026-11-23: "the logbook should always be in accordance
+  with the maintenance manual so theres no point for that screen or hud it should be a button to
+  just sign off the plane").~~ In iteration 24. Badge: retired (Thad, 2026-11-24). The entry-writing steps go ("Done in accordance with...", "Signed
+  by..."): the entry is always to the maintenance manual and signed with your certificate, written
+  for you; one Sign off button where that screen was. What depends on it, each to settle at
+  planning:
+  - The By the Book badge (signed with no entry sent back) has nothing left to measure: retire it
+    (seven badges) or give it a new standard.
+  - The entry aid (E4's "what the inspector wants") and the "entry" debrief advice go.
+  - The apprenticeship's sign-off step and its walkthrough page say "press Sign off".
+  - Saves: badges already earned stay; nothing else stored.
+  Acceptance: one button signs the plane off, the entry shown as written; no entry choices
+  anywhere; self-test signs off with it; the badge decision applied; screenshots at 1280x720.
+
+From the U1 audit (`docs/UX_AUDIT_2026-11-23.md`), proposed by Claude, for Thad to order:
+
+- ~~**U7. The pilot squawk card, uncrowded** (Thad, 2026-11-23: "the pilot squawk doesnt look right
+  its way to crowded i like long write ups just show like 3 sentences at a time"). The write-ups
+  stay long; the card shows about three sentences at a time and pages through the rest (Next, or
+  Enter), with the squawk itself on the first page and "Look first" on the last; more space
+  around each part (the U1 proximity rule); curly quotes (from U6); the pinned squawk hidden while
+  the card is open (from U3). Acceptance: no page over three sentences; every sentence of the
+  write-up reachable; the GO LOOK button on the last page; self-test pages through it;
+  screenshots at 1280x720.~~ In iteration 26.
+- ~~**U2. The catalog still says "arrives in 1 day"** (a D2 defect, `catalog.gd:392`). Say "25% over
+  shelf"; extend the no-days check to the catalog's cards. Acceptance: no day text on any catalog
+  card; the check reads them.~~ In iteration 27.
+- ~~**U3. One message at a time at the top.** Clear the message band and banners on opening a sheet,
+  the cockpit or the pause; hide the pinned squawk under the notes card. Acceptance: at most one
+  text band at the top in the cockpit, under the notes and behind the pause; screenshots.~~ In iteration 22.
+- ~~**U4. Stats read value-first.** The ending, game over, wallet and badge board show the figure
+  large and its label small; Keep flying is the ending's one primary button; game over fits one
+  page. Acceptance: self-test measures value > label on those rows; screenshots.~~ In iteration 28.
+
+- ~~**U1. UX and typography audit of every pop-up and menu changed or made since the process began**
+  (Thad, 2026-11-23: "please look at every pop up and menu weve changed or created that has text
+  and run an audit on that as well"; he asked for it in iteration 17, and under the process it waits
+  for its own).~~ In iteration 18. The ux-laws audit (law, problem with its number, fix, effort; ten findings at most
+  per screen) and the anti-AI typography checklist, on: the task list (T), the badge board and
+  tracker, badge and promotion banners, the mag-call cockpit card, the error-activated aids (the
+  manual-page offer, the entry hint, the rudder cue), the apprenticeship sign-off card, the squawk
+  notes, the menu walkthroughs, the rescue calls, the wallet, the logbook, the catalogs, the
+  ending and game-over sheets, the cockpit checklist. Screenshots at 1280x720 for each; the
+  findings written to `docs/` with the top fixes; the fixes themselves as follow-up items,
+  ordered by Thad. Acceptance: every listed screen audited from a screenshot; findings in the
+  format; top fixes proposed.
+
+
+
+
+
+- ~~**D3. The end-of-mission screen, redone** (Thad, 2026-11-23: "in the middle of the screen glassy
+  background with colors of green and red for the positive and negative and the stats and
+  achievements").~~ In iteration 15. The debrief moves from the paper sheet on the left to a card centred on screen,
+  on a translucent glass panel with the rescue scene showing through. Money in green (pay, net when
+  positive) and red (fuel, parts, rent, each extra cost, net when negative). Shows the job's stats
+  and the achievements: badges earned on this job, and any promotion. Big Shoulders and Courier
+  Prime figures per the design system. Acceptance: centred at 1280x720 and larger windows; every
+  figure coloured by its sign; badges earned on the job listed, none when none; the "Next time"
+  advice and form line kept; self-test checks the colours and the badge list; screenshots.
+
+- ~~**D2. No days counted, no job timed** (Thad, 2026-11-23, in three steps: "i dont want any clock
+  time unless it has anything to do with your score or achievements"; "rent days can stay but
+  anything maintenance wise with days should go"; then "i dont want days to be counted or how long a
+  job takes").~~ In iteration 16.
+  - **What it means:** the game stops keeping a day count (`day`, `_advance`) and stops timing jobs.
+    Every day figure and every "a day's wait", "half a day lost", "x days on site" goes.
+  - **Replacements, chosen by Thad 2026-11-23 ("go with your suggestions for all six"):**
+    1. Rent: a flat hangar fee per job, shown as money.
+    2. Calls don't expire (no owner's wait).
+    3. A wrong guess (verdict, mag call) costs a small amount of money instead of time. This
+       changes the settled "guessing costs time only" in CLAUDE.md; update it there when built.
+    4. Mail order arrives at once, still 25% over shelf price.
+    5. Odd jobs just pay.
+    6. The difficulty rating, and so the pay, drops the deadline term.
+    The fee and the guess charge are game balance (like `ECONOMY`), set at planning from today's
+    typical rent and marked for the playtest.
+  - **Saves:** `day` and job deadlines are saved; a `SAVE_VERSION` bump and a `_migrate` step.
+  - Acceptance: no day figure anywhere the player looks (self-test reads every sheet, the HUD and
+    the cards); the replacements above work as chosen; old saves load.
+
+
+- ~~**D1. Take days and hours off the debrief** (Thad, 2026-11-23: "it adds nothing to the game").~~ In iteration 14.
+  The sheet drops "x days on site" and the time each extra cost took ("0.4 days", "3 h"); money
+  stays (pay, fuel, parts, rent, net, and the dollars of each extra cost). A time-only mistake (a
+  wrong verdict, a wrong mag call) still shows, by what happened, with no figure. Acceptance:
+  self-test reads the sheet and finds no day or hour figure; the debrief advice still names the
+  biggest extra; screenshot at 1280x720.
+
+2. **A wall of saved planes in the hangar, and the rescue tally on the map** (audit item 5).
+   Acceptance: a photo per rescue appears by the map; the map shows "N of 10 back in the air";
+   screenshot at 1280x720; self-test checks the count matches the logbook.
+3. **Merge the two shops; merge the wallet and the parts table** (audit item 6).
+   Acceptance: one store with shelf and mail-order prices side by side; one pocket for what you
+   carry; walkthroughs updated; self-tests pass.
+4. **"Do it the way you know" for repeated jobs; "Same as always" for the logbook entry** (audit
+   item 7). Acceptance: after three clean runs of a job, one hold does it at the same time cost;
+   after three correct entries, one click signs; self-test covers both.
+5. **A first-time card for each new system after the apprenticeship** (audit item 8): long-sat
+   wreck, look-alike faults, annual, grounding. Acceptance: each shows once, when it first appears.
+6. **Graphics settings: detail rows under Advanced** (audit item 9). Acceptance: the preset and
+   window rows show; 12 detail rows fold; settings screenshot checked.
+
+## Learning-design gaps (from `docs/LEARNING_DESIGN.md`)
+
+- **G1. Squawk comprehension measure.** Log the first spot opened after the squawk notes and
+  whether it matches the note's look-first spot. Acceptance: a play-log line per lesson; a
+  self-test check that it's written.
+- **G2. What players do after a walkthrough.** Log the first action taken in each menu after its
+  walkthrough, and the time to it. Acceptance: a play-log line per menu; self-test check.
+- ~~**G3. Judge the mag drop.**~~ Done in iteration 3. On the run-up the player calls each mag good or bad before the game
+  says (75 rpm max, C-85); a wrong call is explained and costs time, not money. Acceptance: the
+  call is on the cockpit checklist; self-test covers right and wrong calls.
+- **G4. Learning events in the play log.** Count wrong verdicts per fault, purchases the job didn't
+  need, spots skipped at sign-off, and run-ups with "don't run it yet" work open. Acceptance: each
+  writes a play-log line; a self-test check reads them.
+- **G5. Help fading in repairs.** Count H-hint uses and wrong-tool attempts per job. Acceptance:
+  play-log lines; the numbers fall across a career in a scripted self-test.
+- **G7. One overlay at a time.** Tick slips wait while a walkthrough, the tour or a notes card is
+  open, then show. Acceptance: screenshot; self-test check that slips are held.
+
+## Learning-game elements (2026-11-23)
+
+- ~~**E1. Map the game against the five categories**~~ In iteration 4.
+
+- **E2. Replay a lesson or a job.** From the title screen or the logbook: play any of the three
+  lessons again, or a job you've done, without touching your career. Acceptance: a replay leaves
+  the career save unchanged; self-test checks it.
+- **E3. Open a walkthrough again.** A "?" on each menu (or F1) shows its walkthrough any time.
+  Acceptance: every menu with a walkthrough has the way back in; self-test opens one a second time.
+- ~~**E4. Error-activated guidance**~~ In iteration 8. (the pattern, 2026-11-23). A specific error, or a pattern of them,
+  switches on help aimed at that error, for a limited time so nobody leans on it; better players
+  never see it. Each error type gets its own aid: a wrong mag call puts the 75 rpm limit and the
+  three cases on the cockpit card (even on Hard) for that run-up; a wrong verdict opens the
+  manual's page for that test; a logbook entry sent back shows the approved-data wording beside
+  the choices; running it unready lights the "don't run it yet" items on the work order; a ground
+  loop shows the rudder cue on the next take-off. Each aid lasts one attempt or a minute, then
+  goes; the next error brings it back. Acceptance: each trigger shows its aid, the aid expires,
+  and a player who makes no errors never sees one; self-test covers each.
+- **P1. Missions.** Each rescue call as a mission with a clear start and end state, the next set
+  of learning objectives (and earlier ones mixed in), changing contexts so learning generalizes, a
+  thread of story across calls, and a choice between several calls. The game has the shape (a call
+  to delivery, three calls to choose from) but not the targeting or the story. Acceptance: after
+  the apprenticeship each call names what it practises; calls tie into a running story (with F2);
+  the ramp in `_spawn_job` picks faults for the next objectives.
+- **P2. On-demand objectives list.** A key (and an icon) opens this job's objectives in the game's
+  terms without giving away the answer ("Find out why it runs rough", not "Replace the plugs"),
+  updated as the job changes. Acceptance: available any time at a field after the apprenticeship;
+  never names a fault you haven't found; self-test checks it.
+- ~~**P3. Task completion list with states.**~~ In iteration 7. For the job in hand: done (green check), failed and
+  can't be retried (red cross), tried and can be retried (yellow flag), not tried yet (grey
+  question mark). Extends the apprentice checklist to every job, on demand so it doesn't take the
+  screen. Acceptance: each state shows in the right case; self-test covers all four.
+
+- ~~**P4. Performance-proportional difficulty.**~~ In iteration 13. After each job, assess how it went (the debrief's
+  record: wrong calls, verdicts, comebacks, days) and pick the next calls' difficulty from it:
+  harder for strong play, easier for weak, so any player can win. Vary the factors that matter for
+  the objectives (faults per plane, troubleshooting, look-alikes, scaffolding such as hints and
+  limits on the card, deadlines). Pay rises with difficulty. Strongest at the start and the end of
+  a career. Acceptance: a scripted strong career gets harder calls than a scripted weak one;
+  success still means fixing the plane right; self-test covers both.
+
+- **P5. A familiarization exercise after the apprenticeship.** Low-stress tasks in the real setting
+  that walk the player through parts of the hangar and field they haven't needed yet (the parts
+  table, the radio, the TOOLS box, the hangar doors, pushing the plane in and out, the fuel truck),
+  with nothing at stake, to cut later overload and help transfer. (The pattern's name was cut off
+  in the source page; its description fits a familiarization or orientation exercise.)
+  Acceptance: offered once after job 3; every task touches a place not yet used; no money or
+  deadline; self-test plays it.
+- **P6. Every fault as a problem-solving exercise, applied directly** (with the apply-method-directly
+  pattern, 2026-11-23). Check each fault against both patterns: a specific problem, the tools to
+  solve it, and solving it means doing the real action in a realistic setting (hold the fastener,
+  read the needle or the tach, trace the lead), with little abstraction and room to do it wrong in
+  a natural way. Known gaps: troubleshooting verdicts and the logbook entry are picked from lists,
+  so a menu stands in for the skill (e.g. the verdict could become pointing at the cylinder or
+  the part the reading implicates; the entry could be assembled from the job's own record).
+  Acceptance: a table in `docs/LEARNING_DESIGN.md` of every fault, its objective and the action
+  that shows it; every place a menu stands in for the skill becomes a backlog item.
+- ~~**P7. An economy that teaches.**~~ In iteration 12. Transactions should reflect the trade-offs the objectives teach.
+  Today money and time are two currencies and tools buy capability. Missing: pay that rises with the
+  difficulty of the objective a job exercises (not just its parts), easier, earlier kinds of job
+  paying less as the career moves on, and spending that unlocks new kinds of work. Playtest to
+  tune it. Acceptance: pay per call follows `call_difficulty`; a scripted career shows easy calls
+  paying less later; self-test covers it. (The pattern's name was cut off in the source page.)
+- **A1. Audit actions against the seven criteria.** (a) easy to understand and use; (b) not too many
+  possibilities at once, especially for weaker players; (c) efficient, steady progress toward the
+  objectives; (d) choices that fit the current context; (e) never giving the answer away by
+  accident; (f) supporting the instructional methods and sequence; (g) actions introduced so they
+  build agency and fit the story. Every action in the game against each, with fixes as backlog
+  items. Acceptance: a table in `docs/LEARNING_DESIGN.md`; every "no" a backlog item.
+
+- ~~**P8. Achievement badges.**~~ In iteration 9. A badge per skill, earned by meeting the standard for that learning
+  objective (`docs/LEARNING_DESIGN.md`, "mastered by the end"): torque to spec first try, both mags
+  called right, a troubleshooting chain with no wrong calls, a clean walk-around (nothing missed),
+  a correct logbook entry first time, a clean start, a debrief with nothing extra. Grouped by
+  system; a badge board (a pocket or the hangar wall, with P2's tally) shows earned and not yet
+  earned; activities that can earn one show its small icon. Acceptance: each badge awarded only
+  when its standard is met; the board shows both; self-test awards one and withholds one.
+- **P9. Task order as evidence** (the assigned-task pattern). The game already always has a task
+  (next-step icon, checklist, task list) and makes completion clear. Missing: recording the order
+  a player does a procedure's steps in (walk-around before run-up, the don't-run-it-yet items
+  first, test before verdict), since order shows understanding. Acceptance: a play-log line per
+  task completed, in order; the debrief notes an order that cost something; self-test checks the
+  lines.
+- **P10. Iconic directions.** The game's icons (next-step icon, ? and ! markers, the task-state
+  symbols) should draw the eye when they change (a brief pulse or a sound) and be playtested so
+  players read them right. Acceptance: a pulse when the next-step icon or a marker changes;
+  a playtest note in `docs/` with what players took each icon to mean.
+
+- **P11. Real-world supplementary activities.** Before and after play, tied to the real world with as
+  few trips out of the game as possible: (a) before a job type, a short reading list (its service
+  manual chapter and the AC 43.13-1B section, from `reference/`); (b) after a session, an
+  after-action review the player or an instructor can print: each job's debrief, the play-log
+  learning events (mag calls, verdicts, aids shown), and what to review; (c) a follow-up quiz per
+  ATA chapter for the jobs done. Acceptance: the review exports from the logbook to a file; the
+  reading list shows on the call; quiz questions come from the manual data, never invented
+  values; self-test checks the export.
+
+- **P12. Exploration constraints in early jobs.** The map already locks other calls during the
+  lessons, with a clear "Locked" and why. Decide whether early jobs should also fence off parts of
+  the field (the hangar's catalog, the radio) with easy-to-read signs, to cut load. Acceptance: a
+  decision recorded; if yes, each constraint has a visible reason and lifts on schedule.
+- ~~**P13. Achievement tracker on the main screen.**~~ In iteration 10. The eight badges as a row of small greyed icons
+  on the HUD that colour in, with a sound, when earned; ordered by the process (walk-around to
+  flight). Acceptance: shown at a field, out of the way of the squawk and next-step icon; colours in
+  on earning; screenshot.
+- **P14. Unlock by demonstrated objectives.** New kinds of call open when the player has shown the
+  skills they need (e.g. Detective opens troubleshooting-heavy calls, Reads the Drop opens
+  ignition work), instead of only by rescue count; transitions make sense in the story.
+  Acceptance: each kind of call names its prerequisites; self-test unlocks one by earning its badge.
+- **P15. Natural information sources.** The game uses the squawk sheet, the service manual, the
+  logbook and the owner on the radio. Add a hangar bulletin board with notices (an airworthiness
+  alert, parts on special, a regular's thanks) that point at what to look at next. Acceptance:
+  a notice can lead to a finding; nothing on it is invented data.
+- **P16. Instructional affordances in the spot views.** The work scenes turn the cursor into the
+  tool in your hand; the spot views and the walk-around don't. A magnifier over a part you can
+  look closer at, the tool when the part offers a job with it. Acceptance: the cursor changes
+  over parts; playtest note on how players read it.
+
+- **P17. A challenge bonus.** The game has player-chosen difficulty both ways: Easy, Medium, Hard for
+  the career (guidance falling), and each call's rating, 1 to 5, chosen on the map. Missing: pay
+  that rises with the call's rating (a challenge multiplier) and a bonus for a job done with no aid
+  switched on (E4) and no guidance needed. Pairs with P7. Acceptance: pay shown per call follows its
+  rating; the bonus shows on the debrief when earned; self-test covers both.
+
+- **P18. A planning exercise before each call.** Taking a call asks for a short plan, in the game's
+  terms: which parts and tools to bring (they ride in the truck), which spots to check first, and
+  a guess at what's wrong from the squawk. The plan shapes what's at hand on site; the debrief
+  compares it with what happened. Natural, not a form: picking from the parts shed and a few
+  checkboxes on the call sheet. Acceptance: the plan is optional on Easy; the debrief shows plan
+  against outcome; self-test covers a plan that matched and one that didn't.
+
+- ~~**P19. Job status: a career ladder.**~~ In iteration 11. Good reports (clean debriefs, badges, no comebacks, owners
+  who call back) move you up: Apprentice (the lessons), A&P Mechanic, Lead Mechanic, then an
+  Inspection Authorization (IA). Each rung is a tangible benefit: better pay, harder and better
+  work. In real life annual inspections need an IA, so annual calls open only once you hold one.
+  Pairs with P14 (unlock by demonstrated objectives) and P7 (the economy). Acceptance: each rung
+  names what earns it and what it opens; the logbook shows your rung and the next; self-test
+  promotes on the record and holds back without it.
+
+## Fun (Lazzaro's four types, 2026-11-23)
+
+Hard fun is the core (mastering real procedures) and serious fun comes from the repair ritual.
+Easy fun is weak and social fun barely there; top games have at least three of the four.
+
+- **F1. Odd things found in planes** (easy fun: surprise, curiosity). Now and then a spot holds
+  something with a story: an old logbook page, a tool left in 1946, a mouse nest with a lost ring.
+  No effect on the job; it goes on the hangar wall. Acceptance: shows once per find; self-test
+  checks a find is recorded and shown.
+- **F2. Owners with stories who call you back** (social fun: bonding). Owners you've saved call
+  again years later with the same plane; their squawk mentions your last job. Acceptance: a
+  returning owner's call names your earlier work; self-test covers one return.
+- **F3. The same-plane challenge** (social fun: fiero, rivalry, offline). A short job code; enter
+  it and you get the same plane and faults; the logbook shows days and cost to compare.
+  Acceptance: the same code gives the same job; self-test checks it.
+- **F4. Keep the repair ritual a choice** (serious fun). Note on item 4: "Do it the way you know"
+  is offered, never forced; the hands-on way stays the default.
+
+## Bugs and debts
+
+- **README controls are out of date** (says M for the manual; it's N). Acceptance: README matches
+  the bindings.
+
+## Process items
+
+(None. Requests to change how we work go here and are decided between iterations.)

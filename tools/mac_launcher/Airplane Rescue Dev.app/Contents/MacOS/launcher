@@ -1,12 +1,14 @@
 #!/bin/bash
 # Airplane Rescue (dev launcher): keeps ONE copy of the game source + Godot under
 # ~/Library/Application Support/AirplaneRescue, updates it on every launch, then plays.
-BRANCH="claude/hopeful-davinci-t93srx"
 REPO="https://github.com/thaddeuswill/airplanerescue.git"
 GODOT_URL="https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip"
 BASE="$HOME/Library/Application Support/AirplaneRescue"
 LOG="$BASE/launcher.log"
 mkdir -p "$BASE"
+# Which branch to play: write a branch name into branch.txt in this folder to switch.
+BRANCH="$(cat "$BASE/branch.txt" 2>/dev/null)"
+[ -n "$BRANCH" ] || BRANCH="claude/festive-knuth-cgbha7"
 note() { osascript -e "display notification \"$1\" with title \"Airplane Rescue\"" >/dev/null 2>&1; }
 fail() { osascript -e "display dialog \"$1\" buttons {\"OK\"} with icon stop with title \"Airplane Rescue\"" >/dev/null 2>&1; exit 1; }
 {

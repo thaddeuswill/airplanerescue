@@ -1,7 +1,7 @@
 # The economy over a long career (BT4)
 
-**Status**: simulation built and run, iteration 41. **No game value was changed.** The findings
-need a decision from Thad (see "Decisions for Thad").
+**Status**: simulation built and run, iteration 41; retuned in iteration 42 (BT4b, Thad chose the
+retune on 2026-12-02: see "After the retune"). The figures and what-ifs below are the *before* picture.
 **Date**: 2026-12-02
 **Code**: `selftest._economy_sim`, `_sim_career`, `_sim_needs`; run with
 `godot --headless --path . -- --self-test --economy-sim [--seeds=100] [--jobs=30]`
@@ -103,6 +103,32 @@ sloppy Hard careers hit game over, while a clean player still ends with $60,000.
 3. **The early game** is the tight part (lowest mid-job cash $0 for sloppy players). If base pay is
    cut, the starting $3000 (or the first calls' pay) needs a look first.
 4. **IA pay** (+20%) and a promotion's effect aren't in the table; with them, late jobs pay a little more.
+
+## After the retune (BT4b, iteration 42)
+
+Thad chose option 2: `BASE_PAY` $2,500 to **$1,500**, `HANGAR_FEE` $60 to **$250**, `WRONG_GUESS` $25 to
+**$75**. The same 100 careers of 30 jobs, run on the changed game (not a what-if):
+
+| difficulty / player | starved | cash after 30 jobs (p10 / median / p90) | lowest mid-job (p10) | net per job |
+|---|---|---|---|---|
+| Easy, clean | 0% | $64,133 / $72,404 / $80,963 | $709 | $2,308 |
+| Easy, typical | 0% | $61,978 / $71,759 / $79,555 | $719 | $2,270 |
+| Easy, sloppy | 0% | $47,955 / $57,937 / $63,945 | $731 | $1,798 |
+| Medium, clean | 0% | $64,133 / $72,404 / $80,963 | $709 | $2,308 |
+| Medium, typical | 0% | $47,397 / $54,480 / $61,087 | $297 | $1,727 |
+| Medium, sloppy | 0% | $34,701 / $43,290 / $51,543 | $0 | $1,325 |
+| Hard, clean | 0% | $64,133 / $72,404 / $80,963 | $709 | $2,308 |
+| Hard, typical | 0% | $37,233 / $49,678 / $56,795 | $6 | $1,527 |
+| Hard, sloppy | 8% | $21,847 / $32,987 / $41,698 | $0 | $959 |
+
+What changed for a typical Medium player: net per job $2,891 to $1,727; cash after 30 jobs
+$90,454 to $54,480; a job's guess charges $24 to $72; the hangar fee is 14% of net, not 2%; a
+sloppy Hard player now ends in game over 8% of the time (before: 1%) and a typical Hard one's
+cheapest moment is $6. Clean play still earns about 33% more than sloppy play on Medium.
+
+**Still true after the retune**: cash still grows without limit (about $54,000 for a typical
+Medium player after 30 jobs), because nothing takes money out of a career after the first tools.
+A money sink remains a design option; it isn't in the backlog.
 
 ## Acceptance
 

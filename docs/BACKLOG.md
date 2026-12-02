@@ -171,10 +171,11 @@ needs; and someone who has never played it gets through the apprenticeship witho
   with typical mistakes: cash never runs away or starves; pay, fee, guess charge and parts tuned
   from the numbers. Acceptance: the run's figures written up; any change to `ECONOMY`, `HANGAR_FEE`
   or `WRONG_GUESS` agreed with Thad.~~ Simulation and write-up in iteration 41 (`docs/quick-specs/economy-sim-2026-12-02.md`); the tuning is **BT4b**.
-- **BT4b. Tune the money from the BT4 figures** (waiting on Thad). Cash piles up to about $90,000 after 30
+- ~~**BT4b. Tune the money from the BT4 figures**. Cash piles up to about $90,000 after 30
   jobs and the hangar fee and guess charge are under 2% of a job's net. Decide: money sinks, or a
   retune (the write-up suggests base pay $1,500, hangar fee $250, guess charge $75). Acceptance: the
-  chosen values in `main.gd`, the sim rerun, and its table in the spec.
+  chosen values in `main.gd`, the sim rerun, and its table in the spec.~~ In iteration 42 (Thad chose the
+  retune). A money sink, if wanted, is a separate item.
 - ~~**BT5. Roadmap status brought up to date.** `docs/ROADMAP_STATUS.md` still says mail order takes a
   day, keys aren't remappable and the like. Re-check every tip against the code. Acceptance: each
   status line cites the code or check that shows it.~~ In iteration 40.

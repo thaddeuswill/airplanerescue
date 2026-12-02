@@ -98,11 +98,13 @@ by Thad, written into `docs/PROCESS.md`.
   F5, Thad 2026-11-25); your own flight to the job is yours. Anything you mess up comes out of your pocket: damage from running it
   unready, supplies used on it or on a place with nothing wrong, and comeback deductions.
 - No clock (changed by Thad 2026-11-23, D2): the game counts no days and times no job. Rent is a
-  flat hangar fee per job (`HANGAR_FEE`, $60); calls never expire; mail order arrives at once.
-- Guessing costs a small charge (`WRONG_GUESS`, $25): a wrong verdict, mag call, test or weight
+  flat hangar fee per job (`HANGAR_FEE`, $250); calls never expire; mail order arrives at once.
+- Guessing costs a charge (`WRONG_GUESS`, $75): a wrong verdict, mag call, test or weight
   and balance; a wrong move in a work scene costs only the try. Running the engine
   with "don't run it yet" work undone breaks a part you pay for (`RUNUP_DAMAGE` in `main.gd`,
   `docs/quick-specs/run-it-unready-2026-11-12.md`).
+- Pay and charges (Thad, 2026-12-02, from the economy run in `docs/quick-specs/economy-sim-2026-12-02.md`):
+  `BASE_PAY` $1,500, `HANGAR_FEE` $250, `WRONG_GUESS` $75. Rerun `--economy-sim` before changing any of them.
 - Saves: `SAVE_VERSION` in `main.gd`. Bump it when the layout changes and add the step to `_migrate`.
   A save from a newer build is never overwritten.
 - The updater only runs files from this repo's own release downloads.

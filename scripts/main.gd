@@ -144,8 +144,8 @@ const TROUBLE := {
 const CRASH_BILL := 1500  # your insurance excess
 ## No day count, no clock (D2, Thad 2026-11-23): rent is a flat fee per job, and a wrong guess costs
 ## a small charge instead of time. Both are game balance, placeholders until logistics is designed.
-const HANGAR_FEE := 60   # hangar rent back home and insurance, charged once per job
-const WRONG_GUESS := 25  # a wrong verdict, mag call or test: what the guess cost you
+const HANGAR_FEE := 250  # hangar rent back home and insurance, charged once per job (BT4b: was $60, under 2% of a job's net)
+const WRONG_GUESS := 75  # a wrong verdict, mag call or test: what the guess cost you (BT4b: was $25, under 1% of a job's net)
 const OWNERS := ["Earl", "Dale", "Marge", "Rosa", "Hank", "June", "Walt", "Bev", "Gus", "Lorraine",
 	"Vern", "Dot", "Cal", "Inez", "Roy", "Pearl", "Abe", "Nell", "Otis", "Fern"]
 const THANKS := ["She hasn't sounded that good since my dad flew her.", "I'd about given up on her. Thank you.",
@@ -327,10 +327,10 @@ const ZONES := {
 ## number"): a Piper J-3 Cub with a Continental C85-12 (starter, generator, battery) and drum brakes
 ## with expander tubes. Planes are named by their N-number (R1); this is what follows it on paper.
 const MAKE_MODEL := "Piper J-3"
-## The pay every call starts from before its faults, years and difficulty: $2,500, the average of
-## the five old types' bases ($1,500 to $3,500), so a career pays the same on average (R1). A game
-## value, to be checked by the economy run (BT4).
-const BASE_PAY := 2500
+## The pay every call starts from before its faults, years and difficulty. A game value, set from the
+## economy run (BT4, docs/quick-specs/economy-sim-2026-12-02.md): it was $2,500 (the average of the five
+## old types' bases, R1), which left cash piling up to about $90,000 after 30 jobs; $1,500 (BT4b).
+const BASE_PAY := 1500
 
 
 ## True for planes with no starter: you swing the prop by hand. Never: the C85-12 has one; a flat

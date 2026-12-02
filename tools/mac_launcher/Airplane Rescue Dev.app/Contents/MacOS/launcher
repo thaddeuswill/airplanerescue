@@ -26,6 +26,10 @@ fail() { osascript -e "display dialog \"$1\" buttons {\"OK\"} with icon stop wit
       || fail "Couldn't download Godot. Log: $LOG"
     xattr -dr com.apple.quarantine "$BASE/Godot.app" 2>/dev/null
   fi
+  # A fresh clone has no imported textures/models yet; this builds them (slow once, quick after).
+  if [ ! -d "$BASE/game/.godot/imported" ]; then note "First run: preparing textures and models (a few minutes)..."; fi
+  "$BASE/Godot.app/Contents/MacOS/Godot" --headless --path "$BASE/game" --import || echo "import reported errors"
+  "$BASE/Godot.app/Contents/MacOS/Godot" --headless --path "$BASE/game" --import || true
 } >>"$LOG" 2>&1
 [ -x "$BASE/Godot.app/Contents/MacOS/Godot" ] && [ -d "$BASE/game" ] || fail "Setup didn't finish. See $LOG"
 exec "$BASE/Godot.app/Contents/MacOS/Godot" --path "$BASE/game" >>"$LOG" 2>&1

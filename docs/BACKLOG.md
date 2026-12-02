@@ -167,10 +167,14 @@ needs; and someone who has never played it gets through the apprenticeship witho
 - ~~**BT3. Text size** (beta tip 40). A text-size setting (Small, Medium, Large) applied to the sheets,
   cards and HUD; everything still fits at 1280x720 at Large. Acceptance: self-test measures fit at
   each size; screenshots.
-- **BT4. The economy over a long career** (beta tip 45). A simulation of 20+ jobs at each difficulty
+- ~~**BT4. The economy over a long career** (beta tip 45). A simulation of 20+ jobs at each difficulty
   with typical mistakes: cash never runs away or starves; pay, fee, guess charge and parts tuned
   from the numbers. Acceptance: the run's figures written up; any change to `ECONOMY`, `HANGAR_FEE`
-  or `WRONG_GUESS` agreed with Thad.
+  or `WRONG_GUESS` agreed with Thad.~~ Simulation and write-up in iteration 41 (`docs/quick-specs/economy-sim-2026-12-02.md`); the tuning is **BT4b**.
+- **BT4b. Tune the money from the BT4 figures** (waiting on Thad). Cash piles up to about $90,000 after 30
+  jobs and the hangar fee and guess charge are under 2% of a job's net. Decide: money sinks, or a
+  retune (the write-up suggests base pay $1,500, hangar fee $250, guess charge $75). Acceptance: the
+  chosen values in `main.gd`, the sim rerun, and its table in the spec.
 - ~~**BT5. Roadmap status brought up to date.** `docs/ROADMAP_STATUS.md` still says mail order takes a
   day, keys aren't remappable and the like. Re-check every tip against the code. Acceptance: each
   status line cites the code or check that shows it.~~ In iteration 40.

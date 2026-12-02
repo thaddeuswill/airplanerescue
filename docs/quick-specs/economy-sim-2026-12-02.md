@@ -74,3 +74,38 @@ run-up damage $89. What's left is about $2,900.
 | as it is (BASE_PAY $2,500) | $90,454 | $2,891 | 1% |
 | BASE_PAY $1,500 | $60,333 | $1,918 | 4% |
 | BASE_PAY $1,000 | $46,850 | $1,442 | 14% |
+| BASE_PAY $1,500, hangar fee $250, guess charge $75 | $53,183 | $1,680 | 10% |
+| BASE_PAY $1,000, hangar fee $250, guess charge $75 | $39,692 | $1,203 | 44% |
+
+(Base pay is shifted in the sim by the difference times the rank raise; the hangar fee and guess
+charge are the sim's own. `--base-pay=`, `--fee=`, `--guess=`. They change the table, never the game.)
+
+Taking the nearest call instead of the best-paying one changes little (Medium typical: $89,431
+median, $2,852 a job), so the result isn't an artefact of how the player picks.
+
+Lowering the pay alone shrinks the pile but keeps it growing without limit, and it starts to starve
+the careless long before it makes the money matter to the careful: at $1,000 base pay, 14% of
+sloppy Hard careers hit game over, while a clean player still ends with $60,000.
+
+## Decisions for Thad
+
+`CLAUDE.md`: a change to `ECONOMY`, `HANGAR_FEE` or `WRONG_GUESS` is agreed with Thad first, and
+`BASE_PAY` is the same kind of number. Nothing was changed. The figures say:
+
+1. **Is cash meant to pile up?** Today nothing in the game takes money out after the first tools,
+   so any positive pay grows without limit. If the money should matter all career, the lever is a
+   sink (tools that wear or upgrade, a hangar rent that rises with your rank, a yearly insurance
+   bill), not the pay. That is a design item; none exists in the backlog.
+2. **If it's only the pay:** the middle row (base pay $1,500, hangar fee $250, guess charge $75) is
+   the one I'd try: a typical Medium player nets $1,680 a job and ends 30 jobs with about $53,000,
+   a wrong guess is a real cost ($75 of a $1,680 job instead of $25 of $2,900), and sloppy Hard
+   play can end in game over (10%) instead of never. Clean play still ends well ahead of sloppy play.
+3. **The early game** is the tight part (lowest mid-job cash $0 for sloppy players). If base pay is
+   cut, the starting $3000 (or the first calls' pay) needs a look first.
+4. **IA pay** (+20%) and a promotion's effect aren't in the table; with them, late jobs pay a little more.
+
+## Acceptance
+
+`--economy-sim` runs headless in about half a minute for 100 careers per row and exits 0 unless the
+arithmetic breaks (cash negative); it's repeatable (same seeds, same table). The run's figures are
+written up here; no game value changed (Thad's decisions above).

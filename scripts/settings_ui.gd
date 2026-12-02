@@ -214,7 +214,7 @@ func _tab_game() -> void:
 
 
 func _tab_access() -> void:
-	_choice("Message text size", "text_size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"], ["xl", "Extra large"]])
+	_choice("Text size", "text_size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"], ["xl", "Extra large"]])
 	_slider("Message background", "text_bg", 0.4, 1.0, 0.05, "%d%%", 100.0)
 	_choice("Color vision", "colorblind", [["off", "Standard"], ["protan", "Protanopia (red-weak)"],
 		["deutan", "Deuteranopia (green-weak)"], ["tritan", "Tritanopia (blue-weak)"]], false,

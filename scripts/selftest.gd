@@ -82,6 +82,13 @@ func run(main, args: PackedStringArray) -> void:
 		get_tree().quit(0 if fields_ok else 1)
 		return
 	for a in args:
+		if a.begins_with("--text-fit"):  # BT3: every sheet fits the window at every text size
+			var pre: String = a.trim_prefix("--text-fit=") if "=" in a else ""
+			var fit_ok: bool = await _text_fit(pre)
+			print("TEXT-FIT ", "PASS" if fit_ok else "FAIL")
+			get_tree().quit(0 if fit_ok else 1)
+			return
+	for a in args:
 		if a.begins_with("--manual-shot="):  # manual pages by job id: --manual-shot=prefix:job,job (contents if none)
 			var spec := a.trim_prefix("--manual-shot=").split(":")
 			for job in (Array(spec[1].split(",")) if spec.size() > 1 else [""]):
@@ -1429,6 +1436,64 @@ func _snap(prefix: String, name: String, wait := 0.4) -> void:
 	if g.panel is PanelContainer and g.panel.size.y > get_viewport().get_visible_rect().size.y + 1.0:
 		overflow = "%s (%d px)" % [g._list_title, g.panel.size.y]  # no scroll bars, so every sheet must fit
 	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [prefix, name])
+
+
+## BT3: opens the sheets that open at home, at each text size, and fails any that grow past the
+## window (no scroll bars) or past its width. With a prefix it also writes a screenshot of each.
+func _text_fit(pre: String) -> bool:
+	get_window().size = Vector2i(1280, 720)  # the smallest supported window
+	await get_tree().create_timer(0.3).timeout
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var screens := {
+		"pause": func(): g._open_pause(),
+		"travel": func(): g._open_travel(),
+		"logbook": func(): g._open_logbook(),
+		"tasks": func(): g._open_tasks(),
+		"kit": func(): g._open_kit(),
+		"truck": func(): g._open_truck(),
+		"parts_table": func(): g._open_parts_table(),
+		"shop": func(): g._open_shop(),
+		"radio": func(): g._open_radio(),
+	}
+	for t in ["video", "audio", "controls", "game", "access"]:
+		screens["settings_" + t] = func():
+			g._open_settings(g._open_pause)
+			g.panel.tab = t
+			g.panel._build()
+	var bad: PackedStringArray = []
+	for size in Style.TEXT_SCALES:
+		g.set_setting(size, "text_size")
+		for id in screens:
+			g._close_panel()
+			screens[id].call()
+			await get_tree().create_timer(0.3).timeout
+			var p = g.panel
+			if p == null or not is_instance_valid(p):
+				print("TEXT-FIT skipped ", id, " @ ", size, " (not open here)")
+				continue  # not available here (needs a job or a plane): nothing to fit
+			await _snap(pre, "%s_%s" % [id, size], 0.1)
+			var want := _needs(p)  # what the sheet asks for, not what it was given
+			print("TEXT-FIT ", id, " @ ", size, ": needs ", int(want.x), "x", int(want.y), " of ", int(vp.x), "x", int(vp.y))
+			if want.y > vp.y + 1.0 or want.x > vp.x + 1.0:
+				bad.append("%s @ %s: needs %dx%d" % [id, size, want.x, want.y])
+			g._close_panel()
+	g.set_setting("medium", "text_size")
+	for b in bad:
+		print("TEXT-FIT overflow: ", b)
+	return bad.is_empty()
+
+
+## The biggest size any container under n asks for: a full-window holder asks for nothing itself.
+func _needs(n: Node) -> Vector2:
+	var out := Vector2.ZERO
+	if n is Container:
+		out = (n as Control).get_combined_minimum_size()
+	if n is ScrollContainer:
+		return Vector2(out.x, 0.0)  # it scrolls: its content may be as tall as it likes
+	for c in n.get_children():
+		var o := _needs(c)
+		out = Vector2(maxf(out.x, o.x), maxf(out.y, o.y))
+	return out
 
 
 ## The drone must be up to volume before the field build starts stalling frames.

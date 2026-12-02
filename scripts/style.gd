@@ -105,6 +105,49 @@ const TEXT_SIZE := 16  # the serif reads larger than Big Shoulders at the same p
 
 static var _cache := {}
 
+## Text size setting (Accessibility): what each choice multiplies every font size by. Medium is the
+## sizes as designed. Applied to every label, button and text box as it appears (scale_text), so a
+## screen never has to know about it; only the layout arithmetic that guesses text widths reads
+## text_scale (main._row_height).
+const TEXT_SCALES := {"small": 0.875, "medium": 1.0, "large": 1.25, "xl": 1.5}
+static var text_scale := 1.0
+
+
+static func set_text_size(choice: String) -> void:
+	text_scale = TEXT_SCALES.get(choice, 1.0)
+
+
+## Scales one control's font sizes from the size it was designed at. The designed size is kept in
+## meta, so changing the setting (or a screen setting the size again) never compounds.
+static func scale_one(n: Node) -> void:
+	if n is Label or n is BaseButton or n is LineEdit:
+		_scale_size(n, "font_size")
+	elif n is RichTextLabel:
+		for k in ["normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size", "mono_font_size"]:
+			_scale_size(n, k)
+
+
+static func _scale_size(c: Control, key: String) -> void:
+	var meta_key := "_ts_" + key
+	var cur := c.get_theme_font_size(key)
+	var base := cur
+	if c.has_meta(meta_key):
+		var seen: Array = c.get_meta(meta_key)
+		if cur == seen[1]:
+			base = seen[0]  # still the size this wrote: the designed size is the remembered one
+	var scaled := maxi(1, roundi(base * text_scale))
+	if scaled == base and not c.has_meta(meta_key):
+		return  # Medium and never touched: leave it be
+	c.add_theme_font_size_override(key, scaled)
+	c.set_meta(meta_key, [base, scaled])
+
+
+## scale_one for a whole tree.
+static func scale_text(root: Node) -> void:
+	scale_one(root)
+	for ch in root.get_children():
+		scale_text(ch)
+
 
 ## A font file, by its imported resource; if Godot hasn't imported it (a fresh checkout run before
 ## the editor has scanned it, a broken .godot cache), straight from the .ttf; only if the file is

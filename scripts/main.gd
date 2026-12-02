@@ -408,6 +408,8 @@ func _ready() -> void:
 	sound = Sound.new()
 	add_child(sound)
 	_load_settings()
+	Style.set_text_size(settings.text_size)
+	get_tree().node_added.connect(_text_scale_new)
 	sound.tune(clampi(settings.station, 0, Sound.STATIONS.size() - 1), true)
 	var args := OS.get_cmdline_user_args()
 	if "--self-test" in args:
@@ -4501,7 +4503,7 @@ func _open_panel(title: String, rows: Array, closable := true, stamp := "") -> V
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10)
 	frame.add_child(vb)
-	var chrome := 48.0 + ceilf(title.length() * 17.0 / 540.0) * 32.0 + 50.0 + (40.0 if closable else 0.0) + 44.0
+	var chrome := 48.0 + ceilf(title.length() * 17.0 * Style.text_scale / 540.0) * 32.0 * Style.text_scale + 50.0 + (40.0 if closable else 0.0) + 44.0
 	_pages = _paginate(rows, get_viewport().get_visible_rect().size.y - chrome)
 	_page = clampi(_page, 0, _pages.size() - 1) if same_list else 0
 	_list = vb
@@ -4548,27 +4550,28 @@ func _open_panel(title: String, rows: Array, closable := true, stamp := "") -> V
 
 ## Roughly how tall a row will be once wrapped. Errs tall, so a page never overflows the screen.
 func _row_height(r: Array) -> float:
+	var k := Style.text_scale  # the text size setting: wider words, taller lines
 	var opt: Dictionary = r[5] if r.size() > 5 and r[5] is Dictionary else {}
 	if opt.has("aside"):  # the quiet line under the row, then the row itself
 		var rest := opt.duplicate()
 		rest.erase("aside")
-		return _row_height(r.slice(0, 5) + [rest]) + ceilf(String(opt.aside).length() * 6.0 / _text_width(r)) * 15.0
+		return _row_height(r.slice(0, 5) + [rest]) + ceilf(String(opt.aside).length() * 6.0 * k / _text_width(r)) * 15.0 * k
 	if opt.has("grid"):  # caption plus rows of icon, name and progress cells
-		return 30.0 + ceilf(opt.grid.size() / 4.0) * 90.0 + 21.0
+		return 30.0 * k + ceilf(opt.grid.size() / 4.0) * (90.0 + 18.0 * (k - 1.0)) + 21.0
 	if opt.has("call"):  # four lines: rating, where and pay, the story (wrapped), the small print
-		return 30.0 + 22.0 + ceilf(String(opt.call[2]).length() * 7.0 / _text_width(r)) * 18.0 + 16.0 + 21.0
+		return (30.0 + 22.0 + 16.0) * k + ceilf(String(opt.call[2]).length() * 7.0 * k / _text_width(r)) * 18.0 * k + 21.0
 	if opt.has("lead"):  # a large first line
-		return 40.0 + ceilf(r[0].get_slice("\n", 1).length() * 7.0 / _text_width(r)) * 17.0 + 21.0
+		return 40.0 * k + ceilf(r[0].get_slice("\n", 1).length() * 7.0 * k / _text_width(r)) * 17.0 * k + 21.0
 	var w := _text_width(r)
 	var tall := 0.0
 	if r.size() > 4 and r[4] != "":
-		tall = 40.0
+		tall = 40.0 * k
 	if r.size() > 1 and r[1] != "":
-		tall = 38.0
+		tall = 38.0 * k
 	var lines: PackedStringArray = r[0].split("\n")
 	var h := 0.0
 	for i in lines.size():
-		h += ceilf(lines[i].length() * (8.6 if i == 0 else 7.0) / w) * (21.0 if i == 0 else 17.0)
+		h += ceilf(lines[i].length() * (8.6 if i == 0 else 7.0) * k / w) * (21.0 if i == 0 else 17.0) * k
 	return maxf(h, tall) + 21.0  # plus the rule and spacing under it
 
 
@@ -4931,12 +4934,35 @@ func set_setting(value, key: String, _rebuild := true) -> void:
 		_save_game()
 		return
 	settings[key] = value
+	if key == "text_size":
+		Style.set_text_size(value)
+		_rescale_text()
 	if key == "quality" and QUALITY.has(value):
 		for k in QUALITY[value]:
 			settings[k] = QUALITY[value][k]
 	elif QUALITY.high.has(key):
 		settings.quality = "custom"
 	_save_settings()
+
+
+## Every label and button gets the text size setting as it enters the tree. Deferred: most screens
+## set their font sizes after add_child.
+func _text_scale_new(n: Node) -> void:
+	if n is Label or n is BaseButton or n is LineEdit or n is RichTextLabel:
+		_text_scale_late.call_deferred(n)
+
+
+func _text_scale_late(n: Node) -> void:
+	if is_instance_valid(n) and n.is_inside_tree():
+		Style.scale_one(n)
+
+
+## The setting changed: redo everything on screen, and the open sheet's pagination with it.
+func _rescale_text() -> void:
+	Style.scale_text(get_tree().root)
+	_apply_hud()
+	if panel != null and is_instance_valid(panel) and panel.get_meta("card", "") == "MissionCard":
+		_place_card(panel)
 
 
 func current_career_locked() -> bool:
@@ -5007,7 +5033,9 @@ var _color_filter: ColorRect
 func _apply_hud() -> void:
 	if msg == null:
 		return
-	msg.add_theme_font_size_override("font_size", {"small": 14, "medium": 16, "large": 20, "xl": 24}[settings.text_size])
+	msg.add_theme_font_size_override("font_size", 16)  # the designed size; Style.scale_one applies the setting
+	msg.remove_meta("_ts_font_size")
+	Style.scale_one(msg)
 	var sb: StyleBoxFlat = msg.get_theme_stylebox("normal").duplicate()
 	sb.bg_color = Color(C_EARTH, settings.text_bg)
 	msg.add_theme_stylebox_override("normal", sb)

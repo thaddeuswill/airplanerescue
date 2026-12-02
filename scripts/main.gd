@@ -4952,7 +4952,7 @@ func _text_scale_new(n: Node) -> void:
 		_text_scale_late.call_deferred(n)
 
 
-func _text_scale_late(n: Node) -> void:
+func _text_scale_late(n) -> void:  # untyped: a node freed before this runs would fail a typed argument
 	if is_instance_valid(n) and n.is_inside_tree():
 		Style.scale_one(n)
 

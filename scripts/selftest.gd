@@ -2006,6 +2006,7 @@ func _scene_tests() -> bool:
 	# Grounding: a found prop strike pays a fee, logs it and ends the job.
 	var gj: Dictionary = fake.call(["prop_strike"])
 	gj.found["prop_strike"] = true
+	gj.reward = 3000  # a typical call: grounding pays $80 + 15% of it, and the job's hangar fee comes off that
 	var m0: int = g.money
 	var logs: int = g.logbook.size()
 	g._ground_job()
@@ -2101,6 +2102,8 @@ func _scene_tests() -> bool:
 	g._run_test("compression")
 	ok = ok and g.panel is Work and g.panel.solve() and hj.get("dready", {}).is_empty()
 	g._close_panel()
+	hj.erase("lost")  # the compression test above ran with no fault behind it and charged guesses; the debrief
+	hj.spent.erase("guesses")  # advises on the costliest mistake, and this check is about the comeback
 	var cash: int = g.money
 	var r0: int = g.rescued
 	g._sign_off()

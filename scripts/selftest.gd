@@ -89,6 +89,28 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0 if fit_ok else 1)
 			return
 	for a in args:
+		if a.begins_with("--economy-sim"):  # BT4: a long career's money, through the real pay and job code
+			var jobs_n := 30
+			var seeds_n := 40
+			for b in args:
+				if b.begins_with("--jobs="):
+					jobs_n = int(b.trim_prefix("--jobs="))
+				if b.begins_with("--seeds="):
+					seeds_n = int(b.trim_prefix("--seeds="))
+			for b in args:
+				if b.begins_with("--base-pay="):
+					_sim_base_pay = int(b.trim_prefix("--base-pay="))
+				if b.begins_with("--fee="):
+					_sim_fee = int(b.trim_prefix("--fee="))
+				if b.begins_with("--guess="):
+					_sim_guess = int(b.trim_prefix("--guess="))
+				if b.begins_with("--policy="):
+					_sim_policy = b.trim_prefix("--policy=")
+			var sim_ok: bool = _economy_sim(jobs_n, seeds_n)
+			print("ECONOMY-SIM ", "PASS" if sim_ok else "FAIL")
+			get_tree().quit(0 if sim_ok else 1)
+			return
+	for a in args:
 		if a.begins_with("--manual-shot="):  # manual pages by job id: --manual-shot=prefix:job,job (contents if none)
 			var spec := a.trim_prefix("--manual-shot=").split(":")
 			for job in (Array(spec[1].split(",")) if spec.size() > 1 else [""]):
@@ -1494,6 +1516,241 @@ func _needs(n: Node) -> Vector2:
 		var o := _needs(c)
 		out = Vector2(maxf(out.x, o.x), maxf(out.y, o.y))
 	return out
+
+
+# ---------- BT4: the economy over a long career ----------
+
+## How often a player slips, per difficulty and kind of player. These are ASSUMPTIONS about people,
+## not game values: wrong guesses per job, the chance a job has a run-up that breaks a part, and
+## (Hard only: Easy and Medium won't let you sign off open work) the chance of a comeback.
+const SIM_MISTAKES := {
+	"easy": {"clean": [0.0, 0.0, 0.0], "typical": [0.5, 0.0, 0.0], "sloppy": [1.5, 0.0, 0.0]},
+	"medium": {"clean": [0.0, 0.0, 0.0], "typical": [1.0, 0.08, 0.0], "sloppy": [3.0, 0.25, 0.0]},
+	"hard": {"clean": [0.0, 0.0, 0.0], "typical": [1.5, 0.15, 0.10], "sloppy": [4.0, 0.35, 0.30]},
+}
+
+
+## Sim-only what-ifs (--base-pay=, --fee=, --guess=, --policy=): they change this table, never the game.
+var _sim_base_pay := -1
+var _sim_fee := -1
+var _sim_guess := -1
+var _sim_policy := "best"
+
+
+## A call's pay with the what-if base pay: the base shifts, the rank's raise still applies.
+func _sim_reward(job: Dictionary) -> int:
+	if _sim_base_pay < 0:
+		return job.reward
+	return maxi(0, job.reward + int(round((_sim_base_pay - g.BASE_PAY) * (1.0 + g.rank_raise()) / 50.0)) * 50)
+
+
+## What a job costs to do from here: its parts at this town's shed, the tools it needs that you
+## lack, and the consumables you're short of. Same arithmetic as _can_finish_here, kept as figures.
+func _sim_needs(job: Dictionary, tools: Dictionary, stock: Dictionary) -> Dictionary:
+	var parts := 0
+	var tool_ids := {}
+	var mats := {}
+	for id in job.faults:
+		var f: Dictionary = g.FAULTS[id]
+		if f.part != "":
+			parts += g._price(id)
+		var n: Array = Work.needs_for(id, f)
+		tool_ids.merge(n[0])
+		for m in n[1]:
+			mats[m] = mats.get(m, 0) + n[1][m]
+	var tool_cost := 0
+	for t in tool_ids:
+		if not tools.has(t) and g.SUPPLIES.has(t):
+			tool_cost += g.SUPPLIES[t].cost
+	var mat_cost := 0
+	var billed := 0.0
+	for m in mats:
+		if not g.SUPPLIES.has(m):
+			continue
+		var sup: Dictionary = g.SUPPLIES[m]
+		var short: int = mats[m] - stock.get(m, 0)
+		if short > 0:
+			mat_cost += ceili(float(short) / sup.qty) * sup.cost
+		billed += float(sup.cost) / sup.qty * mats[m]
+	return {"parts": parts, "tools": tool_cost, "mats": mat_cost, "billed": roundi(billed), "tool_ids": tool_ids, "mat_use": mats,
+		"total": parts + tool_cost + mat_cost}
+
+
+## One career: `n` jobs, played the way a sensible player does (the call that clears the most among
+## those you can afford, parts bought where you land). Returns the money after each job and what each
+## job's money did.
+func _sim_career(difficulty: String, who: String, seed_n: int, n: int) -> Dictionary:
+	var fee_amt: int = g.HANGAR_FEE if _sim_fee < 0 else _sim_fee
+	var guess_amt: int = g.WRONG_GUESS if _sim_guess < 0 else _sim_guess
+	var m: Array = SIM_MISTAKES[difficulty][who]
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_n * 7919 + 13
+	g.rng.seed = seed_n * 104729 + 7
+	seed(seed_n * 104729 + 7)  # Array.shuffle (the fault picks) uses the global generator
+	g.money = 3000
+	g.rescued = 0
+	g.location = g.START_CITY
+	g.jobs = []
+	g.current_job = null
+	g.logbook = []
+	g.rank = "ap"
+	g.tut = {"lesson": 0, "tour": true, "done": {}, "base": 0}
+	g.tools = g.STARTER_TOOLS.duplicate()
+	var stock: Dictionary = g.STARTER_SUPPLIES.duplicate()
+	while g.jobs.size() < g.MAX_JOBS:
+		g._spawn_job()
+	var cash: Array[int] = []
+	var rows: Array = []  # per job: [reward, fare, parts, kit, fee, guesses, damage, comeback, net]
+	var starved := -1
+	var floor_cash: int = g.money
+	for i in n:
+		var best = null
+		var best_net := -1000000
+		var best_need := {}
+		for job in g.jobs:
+			var fare := int(g.miles(g.location, job.city) * g.FUEL_PER_MILE)
+			var here: String = g.location
+			g.location = job.city  # the shed you'll be buying from
+			var need := _sim_needs(job, g.tools, stock)
+			g.location = here
+			var grounded: bool = job.faults.any(func(id): return g.FAULTS[id].get("ground", false) or id in g.GROUND_FAULTS)
+			var up: int = fare + (0 if grounded else need.total)
+			if g.money < up:
+				continue
+			var pays := _sim_reward(job)
+			var net: int = (int(round((80 + pays * 0.15) / 10.0)) * 10 if grounded else pays) - up - fee_amt
+			if _sim_policy == "nearest":
+				net = -fare  # the shortest hop, whatever it pays
+			if net > best_net:
+				best_net = net
+				best = job
+				best_need = need
+		if best == null:
+			starved = i
+			break
+		var job: Dictionary = best
+		var fare := int(g.miles(g.location, job.city) * g.FUEL_PER_MILE)
+		g.money -= fare
+		g.location = job.city
+		var grounded: bool = job.faults.any(func(id): return g.FAULTS[id].get("ground", false) or id in g.GROUND_FAULTS)
+		var pays_now := _sim_reward(job)
+		var row := [pays_now, fare, 0, 0, fee_amt, 0, 0, 0, 0]
+		var extras: Array = []
+		var pay := 0
+		if grounded:
+			pay = int(round((80 + pays_now * 0.15) / 10.0)) * 10
+			row[0] = pay
+			extras.append("Grounded")
+		else:
+			g.money -= best_need.total
+			row[2] = best_need.parts
+			row[3] = best_need.tools + best_need.mats
+			for t in best_need.tool_ids:
+				if g.SUPPLIES.has(t):
+					g.tools[t] = true
+			for mk in best_need.mat_use:
+				if g.SUPPLIES.has(mk):
+					var sup: Dictionary = g.SUPPLIES[mk]
+					var short: int = best_need.mat_use[mk] - stock.get(mk, 0)
+					if short > 0:
+						stock[mk] = stock.get(mk, 0) + ceili(float(short) / sup.qty) * sup.qty
+					stock[mk] -= best_need.mat_use[mk]
+			var guesses := int(m[0]) + (1 if r.randf() < m[0] - floorf(m[0]) else 0)
+			var guess_cost: int = mini(g.money, guesses * guess_amt)
+			g.money -= guess_cost
+			row[5] = guess_cost
+			if guesses > 0:
+				extras.append("a wrong guess")
+			if r.randf() < m[1]:  # ran it unready: a part you pay for
+				var cause: String = g.RUNUP_DAMAGE.keys()[r.randi() % g.RUNUP_DAMAGE.size()]
+				var hit_cost: int = g.FAULTS[g.RUNUP_DAMAGE[cause][0]].cost
+				hit_cost = mini(g.money, hit_cost)
+				g.money -= hit_cost
+				row[6] = hit_cost
+				extras.append("running it unready")
+			pay = pays_now + best_need.billed
+			if r.randf() < m[2]:  # signed off with a fault open
+				var missed: String = job.faults[r.randi() % job.faults.size()]
+				var lost: int = g.FAULTS[missed].cost * 2 + 200
+				pay = maxi(0, pay - lost)
+				row[7] = mini(lost, pays_now)
+				extras.append("Comeback: " + g.FAULTS[missed].name)
+			row[0] = pay
+		floor_cash = mini(floor_cash, g.money)  # the lowest it gets: after the outlay, before the owner pays
+		g.money += pay
+		g.money = maxi(0, g.money - fee_amt)
+		g.rescued += 1
+		row[8] = pay - fare - row[2] - row[3] - row[4] - row[5] - row[6]
+		rows.append(row)
+		g.jobs.erase(job)
+		g.logbook.append({"city": job.city, "pay": pay, "owner": "x", "debrief": {"extra": extras},
+			"work": job.faults.map(func(id): return ("Comeback: " if extras.any(func(x): return String(x).begins_with("Comeback")) else "") + g.FAULTS[id].name)})
+		g.rank = g.earned_rank()
+		while g.jobs.size() < g.MAX_JOBS:
+			g._spawn_job()
+		cash.append(g.money)
+		floor_cash = mini(floor_cash, g.money)
+	return {"cash": cash, "rows": rows, "starved": starved, "floor": floor_cash}
+
+
+func _sim_pct(a: Array, p: float) -> int:
+	if a.is_empty():
+		return 0
+	var b := a.duplicate()
+	b.sort()
+	return int(b[clampi(int(floor(p * (b.size() - 1))), 0, b.size() - 1)])
+
+
+## Prints a table of careers by difficulty and kind of player. Fails only if the arithmetic breaks
+## (money negative, a career that doesn't finish its rows); the figures are for Thad to judge.
+func _economy_sim(n: int, seeds: int) -> bool:
+	var saved := {"money": g.money, "rescued": g.rescued, "location": g.location, "jobs": g.jobs, "cj": g.current_job, "log": g.logbook,
+		"rank": g.rank, "tut": g.tut, "tools": g.tools}
+	var ok := true
+	print("ECONOMY-SIM: %d careers of up to %d jobs per row, starting cash $3000, base pay $%d, hangar fee $%d, guess charge $%d, player takes the %s call" % [
+		seeds, n, g.BASE_PAY if _sim_base_pay < 0 else _sim_base_pay, g.HANGAR_FEE if _sim_fee < 0 else _sim_fee, g.WRONG_GUESS if _sim_guess < 0 else _sim_guess, _sim_policy])
+	print("%-7s %-8s %8s %9s %9s %9s %9s %9s" % ["diff", "player", "starved", "final p10", "final p50", "final p90", "mid-job low p10", "net/job"])
+	for d in ["easy", "medium", "hard"]:
+		for who in ["clean", "typical", "sloppy"]:
+			var finals: Array = []
+			var floors: Array = []
+			var starve := 0
+			var nets: Array = []
+			var phase := [[], [], []]
+			var parts := [0, 0, 0, 0, 0, 0, 0, 0]
+			var rows_n := 0
+			for sd in seeds:
+				var c := _sim_career(d, who, sd + 1, n)
+				if c.starved >= 0:
+					starve += 1
+				else:
+					finals.append(c.cash[-1])
+				floors.append(c.floor)
+				ok = ok and c.floor >= 0
+				for i in c.rows.size():
+					var row: Array = c.rows[i]
+					nets.append(row[8])
+					phase[0 if i < 5 else 1 if i < 15 else 2].append(row[8])
+					for k in 8:
+						parts[k] += row[k]
+					rows_n += 1
+			var avg := func(a: Array) -> int: return int(a.reduce(func(x, y): return x + y, 0) / maxi(1, a.size()))
+			print("%-7s %-8s %7d%% %9d %9d %9d %9d %9d   net/job by phase (1-5, 6-15, 16+): %d, %d, %d" % [d, who, int(100.0 * starve / seeds),
+				_sim_pct(finals, 0.1), _sim_pct(finals, 0.5), _sim_pct(finals, 0.9), _sim_pct(floors, 0.1), avg.call(nets),
+				avg.call(phase[0]), avg.call(phase[1]), avg.call(phase[2])])
+			if rows_n > 0:
+				print("        per job: pay $%d, fare $%d, parts $%d, tools+supplies $%d, fee $%d, guesses $%d, damage $%d, comeback loss $%d" % [
+					parts[0] / rows_n, parts[1] / rows_n, parts[2] / rows_n, parts[3] / rows_n, parts[4] / rows_n, parts[5] / rows_n, parts[6] / rows_n, parts[7] / rows_n])
+	g.money = saved.money
+	g.rescued = saved.rescued
+	g.location = saved.location
+	g.jobs = saved.jobs
+	g.current_job = saved.cj
+	g.logbook = saved.log
+	g.rank = saved.rank
+	g.tut = saved.tut
+	g.tools = saved.tools
+	return ok
 
 
 ## The drone must be up to volume before the field build starts stalling frames.

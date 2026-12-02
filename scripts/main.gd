@@ -132,6 +132,7 @@ var terrain  # Terrain for the current field
 func _ready() -> void:
 	assert(absf(miles("New York", "Los Angeles") - 2450.0) < 60.0, "miles() is off")
 	rng.randomize()
+	_restore_window()
 	_setup_input()
 	_setup_environment()
 	_setup_ui()
@@ -657,7 +658,28 @@ func _can_finish_here() -> bool:
 func _restart() -> void:
 	_delete_save()  # "Play again" means a fresh career
 	skip_menu = true  # straight into the new career, not back to the title screen
+	_keep_window = _window_state()  # the reload must not change the player's window
 	get_tree().reload_current_scene()
+
+
+static var _keep_window := {}
+
+
+func _window_state() -> Dictionary:
+	var w := get_window()
+	return {"mode": w.mode, "size": w.size, "pos": w.position}
+
+
+func _restore_window() -> void:
+	if _keep_window.is_empty():
+		return
+	var st := _keep_window
+	_keep_window = {}
+	var w := get_window()
+	w.mode = st.mode
+	if st.mode == Window.MODE_WINDOWED:
+		w.size = st.size
+		w.position = st.pos
 
 
 static var skip_menu := false

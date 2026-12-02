@@ -193,7 +193,7 @@ func _offer_update(version: String, notes: String) -> void:
 
 func _install_update() -> void:
 	_save_game()
-	_open_panel("Downloading the update...", [["The game closes and the installer takes it from here."]], false)
+	_open_panel("Downloading the update...", [["The game closes, updates itself and reopens."]], false)
 	updater.install(func(_ok, message): _open_panel("Update", [[message]]))
 
 

@@ -2381,8 +2381,6 @@ func _scene_tests() -> bool:
 	ok = ok and drawers_ok
 	if not drawers_ok:
 		print("DRAWERS: two boxes should open the drawer sheet, search should filter it free, and Take it should hold the tester")
-	var props_ok := _props_ok()
-	ok = ok and props_ok
 	# Easy: the boss won't let you start what you know isn't ready, and nothing breaks.
 	g.difficulty = "easy"
 	var ej: Dictionary = fake.call(["pre_oil"])
@@ -2447,50 +2445,12 @@ func _chk(ok: bool, where: int) -> void:
 ## Screenshots of every work scene: fresh, and with the job worked halfway.
 ## Every listed field from four spots (apron, along the strip, the hangar door, from above), at day and
 ## at night. Pins the hour with `force_tod`. Needs a display; see CLAUDE.md for the xvfb line.
-## W3: every prop kind used in data/fields.json (and every kind the code can build) has a greybox spec, every
-## field's props build into two MultiMeshes, and none sits on the arrival spot, the plane's apron, the hangar
-## door, the truck, the shed, the strip, an extra or another prop (`Fields.prop_conflicts`). No collision is built.
-func _props_ok() -> bool:
-	var good := true
-	for kind: String in Fields.PROP_KINDS:
-		var path := "res://docs/world/specs/prop_%s.json" % kind
-		var spec = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		if spec == null or spec.get("id", "") != "prop_" + kind or not spec.get("greybox", false) or not spec.get("size_m", {}).is_empty():
-			print("PROPS: %s needs a greybox spec at %s (sizes missing, none invented)" % [kind, path])
-			good = false
-	for city: String in Fields.data().cities:
-		for line in Fields.prop_conflicts(city):
-			print("PROPS: " + line)
-			good = false
-	var kinds_used := {}
-	for name: String in Fields.data().layouts:
-		var lay: Dictionary = Fields.data().layouts[name]
-		var holder := Node3D.new()
-		var n := Fields.build_props(holder, lay)
-		var want := 0
-		for e: Dictionary in lay.get("props", []):
-			kinds_used[e.kind] = true
-			want += int(e.get("n", 1)) * Fields.PROP_KINDS[e.kind].size()
-		if n != want or holder.get_child_count() > 2 or not holder.find_children("*", "CollisionObject3D", true, false).is_empty():
-			print("PROPS: layout %s built %d of %d parts in %d meshes, or has collision" % [name, n, want, holder.get_child_count()])
-			good = false
-		holder.free()
-	for kind: String in Fields.PROP_KINDS:
-		if not kinds_used.has(kind):
-			print("PROPS: kind %s is built by the code but no layout places it" % kind)
-			good = false
-	return good
-
-
 func _world_shots(prefix: String, cities: Array) -> void:
 	var views := {
 		"arrive": [g.ARRIVE_POS, g.ARRIVE_YAW, 0.0],
 		"strip": [Vector3(-30, 0.1, 14), -PI / 2, 0.0],
 		"hangar": [Vector3(6, 0.1, 6), atan2(22.0, 20.0), 0.0],
 		"above": [Vector3(0, 16, 36), 0.0, -0.6],  # from the strip's far side, looking back over the plane at the hangar and truck
-		"props_e": [Vector3(6, 3.5, 4), -PI / 2, -0.15],  # W3: the lot east of the plane, then north behind it, then west past the hangar door
-		"props_n": [Vector3(4, 3.5, 4), 0.0, -0.15],
-		"props_w": [Vector3(-12, 3.5, 12), PI / 2, -0.15],
 		"high_e": [Vector3(0, 70, -60), -PI / 2, -0.5],  # W4: the whole field from the air, east and west, to judge ground cover
 		"high_w": [Vector3(0, 70, -60), PI / 2, -0.5],
 	}

@@ -6831,7 +6831,6 @@ func _load_field(city: String, job) -> void:
 	_build_sign(Vector3(field.sign[0], 0, field.sign[1]), city)
 	Fields.build_extras(self, field)
 	Fields.build_charm(self, city)
-	Fields.build_props(world, field)  # W3: drums, tires, crates, cars... from data/fields.json, no collision
 	prop("fuel_truck", Vector3(-8, 0, -1), 7.0, null, PI / 2)  # parked by the hangar, cab toward the runway
 	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
 	prop("toolbox", Vector3(-5.6, 0, 1.6), 1.0, tmat("toolbox_red", Color.WHITE, 1.5), PI / 2)  # the truck's toolbox: the same drawers as the one by the plane (W5)

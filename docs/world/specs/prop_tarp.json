@@ -1,8 +1,0 @@
-{
-  "id": "prop_tarp",
-  "tol_pct": 15,
-  "greybox": true,
-  "size_m": {},
-  "colors": {},
-  "notes": "W3 prop: tied-down tarp over a pile. Greybox primitives built in code (scripts/fields.gd PROP_KINDS), no model yet, no collision. MISSING, not sourced: the real size of this object and its real colours. The sizes and hex values in the script are placeholders for blocking and carry no gameplay value. Ask before replacing them."
-}

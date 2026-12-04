@@ -160,10 +160,10 @@ needs; and someone who has never played it gets through the apprenticeship witho
 - ~~**BT1. Torque you can feel** (beta tip 35). The wrench clicks, the needle snaps and the scene
   nudges when a fastener reaches its band; an over-torque sounds and looks wrong. Acceptance: the
   cue fires at the band and only there; self-test checks; a short screen capture.~~ Built in iteration 43 (the sound was already there; added the gauge flash and nudge, and an over-torque that flashes red and shakes harder). Thad to judge the feel by hand.
-- **BT2. Cranking that sounds like the fault** (beta tips 32-33). Starter speed and sound follow the
+- ~~**BT2. Cranking that sounds like the fault** (beta tips 32-33). Starter speed and sound follow the
   battery and starter state; a dead mag sputters; a flooded engine coughs; a good start catches.
   Varied, layered sounds rather than one tone. Acceptance: each start state has its sound; self-test
-  checks the state-to-sound mapping.
+  checks the state-to-sound mapping.~~ Built in iteration 53 (six synthesized start sounds, a state-to-sound mapper and a test). Thad to judge the sound by ear.
 - ~~**BT3. Text size** (beta tip 40). A text-size setting (Small, Medium, Large) applied to the sheets,
   cards and HUD; everything still fits at 1280x720 at Large. Acceptance: self-test measures fit at
   each size; screenshots.

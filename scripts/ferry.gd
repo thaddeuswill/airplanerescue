@@ -351,11 +351,16 @@ func _starting(delta: float) -> void:
 	if no_start != "":  # clicks and won't turn: the panel lights tell you which
 		if not _judged:
 			_judged = true
-			main.sound.sfx("click")
 			main.log_line(main.CLUES[no_start] + ".")
 			_done_t = 2.5
+		main.sound.crank(_start_sound())  # a weak battery drags, a dead starter clicks and whirs
 		return
-	main.sound.loop("crank")
+	var snd := _start_sound()
+	if snd == "crank_ok":
+		main.sound.loop("crank")  # the recorded crank, with the synthesized thumps and pops over it
+	else:
+		main.sound.stop_loop()
+	main.sound.crank(snd)
 	main.sound.engine = 0.12
 	rpm = 180.0
 	_crank_t += delta
@@ -378,6 +383,12 @@ func _starting(delta: float) -> void:
 	if _crank_t >= CATCH_AFTER and not _judged:
 		_judged = true
 		_attempt()
+
+
+## The cranking sound for the start as it stands, judged by the same conditions `_attempt` uses.
+func _start_sound() -> String:
+	var hung := primes < 2 or throttle < 0.05
+	return main.sound.start_sound_id(no_start, primes >= 6 or flood > 0.0, hung, mags == 0, not fuel_on)
 
 
 ## What happens when the engine has turned over long enough to fire.

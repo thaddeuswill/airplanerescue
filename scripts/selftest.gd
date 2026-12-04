@@ -230,7 +230,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _crank_sound_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1509,6 +1509,31 @@ func _charm_test() -> bool:
 ## W21: the weather and bug sounds. A call keeps its weather; the apprenticeship and a fresh career are always
 ## clear; each region has about the odds in WEATHER_ODDS and the desert has no fog; crickets only after dusk and
 ## never in the snow or rain; cicadas only on a warm clear day; rain only in rain; fog is thicker than mist.
+## Each start state maps to its own cranking sound (playback is silent headless, so the mapping is what's tested).
+func _crank_sound_test() -> bool:
+	var S := preload("res://scripts/sound.gd")
+	var cases := [
+		[["", false, false, false, false], "crank_ok"],
+		[["battery", false, false, false, false], "crank_weak"],
+		[["starter", false, false, false, false], "starter_dead"],
+		[["", true, false, false, false], "crank_flooded"],
+		[["", false, true, false, false], "crank_hung"],
+		[["", false, false, true, false], "crank_sputter"],
+		[["", false, false, false, true], "crank_sputter"],
+		[["battery", true, true, true, true], "crank_weak"],
+	]
+	var ok := true
+	var seen := {}
+	for c in cases:
+		var a: Array = c[0]
+		var id: String = S.start_sound_id(a[0], a[1], a[2], a[3], a[4])
+		seen[id] = true
+		if id != c[1] or not S.START_SOUNDS.has(id):
+			print("CRANK test: ", a, " gave ", id, ", wanted ", c[1])
+			ok = false
+	return ok and seen.size() == S.START_SOUNDS.size()
+
+
 func _weather_test() -> bool:
 	var ok := true
 	var r := RandomNumberGenerator.new()

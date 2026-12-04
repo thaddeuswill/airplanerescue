@@ -140,6 +140,111 @@ func _loop_again() -> void:
 		_loop.play()
 
 
+## Cranking that sounds like the start state. Every sound here is synthesized (no files): thumps are
+## compression strokes, the whine is the starter motor, pops are cylinders firing. The rates and pitches
+## are audio values only; none of them feeds a game rule.
+const START_SOUNDS := ["crank_ok", "crank_weak", "starter_dead", "crank_flooded", "crank_hung", "crank_sputter"]
+var _cr_id := ""
+var _cr_hold := 0.0  # seconds the starter sound stays alive after the last crank() call
+var _cr_age := 0.0
+var _cr_ph := 0.0
+var _cr_env := 0.0
+var _cr_f := 0.0
+var _cr_whine := 0.0
+var _cr_pop := 0.0
+var _cr_cough := 0.0
+var _cr_lp := 0.0
+
+
+## Which cranking sound a start state gets. A weak battery drags, a dead starter clicks and whirs,
+## a flooded engine coughs, a hung start catches then sags, no spark or no fuel sputters, else a clean catch.
+static func start_sound_id(no_start: String, flooded: bool, hung: bool, no_spark: bool, no_fuel: bool) -> String:
+	if no_start == "battery":
+		return "crank_weak"
+	if no_start == "starter":
+		return "starter_dead"
+	if flooded:
+		return "crank_flooded"
+	if no_spark or no_fuel:
+		return "crank_sputter"
+	if hung:
+		return "crank_hung"
+	return "crank_ok"
+
+
+## Call every frame the starter is held; the sound ends a moment after the calls stop.
+func crank(id: String) -> void:
+	if id != _cr_id or _cr_hold <= 0.0:
+		_cr_id = id
+		_cr_age = 0.0
+		_cr_cough = 0.0
+		_cr_env = 0.0
+		_cr_pop = 0.0
+	_cr_hold = 0.15
+
+
+## One sample of the starter sound: a thump per compression stroke, a motor whine, pops and coughs.
+func _crank_sample() -> float:
+	_cr_age += 1.0 / RATE
+	var a := _cr_age
+	var rate := 5.5
+	var thump_hz := 85.0
+	var thump_g := 0.5
+	var whine_hz := 420.0
+	var whine_g := 0.025
+	var pop_per_s := 0.0
+	match _cr_id:
+		"crank_ok":
+			if a > 1.5:  # it fires: pops come faster and the thumps give way to running
+				rate = 5.5 + (a - 1.5) * 8.0
+				pop_per_s = 40.0
+		"crank_weak":  # slow and dragging, sagging as the battery gives out
+			rate = maxf(1.1, 2.8 - a * 0.45)
+			thump_hz = 60.0
+			thump_g = 0.55
+			whine_hz = 150.0 * rate / 2.8 + 60.0
+			whine_g = 0.03
+		"crank_flooded":  # turns heavy and wet, then coughs
+			rate = 4.6 - minf(a, 3.0) * 0.25
+			thump_hz = 70.0
+			thump_g = 0.55
+			if a > 1.3 and fmod(a - 1.3, 1.3) < 0.01:
+				_cr_cough = 1.0
+		"crank_hung":  # catches, then sags and wobbles
+			rate = 5.5 if a < 1.5 else maxf(2.0, 6.0 - (a - 1.5) * 2.5)
+			pop_per_s = 0.0 if a < 1.5 else 14.0
+			whine_hz = 420.0 - minf(a, 3.0) * 40.0
+		"crank_sputter":  # no spark or no fuel: turns freely, a pop now and then, never takes
+			thump_g = 0.4
+			pop_per_s = 5.0 if a > 1.0 else 0.0
+		"starter_dead":  # one click, then the motor spins free, nothing turning
+			rate = 0.0
+			thump_g = 0.0
+			whine_hz = 900.0 + minf(a, 1.5) * 350.0
+			whine_g = 0.0 if a < 0.12 else 0.05
+	var out := 0.0
+	if _cr_id == "starter_dead" and a < 0.012:
+		out += (randf() * 2.0 - 1.0) * 0.5  # the solenoid click
+	_cr_ph += rate / RATE
+	if _cr_ph >= 1.0:
+		_cr_ph -= 1.0
+		_cr_env = randf_range(0.7, 1.0)
+		_cr_f = thump_hz * randf_range(0.9, 1.1)
+	_cr_env *= 0.9992
+	out += sin(a * TAU * _cr_f) * _cr_env * thump_g * 0.5
+	_cr_whine = fmod(_cr_whine + whine_hz * (1.0 + sin(a * TAU * rate * 0.5) * 0.04) / RATE, 1.0)
+	out += sin(_cr_whine * TAU) * whine_g * (0.7 + 0.3 * sin(a * TAU * rate))
+	if pop_per_s > 0.0 and randf() < pop_per_s / RATE:
+		_cr_pop = randf_range(0.5, 1.0)
+	_cr_lp += ((randf() * 2.0 - 1.0) - _cr_lp) * 0.3
+	out += _cr_lp * _cr_pop * 0.35
+	_cr_pop *= 0.9985
+	if _cr_cough > 0.0:  # a wet, dull cough
+		out += _cr_lp * _cr_cough * 0.4 + sin(a * TAU * 55.0) * _cr_cough * 0.25
+		_cr_cough *= 0.9996
+	return out * 0.8
+
+
 ## Four cylinders firing: uneven low thumps, filtered dark, with prop wash over them.
 func _engine_sample(e: float) -> float:
 	_phase += (20.0 + e * 58.0) / RATE
@@ -318,6 +423,7 @@ func _process(delta: float) -> void:
 			_music.stream = load(track[0])
 			_music.volume_db = MOODS.get(_mood, MOODS.world)[0] + _track_db
 			_music.play()
+	_cr_hold -= delta
 	if _pb == null:  # no audio device (headless runs)
 		return
 	_call_wait -= delta
@@ -353,5 +459,7 @@ func _process(delta: float) -> void:
 			_pen_t += 1.0 / RATE
 			s += (randf() * 2.0 - 1.0) * 0.09 * maxf(0.0, sin(_pen_t * TAU * 3.7))
 		s += _weather_sample()
+		if _cr_hold > 0.0:
+			s += _crank_sample()
 		_pb.push_frame(Vector2(s, s))
 	_notes = _notes.filter(func(n): return n[4] - n[0] < n[2])

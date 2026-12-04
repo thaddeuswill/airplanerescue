@@ -66,8 +66,8 @@ layers: tool and cargo packing, a normal landing, and weather.
 | # | Tip | Status | Where / notes |
 |---|---|---|---|
 | 31 | Highlights on tiny fasteners | Done | Hover ring and box in the work scenes |
-| 32 | Layered, randomized foley | Partial | Randomized: `sfx()` picks a random take and varies the pitch. Not layered: one clip per sound |
-| 33 | Cranking sounds tied to faults | Partial | `ferry.gd` models the start states (no_start battery or starter, flooded, hung start, `CATCH_AFTER`, `STARTER_LIMIT`) and there is a "crank" clip, but nothing in the code picks a different sound per fault: BT2 |
+| 32 | Layered, randomized foley | Partial | Randomized: `sfx()` picks a random take and varies the pitch. Layered for cranking only (iteration 53: recorded loop plus synthesized thumps, whine and pops); other sounds are still one clip each |
+| 33 | Cranking sounds tied to faults | Done | Six synthesized sounds in `sound.gd` (`start_sound_id`): healthy crank then catch, weak battery drags, dead starter clicks and whirs, flooded cranks then coughs, hung start sags, no spark or fuel sputters. `ferry.gd` picks one from the start state; `_crank_sound_test` checks the mapping. Playback is judged by ear |
 | 34 | Close-up camera ergonomics | N/A (2D scenes) | |
 | 35 | Torque feedback | Done | Click flash and nudge on reaching the band, red flash and bigger shake on over-torque (BT1, `_torque_cue`, self-tested) |
 | 36 | Radio tuning | Done | `radio.gd`: a tuning dial and push-button stations (`Sound.STATIONS`), tuned with A / D |

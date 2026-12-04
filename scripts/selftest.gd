@@ -2315,7 +2315,7 @@ func _world_shots(prefix: String, cities: Array) -> void:
 		"arrive": [Vector3(4, 0.1, -2), PI, 0.0],
 		"strip": [Vector3(-30, 0.1, 14), -PI / 2, 0.0],
 		"hangar": [Vector3(6, 0.1, 6), atan2(22.0, 20.0), 0.0],
-		"above": [Vector3(0, 16, 36), PI, -0.6],
+		"above": [Vector3(0, 16, 36), 0.0, -0.6],  # from the strip's far side, looking back over the plane at the hangar and truck
 	}
 	for city in cities:
 		for t in ["day", "17.8", "19.3", "20.3", "night", "5.8"]:

@@ -2409,7 +2409,7 @@ func _press_shots(prefix: String, city: String, only := "") -> void:
 		["t2_liftoff", "17.7", "", -48.0, 5.5, 0.22, 0.0, Vector3(-30.0, 0.7, 24.5), Vector3(-48.0, 5.0, 20.0), 50.0],
 		["t3_climb_over_field", "17.8", "", -44.0, 16.0, 0.2, 0.12, Vector3(6.0, 1.0, 13.0), Vector3(-40.0, 15.0, 20.0), 48.0],
 		["t4_dawn_departure", "6.6", "mist", -40.0, 9.0, 0.2, -0.08, Vector3(-20.0, 0.6, 25.0), Vector3(-42.0, 8.0, 20.0), 48.0],
-		["hero_takeoff", "17.7", "", 34.0, 1.7, 0.2, 0.17, Vector3(49.0, 1.1, 16.0), Vector3(26.0, 5.4, 13.2), 52.0, -90.0],
+		["hero_takeoff", "17.7", "", 36.0, 3.0, 0.24, 0.17, Vector3(48.0, 0.7, 17.5), Vector3(30.0, 3.4, 15.5), 46.0, -90.0],
 		["t5_behind_climb", "17.9", "", -26.0, 3.5, 0.18, 0.0, Vector3(40.0, 1.0, 20.0), Vector3(-28.0, 4.5, 20.0), 22.0],
 	]
 	for f in flights:
@@ -2445,6 +2445,16 @@ func _press_shots(prefix: String, city: String, only := "") -> void:
 			attrs.dof_blur_far_transition = 80.0
 			attrs.dof_blur_amount = 0.06
 			cam.attributes = attrs
+			RenderingServer.directional_shadow_atlas_set_size(8192, true)  # crisper, softer shadow edges for the capture
+			g.sun.shadow_blur = 2.2
+			g.sun.directional_shadow_max_distance = 140.0
+			g.env.sky_rotation = Vector3(0.0, 4.4, 0.0)  # a calmer part of the sky behind the title
+			var bounce := OmniLight3D.new()  # a warm bounce on the hangar and truck faces that look at the camera
+			bounce.light_color = Color(1.0, 0.7, 0.45)
+			bounce.light_energy = 2.6
+			bounce.omni_range = 26.0
+			bounce.position = Vector3(-6.0, 3.0, 9.0)
+			g.world.add_child(bounce)
 		cam.make_current()
 		await _snap(prefix, "%s_%s" % [city, f[0]], 1.4)
 		g.player.cam.make_current()

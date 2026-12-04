@@ -2312,7 +2312,7 @@ func _chk(ok: bool, where: int) -> void:
 ## at night. Pins the hour with `force_tod`. Needs a display; see CLAUDE.md for the xvfb line.
 func _world_shots(prefix: String, cities: Array) -> void:
 	var views := {
-		"arrive": [g.ARRIVE_POS, g.ARRIVE_YAW, 0.0],
+		"arrive": [Vector3(4, 0.1, -2), PI, 0.0],
 		"strip": [Vector3(-30, 0.1, 14), -PI / 2, 0.0],
 		"hangar": [Vector3(6, 0.1, 6), atan2(22.0, 20.0), 0.0],
 		"above": [Vector3(0, 16, 36), PI, -0.6],

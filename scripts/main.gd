@@ -6696,7 +6696,7 @@ func _load_field(city: String, job) -> void:
 			skid.mesh.material.albedo_color = Color(1, 1, 1, r.randf_range(0.5, 0.85))
 	_build_hangar(Vector3(-16, 0, -14), r)
 	_build_shed(Vector3(14, 0, -8))
-	_build_sign(SIGN_AT, city)
+	_build_sign(Vector3(9, 0, 4), city)
 	prop("fuel_truck", Vector3(-8, 0, -1), 7.0, null, PI / 2)  # parked by the hangar, cab toward the runway
 	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
 	_build_parts_table()
@@ -6715,8 +6715,8 @@ func _load_field(city: String, job) -> void:
 	_add_rain(CITIES[city][2])
 	_apply_graphics()
 	player.velocity = Vector3.ZERO
-	player.position = ARRIVE_POS
-	player.rotation = Vector3(0, ARRIVE_YAW, 0)
+	player.position = Vector3(4, 0.1, -2)
+	player.rotation = Vector3(0, PI, 0)
 	player.cam.rotation = Vector3.ZERO
 	var hl := player.cam.get_node_or_null("Headlamp") as SpotLight3D  # a head torch after dark; changes no rule
 	if hl == null:
@@ -6801,17 +6801,8 @@ func _build_shed(at: Vector3) -> void:
 
 
 ## "MUNICIPAL AIRPORT" board on two posts, the town name lettered into its blank panel.
-## Where you land and what you first see (W9). Standing a little back and to the east, the plane sits a
-## third of the way in with the truck and the hangar behind it, so the first view has a foreground
-## (the ground), a subject (the plane) and a backdrop (truck and hangar). The sign used to stand 5 m
-## away and fill a third of that view; it now sits out along the strip's edge.
-const ARRIVE_POS := Vector3(9, 0.1, -3)
-const ARRIVE_YAW := 2.2
-const SIGN_AT := Vector3(30, 0, 3)
-
-
 func _build_sign(at: Vector3, city: String) -> void:
-	var facing := (ARRIVE_POS * Vector3(1, 0, 1) - at).normalized()  # toward the player's arrival spot
+	var facing := (Vector3(4, 0, -2) - at).normalized()  # toward the player's arrival spot
 	for s in [-1, 1]:
 		var post := box(world, Vector3(0.15, 2.2, 0.15), at + facing.cross(Vector3.UP) * s * 1.7 + Vector3(0, 1.1, 0), tmat("wood_planks"))
 		post.basis = Basis.looking_at(-facing, Vector3.UP)

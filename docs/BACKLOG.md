@@ -179,9 +179,9 @@ needs; and someone who has never played it gets through the apprenticeship witho
 - ~~**BT5. Roadmap status brought up to date.** `docs/ROADMAP_STATUS.md` still says mail order takes a
   day, keys aren't remappable and the like. Re-check every tip against the code. Acceptance: each
   status line cites the code or check that shows it.~~ In iteration 40.
-- **BT6. A first-time player test** (tip 20). Someone who hasn't played it plays the apprenticeship
+- ~~**BT6. A first-time player test** (tip 20). Someone who hasn't played it plays the apprenticeship
   from a fresh install while Claude reads the play log; what they get stuck on becomes backlog items.
-  Needs Thad to find the player. Acceptance: the session's notes and the items it produced.
+  Needs Thad to find the player. Acceptance: the session's notes and the items it produced.~~ Thad has run player testing (told 2026-12-04). The notes and the items they produced are not in the repo yet: send them and I'll file them.
 
 
 

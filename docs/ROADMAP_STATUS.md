@@ -44,7 +44,7 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 17 | Golden-hour lighting pipeline | Done | Sun by city and region, haze, bounce light, dust motes, four quality presets, and a hidden 20-minute day (W22) that moves sun, sky, lamps and runway lights through dawn, day, dusk and night. Not profiled (see 47) |
 | 18 | Foley hooks on every action | Partial | `sound.gd` `CLIPS` has 27 clips (ratchet, torque click, screw, wire, tray, latch, crank, rag, pump and more); `sfx()` plays a random take pitched +-5%, and the work scenes call it per action. Held tools loop (`loop`). Not every action has a clip yet |
 | 19 | Reliable save/load | Done | Atomic write with a `.bak`, versioned with migration, and tested by corrupting it |
-| 20 | Cold-start onboarding test | Not started | The apprenticeship (`tutorial.gd`, self-tested lessons 1-3) is the onboarding, but no new player has played it: BT6, needs Thad to find one |
+| 20 | Cold-start onboarding test | Done (by Thad) | The apprenticeship is the onboarding; Thad ran player testing (2026-12-04). Findings not yet in the repo |
 
 ## Stage 3: Alpha
 
@@ -98,8 +98,7 @@ economy run (BT4), and the world work: a night field, composition of the arrival
 layouts, a charm per place with a regulars' discount, mist, fog and rain with bug sounds, and the hidden
 clock (W1, W9, W6, W10, W21, W22). Stage 4 is nearly done; Stage 5 is mostly open.
 
-Open toward beta: BT2 cranking that sounds like the fault (32-33), BT6 a first-time player test (20,
-needs a real person). Open later: debug inspector (10), tool packing and cargo (14, 11), a normal
+Open toward beta: the player-test findings (BT6 is run; Thad's notes aren't filed yet). Open later: debug inspector (10), tool packing and cargo (14, 11), a normal
 landing (37, 8), owner guesses (29), field-expedient fixes (30), draw-call and frame-time numbers
 (46, 47), first-launch settings (49), a golden-master playthrough (50), souvenirs (27).
 World backlog, Thad's order: W2 character look, W3 props, W4 nature, W5 openable toolboxes, W6 more

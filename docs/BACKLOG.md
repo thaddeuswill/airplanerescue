@@ -576,6 +576,10 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   and 3D shots at 1280x720), then a list of the worst offenders for Thad to confirm. Acceptance:
   before and after screenshots for each fixed scene or view; nothing moves that a quest or the
   self-test depends on without the tests passing.
+- **R1. Your call against the result** (from `docs/research/APPLIED.md`). The debrief shows, for each
+  verdict, test and weight and balance, what you said beside what it was, with the cause in one
+  line. Acceptance: shown for every guess made on the job; no new numbers; self-test checks the
+  lines exist for a job with a wrong guess; fits at every text size.
 
 ## Bugs and debts
 

@@ -629,16 +629,6 @@ func _migrate(data: Dictionary) -> void:
 	data.version = SAVE_VERSION
 
 
-## One line on what kind of rescue it was, ahead of the debrief's advice (W19).
-func _kind_note(job: Dictionary) -> String:
-	match job.get("kind", ""):
-		"forgotten":
-			return "It sat %d years and you woke it up. " % int(job.get("years", 0))
-		"owner":
-			return "The owner had been at it first. You undid it by the book. "
-	return ""
-
-
 ## Past logbook work, story only (M1): what a mechanic might have written up on a plane like this.
 ## No figures from the manuals here, and no dates: tach hours only (no clock, D2).
 const PAST_WORK := ["Annual inspection completed. Aircraft found airworthy.",
@@ -854,14 +844,6 @@ func _spawn_job() -> void:
 		picks = tutorial.lesson_faults(rng)
 		first = true  # no years in the weather, no extras
 	var years := 0 if first or rng.randf() < 0.45 else rng.randi_range(2, mini(15, 4 + r * 3 / 2))
-	# Two kinds of rescue (W19): a plane forgotten for years, or one the owner made worse (a recently flown plane).
-	var kind := "forgotten" if years >= 2 else ""
-	if years < 2 and not first and lesson == 0 and rng.randf() < 0.4:
-		var pool: Array = OWNER_FAULTS.keys().filter(func(id): return ids.has(id))
-		if not pool.is_empty():
-			pool.shuffle()
-			picks = pool.slice(0, maxi(1, mini(picks.size(), pool.size())))
-			kind = "owner"
 	if years >= 2:
 		picks += ["stale_fuel", "oil_change"]
 		if rng.randf() < 0.3:
@@ -875,7 +857,7 @@ func _spawn_job() -> void:
 			picks.append("bungee")
 	if r >= 2 and lesson == 0 and rng.randf() < 0.06:  # now and then a plane that can't be fixed where it sits
 		picks.push_front(GROUND_FAULTS[rng.randi() % GROUND_FAULTS.size()])
-	var job := {"city": options[rng.randi() % options.size()], "type": MAKE_MODEL, "years": years, "kind": kind, "washed": years == 0, "lesson": lesson > 0,
+	var job := {"city": options[rng.randi() % options.size()], "type": MAKE_MODEL, "years": years, "washed": years == 0, "lesson": lesson > 0,
 		"fixed": {}, "found": {}, "checked": {}, "work": {}, "annual": rank == "ia" and lesson == 0 and rng.randf() < 0.15,  # an annual needs an IA
 		"spent": {"fuel": 0, "parts": 0, "mail": 0}, "fuel": rng.randf_range(0.03, 0.3), "parked": "apron",
 		"owner": OWNERS[rng.randi() % OWNERS.size()], "tried": {}, "hidden": ""}
@@ -936,20 +918,6 @@ func _how(job: Dictionary, id: String) -> String:
 ## symptom, and look-alike causes share their wording (all four oil-pressure faults read the same)
 ## so the squawk starts the trail without handing over the answer. Two versions where it helps,
 ## so a regular can't learn "this sentence means that part".
-## Owner-broken calls (W19): faults an owner's own hands could have caused, each with what the owner says
-## about it. The excuse hints, it never tells. The faults, their scenes and their values already exist
-## (no new numbers); a new owner-made fault such as a cross-threaded plug waits on sourced values (W19b).
-const OWNER_FAULTS := {
-	"oil_leak": ["I changed the oil myself last weekend. It was my first time, but it went fine."],
-	"prop_bolts": ["I pulled the prop to look it over, and put it back on myself. Good and tight."],
-	"spark_plugs": ["I put new plugs in myself and cranked them down good, so they'd stay."],
-	"brake_bleed": ["I topped up the brake fluid myself and pumped the pedal a lot."],
-	"wire_chafe": ["My cousin ran a new wire for the radio last month. Said it was easy."],
-	"fuel_strainer": ["I took the strainer apart to see what was in it, and put it back together."],
-	"mag_timing": ["A buddy of mine set the timing for me. He's real handy."],
-	"weight_balance": ["Put on big tires and new seat cushions myself. Didn't touch the paperwork."],
-}
-
 const SQUAWKS := {
 	"tire": ["It's sitting low on the left side, and it pulled hard left on the last landing roll.",
 		"Left main looks squashed. I had to hold a lot of right rudder just to taxi in."],
@@ -1041,13 +1009,7 @@ func _symptoms(job: Dictionary) -> String:
 			s.append(line)
 	if s.is_empty():
 		s.append("Just get it flying, please.")
-	var told := ""  # an owner's own work: what they say they did
-	if job.get("kind", "") == "owner":
-		for id in job.faults:
-			if OWNER_FAULTS.has(id):
-				told = "\n\u201c" + OWNER_FAULTS[id][0] + "\u201d"
-				break
-	return "\u201c" + " ".join(s) + "\u201d" + sat + told  # the owner's own words, in real quotes (U6)
+	return "\u201c" + " ".join(s) + "\u201d" + sat  # the owner's own words, in real quotes (U6)
 
 
 ## What a job cost you, itemized for the logbook (like the end of a Rebuild Rescue episode).
@@ -2475,7 +2437,7 @@ func job_debrief(job: Dictionary, pay: int, missed: Array, open_cowl: bool) -> D
 		"net": pay - spent.get("fuel", 0) - spent.get("parts", 0) - rent - guesses, "extra": extra,
 		"badges": job.get("earned_badges", []).duplicate(), "promoted": job.get("earned_promoted", []).duplicate(),
 		"checked": job.get("checked", {}).size(), "fixed": job.get("fixed", {}).size(), "faults": job.faults.size(),
-		"next": _kind_note(job) + (DEBRIEF_ADVICE.get(worst, "") if worst != "" else "Clean job: nothing cost you extra. Do it like that again.")}
+		"next": DEBRIEF_ADVICE.get(worst, "") if worst != "" else "Clean job: nothing cost you extra. Do it like that again."}
 
 
 ## The debrief's extra-cost lines as shown, with any time figure taken out: entries saved before D1
@@ -6132,8 +6094,6 @@ func _open_travel() -> void:
 			_thousands(est.net), "   (closest you can afford)" if job == closest else ""]
 		var small := "Parts $%s  \u00b7  your fuel $%s  \u00b7  hangar fee $%d  \u00b7  %d NM" % [_thousands(est.parts), _thousands(est.fare),
 			HANGAR_FEE, roundi(miles(location, job.city) * 0.869)]
-		if job.get("kind", "") != "":  # the kind of rescue, from the call itself (W19)
-			small += "  \u00b7  " + {"forgotten": "forgotten for years", "owner": "owner's own work"}[job.kind]
 		if call_locked(job):
 			small = "Locked until your apprenticeship is done (%d of 3 jobs)." % (int(tut.lesson) - 1)
 		var call := [rating, where, _symptoms(job), small]

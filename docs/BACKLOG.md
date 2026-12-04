@@ -546,7 +546,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   Acceptance: at least two boxes open into the 2D scene, search or filter works, taking a tool
   from a box puts it in the kit; self-test opens a box and takes a tool; fits 1280x720 at every
   text size (`--text-fit`).
-- **W6. Every airport looks different** (Thad, 2026-12-04). Today every field is the same layout
+- **W6. Every airport looks different** (Phase 1 built in iteration 46: five layouts in `data/fields.json`, all 20 cities mapped; still to do: more building kinds with real models, a taxiway, fuel pumps, a terminal, hangar styles by climate) (Thad, 2026-12-04). Today every field is the same layout
   (one strip, one hangar, a shed, a sign). Wanted: each city's airfield has its own size and
   layout: hangars bigger or smaller (a tin shed to a multi-bay hangar), and the buildings real
   airports have, placed where they belong (terminal or flight office by the apron, fuel farm away

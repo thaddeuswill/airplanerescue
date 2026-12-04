@@ -326,4 +326,9 @@ if __name__ == "__main__":
     magneto_gasket()
     for i in range(4):
         lead(i)
-    print(sorted(os.listdir(OUT)))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from quiet import Report  # the file list goes to logs/, the terminal gets one line
+    r = Report("paint_scene_fixes")
+    for n in sorted(os.listdir(OUT)):
+        r.item(n)
+    r.done("paint_scene_fixes")

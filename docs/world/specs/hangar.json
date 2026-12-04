@@ -1,0 +1,9 @@
+{
+  "id": "hangar",
+  "tol_pct": 15,
+  "size_m": {
+    "w": {"value": 14.0, "source": "MODELS.md hangar prompt (Thad's brief: 14 m wide)", "confidence": "high"}
+  },
+  "colors": {},
+  "notes": "Example spec. Height and depth are not sourced yet: ask before filling them."
+}

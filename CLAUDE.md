@@ -64,6 +64,15 @@ godot --headless --path . -- --self-test --text-fit            # every sheet fit
 | `docs/DEVELOPMENT_STAGES.md`, `docs/ROADMAP_STATUS.md` | The five-stage roadmap and where the game stands on each of its 50 tips |
 | `docs/quick-specs/` | Short design specs for each change (what, why, acceptance criteria) |
 
+## World pipeline (standing rules; details in `docs/world/README.md`)
+
+- Specs before geometry: no model work without `docs/world/specs/<id>.json`. Every figure there
+  cites a source and a confidence level (high, medium, low). No source: list it as missing and ask.
+- World sizes in metres, colours as hex. Part and fastener values keep the units of their manual.
+- Agents write to files and return paths: path, count or status, blockers. Never restate findings in a reply.
+- Scripts live in `tools/` and stay quiet: use `tools/quiet.py` (`Report`), full detail to `logs/`, print failures and one summary line.
+- Run `python3 tools/verify_world.py <id>` after each modeling stage.
+
 ## Work scenes (`scripts/work.gd`)
 
 Each scene is a list of elements: `fastener`, `cover`, `part`, `task` or `view`. The header comment of

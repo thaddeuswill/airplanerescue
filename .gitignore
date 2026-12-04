@@ -3,3 +3,4 @@ models_raw/
 build/
 dist/
 _downloads/
+logs/

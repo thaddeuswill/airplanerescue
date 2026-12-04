@@ -1241,7 +1241,7 @@ func _fly(well: bool, shot := "") -> void:
 		var lf = g.ferry
 		var kit_left := true  # the toolbox stays on the ground instead of riding along on the take-off roll
 		for n in g.plane.find_children("*", "Node3D", true, false):
-			if n.has_meta("kind") and n.get_meta("kind") == "kit":
+			if n.has_meta("kind") and n.get_meta("kind") in ["kit", "chock"] and not n.is_queued_for_deletion():
 				kit_left = false
 		if not kit_left:
 			print("TOOLBOX: still in the plane's frame during the take-off roll")

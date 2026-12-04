@@ -92,9 +92,12 @@ func start(m, p: Node3D, prop_node: Node3D) -> void:
 		_line_up()  # a run-up stays put, on the chocks
 
 
-## Your red toolbox sits in the plane's frame while it is parked, so it would ride along on the take-off roll.
+## The chocks are pulled; your red toolbox sits in the plane's frame while it is parked, so it would ride along on the take-off roll.
 ## Leave it on the ground where it stands (the world keeps it for when you come back).
 func _leave_toolbox() -> void:
+	for c in plane.find_children("*", "Node3D", true, false):
+		if c.has_meta("kind") and c.get_meta("kind") == "chock":
+			c.queue_free()  # pulled before take-off, as the comment on their spawn says
 	for n in plane.find_children("*", "Node3D", true, false):
 		if n.has_meta("kind") and n.get_meta("kind") == "kit" and n.get_parent() != main.world:
 			var box: Node3D = n.get_parent()

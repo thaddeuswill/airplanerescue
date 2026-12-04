@@ -580,6 +580,19 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   verdict, test and weight and balance, what you said beside what it was, with the cause in one
   line. Acceptance: shown for every guess made on the job; no new numbers; self-test checks the
   lines exist for a job with a wrong guess; fits at every text size.
+- **W10. Every place has its own charm** (Thad, 2026-12-04). Each field gets one or two things
+  that are only its own, so players get attached to it: a landmark (an old water tower, a
+  crooked windsock pole, a grain elevator, a lone cottonwood), a quirk of layout (the ramp sits
+  closer to or farther from the hangar and the strip), a local character (a regular who waves,
+  a dog, a diner sign), and sometimes a small bonus (a tip, a free coffee that is a hint, a
+  discount at the local parts counter, a shortcut). Builds on W6 (layouts) and W3/W4 (models).
+  Needs at planning: the list of cities and one charm each (I propose them, Thad edits); which
+  bonuses are allowed, because pay and prices were tuned by `--economy-sim` (a bonus must stay
+  small and be rerun through it); whether a place remembers you (first visit, your tenth visit).
+  Real places must stay true (a real city's landmark must exist). Acceptance: every city has a
+  data entry (landmark, layout offset, optional bonus, one line of local flavour); the field
+  builds it; bonuses applied through the same pay and price code; self-test visits every city;
+  `--economy-sim` rerun and the figures written up if any bonus touches money.
 
 ## Bugs and debts
 

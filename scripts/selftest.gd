@@ -1033,6 +1033,7 @@ func run(main, args: PackedStringArray) -> void:
 		if lesson == 3 and g.jobs.any(func(jj): return g.call_locked(jj)):
 			print("TUTORIAL: after the apprenticeship no call should be locked")
 			ok = false
+	ok = ok and _toolbox_ok
 	print("SELF-TEST ", "PASS" if ok and edges_ok and scenes_ok else "FAIL", " edges=", edges_ok, " scenes=", scenes_ok, " city=", job.city, " seed=", g.test_seed, " faults=", job.faults)
 	get_tree().quit(0 if ok and edges_ok and scenes_ok else 1)
 
@@ -1238,6 +1239,14 @@ func _fly(well: bool, shot := "") -> void:
 	if well and g.ferry and g.ferry.state == "run" and g.ferry.mode == "fly" and not _looped:
 		_looped = true  # E4: one ground loop, on purpose; the straight-line cue shows on the next roll
 		var lf = g.ferry
+		var kit_left := true  # the toolbox stays on the ground instead of riding along on the take-off roll
+		for n in g.plane.find_children("*", "Node3D", true, false):
+			if n.has_meta("kind") and n.get_meta("kind") == "kit":
+				kit_left = false
+		if not kit_left:
+			print("TOOLBOX: still in the plane's frame during the take-off roll")
+			_toolbox_ok = false
+			_chk(false, 3)
 		var aid_ok: bool = not lf._aid_rudder
 		lf.z_off = 17.0
 		lf._fly(1.0 / 60.0)
@@ -2306,6 +2315,9 @@ func _scene_tests() -> bool:
 var _said := false
 
 
+var _toolbox_ok := true  # the red toolbox must not ride along on the take-off roll
+
+
 func _chk(ok: bool, where: int) -> void:
 	_at("after check %d" % where)
 	if not ok and not _said:
@@ -2389,6 +2401,40 @@ func _press_shots(prefix: String, city: String) -> void:
 		g.player.cam.position.y = 0.55  # a low, crouched eye
 		g.player.cam.look_at(sh[4])
 		await _snap(prefix, "%s_%s" % [city, sh[0]], 1.2)
+	# Takeoff stills: the plane posed on the runway (it flies along -X at z=20) and a free camera, all axes, any lens.
+	var flights := [
+		["t1_roll", "17.7", "", -22.0, 0.0, 0.06, 0.0, Vector3(-14.0, 0.6, 26.5), Vector3(-22.0, 1.4, 20.0), 55.0],
+		["t2_liftoff", "17.7", "", -48.0, 5.5, 0.22, 0.0, Vector3(-30.0, 0.7, 24.5), Vector3(-48.0, 5.0, 20.0), 50.0],
+		["t3_climb_over_field", "17.8", "", -44.0, 16.0, 0.2, 0.12, Vector3(6.0, 1.0, 13.0), Vector3(-40.0, 15.0, 20.0), 48.0],
+		["t4_dawn_departure", "6.6", "mist", -40.0, 9.0, 0.2, -0.08, Vector3(-20.0, 0.6, 25.0), Vector3(-42.0, 8.0, 20.0), 48.0],
+		["t5_behind_climb", "17.9", "", -26.0, 3.5, 0.18, 0.0, Vector3(40.0, 1.0, 20.0), Vector3(-28.0, 4.5, 20.0), 22.0],
+	]
+	for f in flights:
+		g.force_tod = f[1]
+		g.force_weather = f[2]
+		var jf := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+			"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+		g._assign_faults(jf, ["tire"])
+		g.jobs = [jf]
+		g._load_field(city, jf)
+		for n in g.world.find_children("*", "Node3D", true, false):
+			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") == "marker":
+				n.visible = false
+		for n in g.plane.find_children("*", "Node3D", true, false):  # the red toolbox rides in the plane's frame: leave it on the ground
+			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") == "kit":
+				n.get_parent().visible = false
+		g.plane.position = Vector3(f[3], f[4] + g.MAIN_Z * sin(f[5]), 20.0)
+		g.plane.rotation = Vector3(f[5], PI / 2, f[6])
+		var cam := Camera3D.new()
+		cam.fov = f[9]
+		cam.far = 900.0
+		g.world.add_child(cam)
+		cam.global_position = f[7]
+		cam.look_at(f[8])
+		cam.make_current()
+		await _snap(prefix, "%s_%s" % [city, f[0]], 1.2)
+		g.player.cam.make_current()
+		cam.queue_free()
 	g.force_tod = ""
 	g.force_weather = ""
 

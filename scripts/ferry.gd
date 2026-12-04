@@ -88,7 +88,19 @@ func start(m, p: Node3D, prop_node: Node3D) -> void:
 	plane.add_child(cam)
 	cam.make_current()
 	if mode == "fly":
+		_leave_toolbox()
 		_line_up()  # a run-up stays put, on the chocks
+
+
+## Your red toolbox sits in the plane's frame while it is parked, so it would ride along on the take-off roll.
+## Leave it on the ground where it stands (the world keeps it for when you come back).
+func _leave_toolbox() -> void:
+	for n in plane.find_children("*", "Node3D", true, false):
+		if n.has_meta("kind") and n.get_meta("kind") == "kit" and n.get_parent() != main.world:
+			var box: Node3D = n.get_parent()
+			if box.get_parent() == plane:
+				box.reparent(main.world, true)  # keep its place on the ground
+			return
 
 
 func _line_up() -> void:

@@ -394,6 +394,9 @@ var env: Environment
 var sun: DirectionalLight3D
 var sky_mat: PanoramaSkyMaterial  # swapped for the night sky
 var force_tod := ""  # the self-test's world shots pin the hour here
+var force_weather := ""  # the self-test's world shots pin the weather here
+var weather := "clear"  # the current field's weather: clear, mist, fog or rain (W21)
+var rain_fx: GPUParticles3D
 var tod := "day"  # the current field's time of day: day, dusk or night (W1)
 var _clear_spots: Array = []  # [x, z, radius] where no tree or grass grows (Fields.clear_spots)
 var visits := {}  # city -> times you have landed there (W10: a field's regulars get a local discount)
@@ -6438,6 +6441,102 @@ func _apply_time(t: String) -> void:
 	env.glow_hdr_threshold = 0.9 if t == "day" else 0.7  # lamps and runway lights bloom after dark
 
 
+## Weather (W21): looks and sounds only, no rule, price or fault changes. Rolled from the N-number with a
+## different salt from the hour, so a call keeps its weather. Odds are percent for [mist, fog, rain];
+## the rest is clear. Never in the apprenticeship or the first three rescues.
+const WEATHER_ODDS := {"plains": [20, 12, 14], "forest": [20, 20, 22], "desert": [8, 0, 3], "snow": [18, 16, 14]}  # a game's choice, not data
+const WEATHERS := {
+	"clear": {"begin": 0.0, "end": 1.0, "sun": 1.0, "amb": 1.0, "vol": 1.0},
+	"mist": {"begin": 0.45, "end": 0.55, "sun": 0.8, "amb": 1.0, "vol": 2.0},
+	"fog": {"begin": 0.05, "end": 0.2, "sun": 0.5, "amb": 1.05, "vol": 4.5},
+	"rain": {"begin": 0.4, "end": 0.5, "sun": 0.4, "amb": 0.8, "vol": 1.5},
+}
+
+
+func weather_of(job, region: String) -> String:
+	if force_weather != "":
+		return force_weather
+	if job == null or job.get("lesson", false) or rescued < 3:
+		return "clear"
+	var n := absi(hash("weather" + String(job.get("reg", "")))) % 100
+	var odds: Array = WEATHER_ODDS[region]
+	if n < odds[0]:
+		return "mist"
+	if n < odds[0] + odds[1]:
+		return "fog"
+	if n < odds[0] + odds[1] + odds[2]:
+		return "rain"
+	return "clear"
+
+
+## What the player hears for a time of day, weather and region: [rain, crickets, cicadas], each 0..1.
+## Crickets after dusk (not in the snow, not in rain), cicadas on a warm clear day, a rain bed in rain.
+func ambience_for(t: String, w: String, region: String) -> Array:
+	var warm := region != "snow"
+	return [1.0 if w == "rain" else 0.0,
+		1.0 if t != "day" and warm and w != "rain" else 0.0,
+		1.0 if t == "day" and warm and w == "clear" else 0.0]
+
+
+## Haze and light for the weather, applied after the region and the hour.
+func _apply_weather(w: String) -> void:
+	weather = w
+	var k: Dictionary = WEATHERS[w]
+	if w != "clear":
+		var begin: float = env.fog_depth_begin
+		var end: float = env.fog_depth_end
+		env.fog_depth_begin = maxf(2.0, begin * k.begin)
+		env.fog_depth_end = maxf(40.0, end * k.end)
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.72, 0.75, 0.78), 0.55 if w != "mist" else 0.3)
+		env.fog_sky_affect = 0.6 if w == "fog" else 0.3
+		sun.light_energy *= k.sun
+		env.ambient_light_energy *= k.amb
+		env.volumetric_fog_density *= k.vol
+	if sound:
+		var a := ambience_for(tod, w, CITIES[location][2])
+		sound.rain = a[0]
+		sound.crickets = a[1]
+		sound.cicadas = a[2]
+
+
+## Rain, or snow in the snow region: streaks (flakes) falling round the player, drawn in one particle system.
+func _add_rain(region_name: String) -> void:
+	if is_instance_valid(rain_fx):
+		rain_fx.queue_free()
+	rain_fx = null
+	if weather != "rain":
+		return
+	var snow := region_name == "snow"
+	var p := GPUParticles3D.new()
+	p.amount = 500 if snow else 1400
+	p.lifetime = 2.5 if snow else 0.6
+	p.preprocess = 2.5
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-16, -6, -16), Vector3(32, 16, 32))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(14, 0.5, 14)
+	pm.direction = Vector3(0.15, -1, 0.05)
+	pm.spread = 3.0 if not snow else 20.0
+	pm.initial_velocity_min = 2.5 if snow else 16.0
+	pm.initial_velocity_max = 3.5 if snow else 20.0
+	pm.gravity = Vector3(0, -1.0 if snow else -12.0, 0)
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06) if snow else Vector2(0.012, 0.55)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 1, 1, 0.8) if snow else Color(0.75, 0.82, 0.9, 0.45)
+	q.material = m
+	p.draw_pass_1 = q
+	p.position.y = 9.0
+	player.add_child(p)
+	rain_fx = p
+
+
 func _apply_light(region_name: String) -> void:
 	var l: Dictionary = REGION_LIGHT[region_name]
 	sun.light_color = l.sun
@@ -6463,6 +6562,7 @@ func _load_field(city: String, job) -> void:
 	var region: Dictionary = REGIONS[CITIES[city][2]]
 	_apply_light(CITIES[city][2])
 	_apply_time(time_of_day(job))
+	_apply_weather(weather_of(job, CITIES[city][2]))
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(city)
 	terrain = Terrain.new(CITIES[city][2], hash(city))
@@ -6527,6 +6627,7 @@ func _load_field(city: String, job) -> void:
 	if motes:
 		motes.queue_free()
 	motes = _add_motes(CITIES[city][2])
+	_add_rain(CITIES[city][2])
 	_apply_graphics()
 	player.velocity = Vector3.ZERO
 	player.position = ARRIVE_POS

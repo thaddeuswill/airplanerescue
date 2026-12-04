@@ -220,10 +220,38 @@ func _bake_cruise() -> AudioStreamWAV:
 
 
 ## menu, world, work or flight: fades the music and the hangar room tone to suit.
+## One sample of rain, crickets and cicadas, synthesized: rain is high-passed noise that gusts, a cricket is
+## a 4.3 kHz tone chopped into a quick trill of pulses, a cicada is a 6.2 kHz buzz that swells and fades.
+func _weather_sample() -> float:
+	if amb_gain <= 0.0 or (rain <= 0.0 and crickets <= 0.0 and cicadas <= 0.0):
+		return 0.0
+	var out := 0.0
+	if rain > 0.0:
+		var n := randf() * 2.0 - 1.0
+		_rain_lp += (n - _rain_lp) * 0.35  # a low-pass; subtracting it leaves the hiss
+		_gust += (randf() * 2.0 - 1.0 - _gust) * 0.00002
+		out += (n - _rain_lp) * (0.16 + _gust * 0.05) * rain
+	if crickets > 0.0:
+		_cr_t += 1.0 / RATE
+		var cycle := fmod(_cr_t, 0.5)  # a trill of three chirps, then a rest
+		if cycle < 0.22:
+			var pulse := 0.5 + 0.5 * sin(cycle * TAU * 14.0 - PI / 2)  # about 14 chirps a second
+			_cr_phase = fmod(_cr_phase + 4300.0 / RATE, 1.0)
+			out += sin(_cr_phase * TAU) * pulse * 0.035 * crickets
+	if cicadas > 0.0:
+		_ci_swell += 1.0 / RATE
+		var swell := 0.5 + 0.5 * sin(_ci_swell * TAU / 7.0)  # a 7 s rise and fall
+		_ci_mod = fmod(_ci_mod + 38.0 / RATE, 1.0)
+		_ci_phase = fmod(_ci_phase + 6200.0 / RATE, 1.0)
+		out += sin(_ci_phase * TAU) * (0.6 + 0.4 * sin(_ci_mod * TAU)) * swell * 0.025 * cicadas
+	return out * amb_gain
+
+
 func set_mood(m: String) -> void:
 	if m == _mood or _music == null:
 		return
 	_mood = m
+	amb_gain = {"world": 1.0, "work": 0.25, "pause": 0.3}.get(m, 0.0)  # outdoors only; a little through the hangar wall
 	var m_bus := AudioServer.get_bus_index("Music")
 	AudioServer.set_bus_effect_enabled(m_bus, 1, m == "work")
 	AudioServer.set_bus_effect_enabled(m_bus, 2, m == "work")
@@ -258,6 +286,19 @@ func pen() -> void:
 	_pen_t = 0.0
 
 
+## The field's weather and bugs (W21), set by main.gd when a field loads. All 0..1: a bed of rain, crickets
+## (dusk and night), cicadas (a warm day). `amb_gain` pulls them down indoors and in the air.
+var rain := 0.0
+var crickets := 0.0
+var cicadas := 0.0
+var amb_gain := 1.0
+var _rain_lp := 0.0
+var _gust := 0.0
+var _cr_t := 0.0  # seconds into the cricket pulse train
+var _cr_phase := 0.0
+var _ci_phase := 0.0
+var _ci_mod := 0.0
+var _ci_swell := 0.0
 var birds := true  # set false to silence the calls (they also stop while the engine runs)
 var _call_wait := 6.0
 var _call_t := -1.0  # seconds into the current two-note call, -1 = silent
@@ -311,5 +352,6 @@ func _process(delta: float) -> void:
 			_pen -= 1.0 / RATE
 			_pen_t += 1.0 / RATE
 			s += (randf() * 2.0 - 1.0) * 0.09 * maxf(0.0, sin(_pen_t * TAU * 3.7))
+		s += _weather_sample()
 		_pb.push_frame(Vector2(s, s))
 	_notes = _notes.filter(func(n): return n[4] - n[0] < n[2])

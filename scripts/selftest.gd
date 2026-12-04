@@ -230,7 +230,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1506,6 +1506,57 @@ func _charm_test() -> bool:
 	return ok
 
 
+## W21: the weather and bug sounds. A call keeps its weather; the apprenticeship and a fresh career are always
+## clear; each region has about the odds in WEATHER_ODDS and the desert has no fog; crickets only after dusk and
+## never in the snow or rain; cicadas only on a warm clear day; rain only in rain; fog is thicker than mist.
+func _weather_test() -> bool:
+	var ok := true
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	var saved_rescued: int = g.rescued
+	g.rescued = 6
+	var n := {"clear": 0, "mist": 0, "fog": 0, "rain": 0}
+	var desert_fog := 0
+	for i in 400:
+		var job := {"reg": g.make_registration(r)}
+		var w: String = g.weather_of(job, "plains")
+		n[w] += 1
+		ok = ok and g.weather_of(job, "plains") == w  # a call keeps its weather
+		if g.weather_of(job, "desert") == "fog":
+			desert_fog += 1
+	ok = ok and n.clear > 150 and n.mist > 30 and n.fog > 15 and n.rain > 25 and desert_fog == 0
+	var job1 := {"reg": g.make_registration(r)}
+	ok = ok and g.weather_of({"reg": job1.reg, "lesson": true}, "forest") == "clear"
+	g.rescued = 1
+	ok = ok and g.weather_of(job1, "forest") == "clear"
+	g.rescued = saved_rescued
+	var a: Array = g.ambience_for("night", "clear", "plains")
+	ok = ok and a == [0.0, 1.0, 0.0]
+	ok = ok and g.ambience_for("day", "clear", "plains") == [0.0, 0.0, 1.0]
+	ok = ok and g.ambience_for("night", "clear", "snow") == [0.0, 0.0, 0.0]
+	ok = ok and g.ambience_for("night", "rain", "plains") == [1.0, 0.0, 0.0]
+	ok = ok and g.ambience_for("day", "fog", "plains") == [0.0, 0.0, 0.0]
+	g._apply_light("plains")
+	g._apply_time("day")
+	g._apply_weather("clear")
+	var clear_end: float = g.env.fog_depth_end
+	g._apply_light("plains")
+	g._apply_time("day")
+	g._apply_weather("mist")
+	var mist_end: float = g.env.fog_depth_end
+	g._apply_light("plains")
+	g._apply_time("day")
+	g._apply_weather("fog")
+	var fog_end: float = g.env.fog_depth_end
+	ok = ok and fog_end < mist_end and mist_end < clear_end
+	g._apply_light("plains")
+	g._apply_time("day")
+	g._apply_weather("clear")
+	if not ok:
+		print("WEATHER test failed: ", n, " desert fog ", desert_fog, " ends ", clear_end, mist_end, fog_end)
+	return ok
+
+
 ## W1: the hour of a call is rolled from its N-number (about 60/20/20 once past three rescues), the
 ## apprenticeship and a fresh career are always day, and night really is darker with its lights lit.
 func _night_test() -> bool:
@@ -2308,7 +2359,22 @@ func _world_shots(prefix: String, cities: Array) -> void:
 				g.player.cam.rotation = Vector3(views[v][2], 0, 0)
 				g.player.velocity = Vector3.ZERO
 				await _snap(prefix, "%s_%s_%s" % [city.replace(" ", ""), t, v], 0.6)
+	g.force_tod = "day"  # then the weathers, by day, from the arrival spot and along the strip
+	for w in ["mist", "fog", "rain"]:
+		g.force_weather = w
+		var jw := {"city": cities[0], "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+			"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+		g._assign_faults(jw, ["tire"])
+		g.jobs = [jw]
+		g._load_field(cities[0], jw)
+		for v in ["arrive", "strip"]:
+			g.player.position = views[v][0]
+			g.player.rotation = Vector3(0, views[v][1], 0)
+			g.player.cam.rotation = Vector3(views[v][2], 0, 0)
+			g.player.velocity = Vector3.ZERO
+			await _snap(prefix, "%s_%s_%s" % [cities[0].replace(" ", ""), w, v], 0.8)
 	g.force_tod = ""
+	g.force_weather = ""
 
 
 func _scene_shots(prefix: String, only := []) -> void:

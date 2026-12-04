@@ -618,7 +618,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 ## Bugs and debts
 
-- **README controls are out of date** (says M for the manual; it's N). Acceptance: README matches
+- ~~**README controls are out of date** (says M for the manual; it's N).~~ Fixed 2026-12-04 (README now says N; the `manual.gd` line too). Acceptance: README matches
   the bindings.
 
 ## Process items

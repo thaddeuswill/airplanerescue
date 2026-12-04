@@ -7,7 +7,7 @@ Open the folder in Godot 4.7 (Import → select `project.godot`) and press F5.
 
 **Controls:** WASD to move, mouse to look, Space to jump, E to interact (and to close panels), Esc to close a panel or free the mouse.
 **Title screen:** the hangar interior behind a text menu (W/S or arrows, Enter): Continue, New career, Graphics (High/Low for weaker PCs), Quit. Message of the day bottom left (Q/E pages, V hides). Flying to a job shows a travel card while the field loads.
-**Pockets:** Tab opens your wallet (cash, day, parts, tools, start over), J the clipboard (the work order), L the logbook (every rescue), M the service manual (opens to whatever you're working on; closing it puts you back in the job). The game autosaves and picks up where you left off.
+**Pockets:** Tab opens your wallet (cash, day, parts, tools, start over), J the clipboard (the work order), L the logbook (every rescue), N the service manual (opens to whatever you're working on; closing it puts you back in the job). The game autosaves and picks up where you left off.
 **Ferry flight:** hold W for throttle, and at 40 mph hold S to lift off.
 
 ## Install and updates
@@ -40,7 +40,7 @@ Rescue 10 planes to win. Owners scrap their planes if you're too late. One call 
 ## Layout
 - `scripts/main.gd`: game state, world and plane building, panels
 - `scripts/work.gd`: the 2D work scenes (rules, drawing, and every job as data: 57 scenes)
-- `scripts/manual.gd`, `scripts/parts_book.gd`: the M-key service manual and parts book, read from `data/c85_manual.json` and `data/c85_parts.json`
+- `scripts/manual.gd`, `scripts/parts_book.gd`: the N-key service manual and parts book, read from `data/c85_manual.json` and `data/c85_parts.json`
 - `tools/art_list.gd`: lists every work-scene piece and whether its art exists
 - `docs/`: art guides for the job scenes and the parts list
 - `CLAUDE.md`: how to run, test and extend the project (for Claude Code and contributors)

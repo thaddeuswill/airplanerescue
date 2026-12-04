@@ -87,7 +87,7 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 45 | Economy sim over 20+ jobs | Done | `--economy-sim` (BT4): Medium nets about $1,727 a job and about $54,480 after 30 jobs. Cash still has no sink |
 | 46 | Draw calls and colliders | Not started | |
 | 47 | Grass, shadow and particle budget | Partial | Presets and per-feature switches exist (`QUALITY`, settings Video tab); no frame-time numbers |
-| 48 | Clean state on scene changes | Partial | `selftest._leak_test` opens and closes every sheet 500 times and checks nodes come back; the run still ends with "7 ObjectDB instances leaked" and "3 resources still in use" at exit |
+| 48 | Clean state on scene changes | Partial | `selftest._leak_test` opens and closes every sheet 500 times and checks nodes come back. The three `grab_focus` "not inside tree" errors in the lessons are fixed (`Style.focus_later`), and a null callable on locked panel buttons is guarded. Still at exit: "5 ObjectDB instances leaked" (audio generator and WAV playbacks) and "2 resources still in use" (room.wav, one_step_at_a_time.wav): audio-server holds at quit; stopping the players in `_exit_tree` did not clear them, so left |
 | 49 | First-launch settings | Done | With no `user://settings.cfg`, `main._load_settings` picks a preset from the adapter (`quality_for_adapter`: discrete GPU high; software or virtual low; integrated and unknown medium), fills it from `QUALITY` and saves it. A saved file is never overridden; the Video tab still changes it. Self-test 0c in `_edge_tests` |
 | 50 | Golden-master playthrough | Not started | |
 

@@ -603,6 +603,10 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   right, and word of mouth with a sign-off call from the pilot. The no-clock ideas (deadlines,
   storms, curfews, Advance Time) clash with D2 and are not applied. Sorted in
   `docs/research/rescue-feel-triage.md`. Acceptance for each is written when it is planned.
+- **W19 and W20. Two kinds of rescue** (Thad, 2026-12-04): forgotten airframes and owner-broken
+  planes, found on the airport grounds. W19: the two kinds, owner-made faults, owner excuses; W20:
+  where the plane sits on the field. "No travel off site" clashes with the settled fly-to-the-job
+  loop and is not applied; see `docs/research/two-kinds-of-rescue-triage.md`.
 
 ## Bugs and debts
 

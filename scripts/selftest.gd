@@ -224,7 +224,7 @@ func run(main, args: PackedStringArray) -> void:
 	for a in args:
 		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
 			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
-			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Wichita", "Dallas", "Nashville", "Omaha"])
+			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Omaha", "Billings", "Dallas", "Wichita", "Seattle"])
 			get_tree().quit(0)
 			return
 	for a in args:
@@ -236,7 +236,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _crank_sound_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _crank_sound_test() and _fields_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1479,62 +1479,6 @@ func _fields_test() -> bool:
 	return ok
 
 
-## W10: every field has a charm (a landmark that is clear of the strip, the work spots and the layout's own
-## extras, and a line of flavour), the regulars' discount appears only after the third landing at a field
-## that has one, and an old save migrates to an empty visit count.
-func _charm_test() -> bool:
-	var ok := true
-	var kinds := ["lone_tree", "grain_elevator", "diner", "derelict"]
-	var keep_clear := [Vector2(0, 8), Vector2(-8, -1), Vector2(14, -8), Vector2(g.ARRIVE_POS.x, g.ARRIVE_POS.z), Vector2(-16, -13)]
-	var shelf_city := ""
-	var plain_city := ""
-	for city in g.CITIES:
-		var c: Dictionary = Fields.charm(city)
-		if c.is_empty() or not c.kind in kinds or String(c.line).length() < 20:
-			print("CHARM test: no good charm for ", city)
-			ok = false
-			continue
-		var q := Vector2(c.pos[0], c.pos[1])
-		var near := keep_clear.duplicate()
-		for e in Fields.layout(city).extras:
-			if e.has("pos"):
-				near.append(Vector2(e.pos[0], e.pos[1]))
-		for p in near:
-			if q.distance_to(p) < 6.0:
-				print("CHARM test: ", city, " landmark sits on ", p)
-				ok = false
-		if absf(q.y - 20.0) < 10.0:
-			print("CHARM test: ", city, " landmark is on the strip")
-			ok = false
-		if c.get("shelf", false):
-			shelf_city = city
-		else:
-			plain_city = city
-	ok = ok and shelf_city != "" and plain_city != ""
-	var saved_loc: String = g.location
-	var saved_visits: Dictionary = g.visits
-	var part_id := ""
-	for id in g.FAULTS:
-		if g.FAULTS[id].part != "" and g.FAULTS[id].cost >= 100:
-			part_id = id
-			break
-	g.visits = {}
-	g.location = shelf_city
-	var base: int = g._price(part_id)
-	g.visits = {shelf_city: 2}
-	ok = ok and g.shelf_cut(shelf_city) == 0 and g._price(part_id) == base  # not a regular yet
-	g.visits = {shelf_city: 3, plain_city: 9}
-	ok = ok and g.shelf_cut(shelf_city) == 10 and g._price(part_id) == base - base * 10 / 100 and g.shelf_cut(plain_city) == 0
-	g.location = saved_loc
-	g.visits = saved_visits
-	var old := {"version": 5, "jobs": []}
-	g._migrate(old)
-	ok = ok and old.visits == {} and old.version == g.SAVE_VERSION
-	if not ok:
-		print("CHARM test failed")
-	return ok
-
-
 ## W21: the weather and bug sounds. A call keeps its weather; the apprenticeship and a fresh career are always
 ## clear; each region has about the odds in WEATHER_ODDS and the desert has no fog; crickets only after dusk and
 ## never in the snow or rain; cicadas only on a warm clear day; rain only in rain; fog is thicker than mist.
@@ -2413,9 +2357,6 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			g._assign_faults(j, ["tire"])
 			g.jobs = [j]
 			g._load_field(city, j)
-			var ch: Dictionary = Fields.charm(city)
-			if not ch.is_empty():  # the field's landmark, from 20 m out
-				views["charm"] = [Vector3(ch.pos[0], 0.1, ch.pos[1] + 20.0), 0.0, 0.1]
 			for v in (views if t in ["day", "night"] else {"arrive": views.arrive, "strip": views.strip}):
 				g.player.position = views[v][0]
 				g.player.rotation = Vector3(0, views[v][1], 0)
@@ -3487,9 +3428,8 @@ func _gold_master(spec: String) -> bool:
 			if what != "corrupt":
 				if absf(float(save.get("clock", -9.0)) - float(want.get("clock", 0.0))) > 0.5:
 					bad.append("clock %s want %s" % [save.get("clock"), want.get("clock")])
-				for city in want.get("visits", {}):
-					if int(save.get("visits", {}).get(city, 0)) < int(want.visits[city]):
-						bad.append("visits at %s %s want at least %s" % [city, save.get("visits", {}).get(city, 0), want.visits[city]])
+				if save.has("visits"):
+					bad.append("the retired visits key was written back")
 			if save.has("day") or save.get("jobs", []).any(func(j): return j.has("deadline") or j.has("arrived") or not j.has("parked") or not j.has("years")):
 				bad.append("migration left old job fields")
 			if save.inventory.has("Brake disc") or int(save.inventory.get("Brake shoe set", 0)) < int(want.get("shoes", 0)):
@@ -3504,7 +3444,7 @@ func _gold_master(spec: String) -> bool:
 		"inventory": g.inventory.duplicate(true), "tools": g.tools.duplicate(true), "jobs": g.jobs.duplicate(true), "logbook": [],
 		"graphics": "high", "difficulty": "medium", "held": {}, "tut": {"lesson": 0, "tour": true, "done": {}, "base": 0},
 		"badges": {}, "streaks": {}, "rank": g.rank, "visits": {g.START_CITY: 3}, "clock": 15.5}
-	var expect: Dictionary = {"money": 2468, "rescued": 4, "clock": 15.5, "visits": {g.START_CITY: 3}}
+	var expect: Dictionary = {"money": 2468, "rescued": 4, "clock": 15.5}
 	if what != "rescue":
 		_gold_remove(real)
 	match what:
@@ -3516,14 +3456,13 @@ func _gold_master(spec: String) -> bool:
 			g.current_job = job
 			for id in job.faults:
 				job.fixed[id] = true
-			g.visits[g.START_CITY] = 2
 			g.clock = 15.5
 			g._sign_off()
 			var back = g._read_save(real)
 			if not back is Dictionary or int(back.rescued) != 1 or int(back.money) != g.money or g.jobs.size() != g.MAX_JOBS:
 				print("GOLD-MASTER: the rescue was not saved")
 				return false
-			expect = {"money": g.money, "rescued": 1, "clock": 15.5, "visits": {g.START_CITY: 2}}
+			expect = {"money": g.money, "rescued": 1, "clock": 15.5}
 		"newer":
 			data.version = g.SAVE_VERSION + 1
 			data.money = 1
@@ -3548,8 +3487,7 @@ func _gold_master(spec: String) -> bool:
 			data.erase("clock")  # added in 7
 			expect.erase("clock")
 			if n < 6:
-				data.erase("visits")
-				expect.erase("visits")
+				data.erase("visits")  # n >= 6 keeps it: a save from the build that had W10 must still load, key ignored
 			if n < 5:
 				data.erase("streaks")
 				data.badges = {"by_the_book": 1, "retired_badge": 2, keep_badge: 3}
@@ -3564,10 +3502,6 @@ func _gold_master(spec: String) -> bool:
 				data.badges = {keep_badge: 3}
 				expect["badge_kept"] = keep_badge
 			expect["clock"] = 11.0 if n < 7 else 15.5
-			expect["visits"] = expect.get("visits", {})
-			if n == 6:
-				data.visits = {g.START_CITY: 3}
-				expect.visits = {g.START_CITY: 3}
 			# the real launch keeps its own clock at midday (a third rescue is still ahead): allow for it
 			_gold_write(real, data)
 	var out := FileAccess.open(side, FileAccess.WRITE)

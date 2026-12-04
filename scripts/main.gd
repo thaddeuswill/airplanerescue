@@ -400,8 +400,6 @@ var force_weather := ""  # the self-test's world shots pin the weather here
 var weather := "clear"  # the current field's weather: clear, mist, fog or rain (W21)
 var rain_fx: GPUParticles3D
 var tod := "day"  # the current field's time of day: day, dusk or night (W1)
-var _clear_spots: Array = []  # [x, z, radius] where no tree or grass grows (Fields.clear_spots)
-var visits := {}  # city -> times you have landed there (W10: a field's regulars get a local discount)
 var field: Dictionary = {}  # the current field's layout (scripts/fields.gd)
 var strip_len := 160.0  # its runway length in metres
 var field_lights: Node3D  # airfield and hangar lights, lit for dusk and night
@@ -532,7 +530,7 @@ func _install_update() -> void:
 
 var save_path := "user://airplane_rescue.save"
 var test_seed := 0  # printed with every self-test result
-const SAVE_KEYS := ["money", "rescued", "location", "inventory", "tools", "jobs", "logbook", "graphics", "difficulty", "held", "tut", "badges", "streaks", "rank", "visits", "clock"]
+const SAVE_KEYS := ["money", "rescued", "location", "inventory", "tools", "jobs", "logbook", "graphics", "difficulty", "held", "tut", "badges", "streaks", "rank", "clock"]
 const SAVE_VERSION := 7  # bump when the layout changes, and teach _migrate the step
 var _greeting := ""  # the first message of this session
 var had_save := false  # a career was loaded at launch (so the title screen offers Continue)
@@ -617,8 +615,6 @@ func _migrate(data: Dictionary) -> void:
 		data["tut"] = {"lesson": 0, "tour": true, "done": {}, "base": int(data.get("rescued", 0))}
 	if int(data.get("version", 0)) < 7:  # 7: the hidden clock (W22) starts at midday
 		data["clock"] = 11.0
-	if int(data.get("version", 0)) < 6:  # 6: visits per field (W10)
-		data["visits"] = {}
 	if int(data.get("version", 0)) < 5:  # 5: the badges redone (B1): the old ones don't carry over
 		var keep: Dictionary = data.get("badges", {})
 		for k in keep.keys():
@@ -5796,17 +5792,9 @@ func _stocked(part_id: String) -> bool:
 	return r.randf() < 0.6
 
 
-## The regulars' discount (W10): percent off parts at a field whose shed knows you, after your third landing
-## there. Small on purpose: pay and charges were tuned by --economy-sim (BT4b).
-func shelf_cut(city: String) -> int:
-	var c: Dictionary = Fields.charm(city)
-	return int(Fields.charms().shelf_pct) if c.get("shelf", false) and Fields.regular(city, int(visits.get(city, 0))) else 0
-
-
 ## What this town's shed charges for a fault's part: shelf price, or +25% by mail.
 func _price(id: String) -> int:
-	var p: int = FAULTS[id].cost if _stocked(id) else int(FAULTS[id].cost * 1.25)
-	return p - p * shelf_cut(location) / 100
+	return FAULTS[id].cost if _stocked(id) else int(FAULTS[id].cost * 1.25)
 
 
 # ---------- test instruments: one in hand at a time ----------
@@ -6689,7 +6677,6 @@ func _load_field(city: String, job) -> void:
 	floor_body.add_child(fs)
 	world.add_child(floor_body)
 	field = Fields.layout(city)
-	_clear_spots = Fields.clear_spots(city)
 	strip_len = float(field.strip.len)
 	var surface: String = field.strip.surface
 	var strip_mat: Material = _flat_ground("runway_asphalt", 0.15)
@@ -6726,7 +6713,6 @@ func _load_field(city: String, job) -> void:
 	_build_shed(Vector3(14, 0, -8))
 	_build_sign(Vector3(field.sign[0], 0, field.sign[1]), city)
 	Fields.build_extras(self, field)
-	Fields.build_charm(self, city)
 	prop("fuel_truck", Vector3(-8, 0, -1), 7.0, null, PI / 2)  # parked by the hangar, cab toward the runway
 	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
 	_build_parts_table()
@@ -6758,8 +6744,6 @@ func _load_field(city: String, job) -> void:
 		hl.spot_angle = 38.0
 		player.cam.add_child(hl)
 	_relight()  # the light for the hour, now the field is built
-	visits[city] = int(visits.get(city, 0)) + 1
-	_charm_line(city)
 	_save_game()  # arriving somewhere is a checkpoint
 
 
@@ -6840,20 +6824,6 @@ func _build_shed(at: Vector3) -> void:
 
 
 ## "MUNICIPAL AIRPORT" board on two posts, the town name lettered into its blank panel.
-## One line about the place on arrival; a regular is greeted, and told about the discount.
-func _charm_line(city: String) -> void:
-	var c: Dictionary = Fields.charm(city)
-	if c.is_empty() or int(tut.get("lesson", 0)) > 0:  # the apprenticeship keeps the message line
-		return
-	var n: int = int(visits.get(city, 0))
-	var line: String = c.line
-	if n >= 2:
-		line = "Back at %s again. %s" % [city, line] if n < int(Fields.charms().regular_visits) else "Good to see you again. %s" % line
-	if shelf_cut(city) > 0:
-		line += " The shed gives you %d%% off parts." % shelf_cut(city)
-	_say(line)
-
-
 ## Where you land and what you first see (W9). Standing a little back and to the east, the plane sits a
 ## third of the way in with the truck and the hangar behind it, so the first view has a foreground
 ## (the ground), a subject (the plane) and a backdrop (truck and hangar). The sign used to stand 5 m
@@ -7621,9 +7591,6 @@ func _trunk(at: Vector3) -> void:
 
 ## Runway, apron and building lot stay free of grass and props.
 func _kept_clear(p: Vector3) -> bool:
-	for c in _clear_spots:  # a building or landmark of this field's layout (fields.gd)
-		if Vector2(p.x - c[0], p.z - c[1]).length() < c[2]:
-			return true
 	return absf(p.z - 20) < 7.5 or (p.x > -26 and p.x < 20 and p.z > -24 and p.z < 15)
 
 

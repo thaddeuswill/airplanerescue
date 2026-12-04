@@ -593,6 +593,11 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   data entry (landmark, layout offset, optional bonus, one line of local flavour); the field
   builds it; bonuses applied through the same pay and price code; self-test visits every city;
   `--economy-sim` rerun and the figures written up if any bonus touches money.
+- **W11 to W15. From Thad's airfield tips 11-100** (2026-12-04): weather in the world, the shop as a
+  place, wear that tells the story, a living field with no clock, surfaces. Each has its tips and
+  its conflicts with settled decisions sorted in `docs/research/airfield-tips-triage.md`; the rest of
+  the tips are attached to W1, W2, W3, W4, W6, W7, W8, W9 and W10 there. Rule: a tip is applied only
+  if it breaks nothing we have. Acceptance for each is written when it is planned.
 
 ## Bugs and debts
 

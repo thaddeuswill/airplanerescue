@@ -216,6 +216,12 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0)
 			return
 	for a in args:
+		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
+			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
+			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Wichita", "Seattle", "Phoenix", "Denver"])
+			get_tree().quit(0)
+			return
+	for a in args:
 		if a == "--hang-test=wait":
 			_at("hang test: waiting on a signal that never comes")
 			await get_tree().create_timer(9999.0).timeout
@@ -2188,6 +2194,32 @@ func _chk(ok: bool, where: int) -> void:
 
 
 ## Screenshots of every work scene: fresh, and with the job worked halfway.
+## Every listed field from four spots (apron, along the strip, the hangar door, from above), at day and
+## at night. Pins the hour with `force_tod`. Needs a display; see CLAUDE.md for the xvfb line.
+func _world_shots(prefix: String, cities: Array) -> void:
+	var views := {
+		"arrive": [g.ARRIVE_POS, g.ARRIVE_YAW, 0.0],
+		"strip": [Vector3(-30, 0.1, 14), -PI / 2, 0.0],
+		"hangar": [Vector3(6, 0.1, 6), atan2(22.0, 20.0), 0.0],
+		"above": [Vector3(0, 16, 36), PI, -0.6],
+	}
+	for city in cities:
+		for t in ["day", "night"]:
+			g.force_tod = t
+			var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+				"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+			g._assign_faults(j, ["tire"])
+			g.jobs = [j]
+			g._load_field(city, j)
+			for v in views:
+				g.player.position = views[v][0]
+				g.player.rotation = Vector3(0, views[v][1], 0)
+				g.player.cam.rotation = Vector3(views[v][2], 0, 0)
+				g.player.velocity = Vector3.ZERO
+				await _snap(prefix, "%s_%s_%s" % [city.replace(" ", ""), t, v], 0.6)
+	g.force_tod = ""
+
+
 func _scene_shots(prefix: String, only := []) -> void:
 	g.tools = {}
 	for t in Work.TOOLS:

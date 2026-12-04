@@ -22,6 +22,7 @@ godot --headless --path . -- --self-test --faults=tire,magneto # a chosen set
 godot --headless --path . -- --self-test --difficulty=hard     # easy, medium (default) or hard
 godot --headless --path . -- --self-test --tutorial=2         # play apprenticeship lesson 1, 2 or 3
 godot --headless --path . -- --self-test --economy-sim         # whole careers' money by difficulty and player; --seeds= --jobs= --base-pay= --fee= --guess= --policy=nearest
+godot --path . -- --self-test --world-shots=/tmp/w:Wichita,Denver # (needs a display, see below) four views per field, day and night
 godot --headless --path . -- --self-test --text-fit            # every sheet fits 1280x720 at each text size (=prefix writes screenshots)
 ```
 

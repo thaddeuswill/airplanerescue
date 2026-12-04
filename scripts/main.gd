@@ -3305,9 +3305,6 @@ func _process(delta: float) -> void:
 		kind = "zone"
 	cross.set_live(kind != "")
 	_light_marker(zone)
-	Supplies3D.sync(self)  # W7: the rack shows what is in stock
-	if kind == "supply":
-		prompt.text = Supplies3D.label(self, t.get_meta("supply"))
 	if kind != "":
 		var icon: String = ACT_ICONS.get(kind, "")
 		if kind == "zone":
@@ -3323,7 +3320,6 @@ func _process(delta: float) -> void:
 			"toolbox": _open_toolbox()
 			"kit", "truckbox": _open_kit()
 			"truck": _open_truck()
-			"supply": _open_supply(t.get_meta("supply"))
 			"parts_table": _open_parts_table()
 
 
@@ -3472,7 +3468,7 @@ func _setup_ui() -> void:
 	ui.add_child(preflight)
 
 
-const ACT_ICONS := {"shop": "shop", "radio": "radio", "map": "map", "toolbox": "toolbox", "truck": "fuel", "parts_table": "parts", "kit": "toolbox", "truckbox": "toolbox", "supply": "shop"}
+const ACT_ICONS := {"shop": "shop", "radio": "radio", "map": "map", "toolbox": "toolbox", "truck": "fuel", "parts_table": "parts", "kit": "toolbox", "truckbox": "toolbox"}
 var act: Control  # what E will do here, under the cursor
 var _act_icon: TextureRect
 var quest: Control  # what to do next, top left
@@ -6018,9 +6014,7 @@ func _buy_supply(key: String, cost: int, mail: bool) -> void:
 		note_cost("mail", cost - roundi(cost / 1.25), "%s by mail" % s.name)
 		_say("The %s came on the mail truck." % s.name)
 	_save_game()
-	if _supply_focus != "":
-		_open_supply(_supply_focus)
-	elif mail:
+	if mail:
 		_open_toolbox()
 	else:
 		_open_shop()
@@ -6174,34 +6168,13 @@ func _roll_note() -> String:
 	return "In your roll: " + ", ".join(tools.keys().map(func(t): return Work.TOOLS[t]))
 
 
-## W7: a supply you aimed at on the rack or by the truck. Opens that one item's page, priced as the shed
-## here would (shelf price if it stocks it, else mail order at +25%), and buying goes through
-## `_buy_supply`: the same stock and the same money as the parts counter and the mail-order catalog.
-## The fuel can opens the truck's menu, where it is sold.
-var supply_view := {}  # supply key -> the MultiMesh that draws its objects (scripts/supplies3d.gd)
-var _supply_focus := ""  # the supply whose page is open; buying reopens it
-
-
-func _open_supply(key: String) -> void:
-	if key == Supplies3D.FUEL_CAN:
-		_open_truck()
-		return
-	var mail := not _on_shelf(key)
-	var sections := _supply_sections([key], mail).filter(func(sec): return not sec.items.is_empty())
-	_open_catalog("Supply shelf" if not mail else "Mail order", "%s, at %s: %s" % [SUPPLIES[key].name, location, "shelf price" if not mail else "25% over shelf price, here when you need it"],
-		sections, _roll_note())
-	_supply_focus = key
-
-
 func _open_toolbox() -> void:
-	_supply_focus = ""
 	tutorial.walk("mailorder")  # first time here: a walkthrough of this menu (tutorial.gd)
 	_open_catalog("Mail-order catalog", "Mail order from the hangar: 25% over shelf price, here when you need it",
 		_supply_sections(SUPPLIES.keys(), true), _roll_note())
 
 
 func _open_shop() -> void:
-	_supply_focus = ""
 	tutorial.walk("shop")  # first time here: a walkthrough of this menu (tutorial.gd)
 	var needed := {}
 	if current_job:
@@ -6864,7 +6837,6 @@ func _load_field(city: String, job) -> void:
 	prop("toolbox", Vector3(-5.6, 0, 1.6), 1.0, tmat("toolbox_red", Color.WHITE, 1.5), PI / 2)  # the truck's toolbox: the same drawers as the one by the plane (W5)
 	interactable(world, Vector3(-5.6, 0.6, 1.6), Vector3(1.3, 1.2, 1.3), "truckbox")
 	_icon3d("toolbox", Vector3(-5.6, 1.5, 1.6))
-	Supplies3D.build(self, Vector3(-16, 0, -14), float(field.hangar_scale))  # W7: the supplies as things on a rack and by the truck
 	_build_parts_table()
 	_scatter(region, r)
 	nature_count = Nature.build(self, CITIES[city][2], hash(city)) if nature_on else 0  # W4: region ground cover, no collision

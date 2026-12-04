@@ -25,4 +25,3 @@ than two sourced sizes is skipped (and the log says so).
 metres, source, confidence), `colors` (part: hex, source, confidence), `notes`.
 Confidence is `high` (a manual or measured), `medium` (a period photo or a secondary source) or `low`.
 `hangar.json` is an example: only its width (14 m, Thad's brief in `MODELS.md`) is sourced, so it is skipped.
-`"greybox": true` marks a spec for a thing built from primitives in code (no .glb yet); `verify_world.py` skips it.

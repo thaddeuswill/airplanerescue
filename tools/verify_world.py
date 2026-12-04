@@ -72,9 +72,6 @@ def main() -> int:
         spec = json.load(open(os.path.join(specs, fn)))
         sid, tol = spec["id"], spec.get("tol_pct", 15)
         glb = os.path.join(ROOT, "models", sid + ".glb")
-        if spec.get("greybox"):  # built from primitives in code, no model to check yet
-            rep.item("%s: skipped, greybox (no model yet)" % sid)
-            continue
         if not os.path.exists(glb):
             rep.fail("%s: no models/%s.glb" % (sid, sid))
             continue

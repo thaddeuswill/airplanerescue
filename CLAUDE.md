@@ -108,7 +108,7 @@ by Thad, written into `docs/PROCESS.md`.
   (paid back at sign-off), and the fuel that goes into their plane (on their account at the truck,
   F5, Thad 2026-11-25); your own flight to the job is yours. Anything you mess up comes out of your pocket: damage from running it
   unready, supplies used on it or on a place with nothing wrong, and comeback deductions.
-- No clock (changed by Thad 2026-11-23, D2): the game counts no days and times no job. Rent is a
+- No visible clock (D2, 2026-11-23; amended by Thad 2026-12-04, W22): the game counts no days, shows no time and times no job. A hidden 20-minute day (`clock`, `DAY_SECONDS`) moves the sun, sky, lamps and night sounds only, whenever the game isn't paused; the lessons and first three rescues stay at midday. It never touches pay, prices or deadlines. Rent is a
   flat hangar fee per job (`HANGAR_FEE`, $250); calls never expire; mail order arrives at once.
 - Guessing costs a charge (`WRONG_GUESS`, $75): a wrong verdict, mag call, test or weight
   and balance; a wrong move in a work scene costs only the try. Running the engine

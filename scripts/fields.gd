@@ -111,6 +111,7 @@ static func build_charm(g: Node, city: String) -> void:
 			g.box(g.world, Vector3(0.2, 7.0, 0.2), at + Vector3(6.5, 3.5, 0), Color(0.3, 0.3, 0.32))
 			var sign: MeshInstance3D = g.box(g.world, Vector3(2.6, 1.6, 0.2), at + Vector3(6.5, 7.2, 0), Color(0.9, 0.78, 0.3))
 			sign.mesh.material.emission_enabled = g.tod != "day"  # lit from dusk
+			sign.add_to_group("night_emit")
 			sign.mesh.material.emission = Color(1.0, 0.8, 0.3)
 			sign.mesh.material.emission_energy_multiplier = 2.0
 		"derelict":  # a retired fuselage on blocks with a bent prop: yard art and a salvage source

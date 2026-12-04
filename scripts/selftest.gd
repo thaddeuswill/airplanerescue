@@ -1561,38 +1561,47 @@ func _weather_test() -> bool:
 ## apprenticeship and a fresh career are always day, and night really is darker with its lights lit.
 func _night_test() -> bool:
 	var saved_rescued: int = g.rescued
-	var r := RandomNumberGenerator.new()
-	r.seed = 99
-	var counts := {"day": 0, "dusk": 0, "night": 0}
-	var night_job := {}
+	var saved_clock: float = g.clock
+	var ok := true
 	g.rescued = 5
-	for i in 300:
-		var job := {"reg": g.make_registration(r)}
-		var t: String = g.time_of_day(job)
-		counts[t] += 1
-		if t == "night" and night_job.is_empty():
-			night_job = job
-	var ok: bool = counts.day > 130 and counts.dusk > 20 and counts.night > 20
-	ok = ok and g.time_of_day({"reg": night_job.reg, "lesson": true}) == "day"
-	g.rescued = 2
-	ok = ok and g.time_of_day(night_job) == "day"
-	g.rescued = saved_rescued
-	g._apply_light("plains")
-	g._apply_time("day")
+	var counts := {"day": 0, "dusk": 0, "night": 0}
+	for i in 240:  # a whole day, ten minutes at a time
+		g.clock = i * 0.1
+		counts[g.time_of_day()] += 1
+	ok = ok and counts.day > 80 and counts.dusk > 20 and counts.night > 50
+	g.rescued = 2  # the first rescues stay at day whatever the clock says
+	g.clock = 23.0
+	ok = ok and g.time_of_day() == "day"
+	g.rescued = 5
+	g.current_job = {"lesson": true}
+	ok = ok and g.time_of_day() == "day"
+	g.current_job = null
+	# the clock only moves in game time and is saved: a day is 20 real minutes
+	g.clock = 5.0
+	g.clock = fposmod(g.clock + 60.0 * 24.0 / g.DAY_SECONDS, 24.0)
+	ok = ok and absf(g.clock - 6.2) < 0.001
+	g.location = "Wichita"
+	g.clock = 12.0
+	g._relight()
 	var day_sun: float = g.sun.light_energy
-	var day_amb: float = g.env.ambient_light_energy
-	g._apply_light("plains")
-	g._apply_time("night")
-	ok = ok and g.sun.light_energy < day_sun * 0.5 and g.env.ambient_light_energy < day_amb * 0.5 and g.sky_mat.panorama.resource_path.ends_with("sky_night.png")
+	g.clock = 23.0
+	g._relight()
+	ok = ok and g.sun.light_energy < day_sun * 0.5 and g.sky_mat.panorama.resource_path.ends_with("sky_night.png")
+	g.clock = 19.5  # part-way: between the day and the night light, not a jump
+	g._relight()
+	ok = ok and g.sun.light_energy < day_sun and g.sun.light_energy > 0.3
 	g._build_field_lights()
-	var lit: int = g.field_lights.get_child_count()
+	g._relight()
+	ok = ok and g.field_lights.get_child_count() > 20 and g.field_lights.visible
+	g.clock = 12.0
+	g._relight()
+	ok = ok and not g.field_lights.visible
 	g.field_lights.free()
-	g._apply_light("plains")
-	g._apply_time("day")
-	g._build_field_lights()
-	ok = ok and lit > 20 and g.field_lights.get_child_count() == 0 and g.sun.light_energy == day_sun
+	g.clock = saved_clock
+	g.rescued = saved_rescued
+	g._relight()
 	if not ok:
-		print("NIGHT test failed: ", counts, " lit=", lit)
+		print("NIGHT test failed: ", counts)
 	return ok
 
 

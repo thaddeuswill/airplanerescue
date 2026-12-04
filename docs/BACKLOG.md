@@ -611,6 +611,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   grounds): tie-down row, behind a hangar or by the fuel farm, per layout, with towing in. "No travel off
   site" clashes with the settled fly-to-the-job loop and is not applied
   (`docs/research/two-kinds-of-rescue-triage.md`).
+- ~~**W22. A hidden game clock** (Thad, 2026-12-04).~~ A 20-minute day nobody sees: sun, sky, lamps, crickets and cicadas follow the hour live. Look and sound only; runs whenever not paused; lessons and first three rescues held at day; saved (SAVE_VERSION 7). Replaces the per-call hour from W1. Done in iteration 52.
 - ~~**W21. Fog, mist, rain and bug sounds** (Thad, 2026-12-04).~~ Looks and sounds only; the fault system and
   rules are untouched. Built in iteration 51 (`docs/quick-specs/weather-and-bugs-2026-12-04.md`). Wet
   ground, puddles, thunder and roof rain are not built.

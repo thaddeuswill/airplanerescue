@@ -393,6 +393,8 @@ var sound
 var env: Environment
 var sun: DirectionalLight3D
 var sky_mat: PanoramaSkyMaterial  # swapped for the night sky
+var clock := 11.0  # the hidden game hour, 0 to 24 (W22). Never shown; saved so a career keeps its light
+var _relight_t := 0.0
 var force_tod := ""  # the self-test's world shots pin the hour here
 var force_weather := ""  # the self-test's world shots pin the weather here
 var weather := "clear"  # the current field's weather: clear, mist, fog or rain (W21)
@@ -530,8 +532,8 @@ func _install_update() -> void:
 
 var save_path := "user://airplane_rescue.save"
 var test_seed := 0  # printed with every self-test result
-const SAVE_KEYS := ["money", "rescued", "location", "inventory", "tools", "jobs", "logbook", "graphics", "difficulty", "held", "tut", "badges", "streaks", "rank", "visits"]
-const SAVE_VERSION := 6  # bump when the layout changes, and teach _migrate the step
+const SAVE_KEYS := ["money", "rescued", "location", "inventory", "tools", "jobs", "logbook", "graphics", "difficulty", "held", "tut", "badges", "streaks", "rank", "visits", "clock"]
+const SAVE_VERSION := 7  # bump when the layout changes, and teach _migrate the step
 var _greeting := ""  # the first message of this session
 var had_save := false  # a career was loaded at launch (so the title screen offers Continue)
 var save_locked := false  # a save we couldn't read is never overwritten (it might be newer, or fixable)
@@ -613,6 +615,8 @@ func _migrate(data: Dictionary) -> void:
 				j[key] = {"years": 0, "washed": true, "spent": {"fuel": 0, "parts": 0, "mail": 0}, "work": {}, "fuel": 0.2, "parked": "apron"}[key]
 	if int(data.get("version", 0)) < 2:  # 2: the apprenticeship. A career already under way skips it.
 		data["tut"] = {"lesson": 0, "tour": true, "done": {}, "base": int(data.get("rescued", 0))}
+	if int(data.get("version", 0)) < 7:  # 7: the hidden clock (W22) starts at midday
+		data["clock"] = 11.0
 	if int(data.get("version", 0)) < 6:  # 6: visits per field (W10)
 		data["visits"] = {}
 	if int(data.get("version", 0)) < 5:  # 5: the badges redone (B1): the old ones don't carry over
@@ -3267,6 +3271,13 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	_animate_birds()
+	if force_tod == "" and not is_instance_valid(_menu_cam) and not _clock_held():  # held at day during the lessons
+		clock = fposmod(clock + delta * 24.0 / DAY_SECONDS, 24.0)
+	if world and not is_instance_valid(_menu_cam):
+		_relight_t -= delta
+		if _relight_t <= 0.0:
+			_relight_t = 0.5
+			_relight()
 	if msg_time > 0.0:
 		msg_time -= delta
 		if msg_time <= 0.0:
@@ -6410,19 +6421,90 @@ const TIMES := {
 }
 
 
-## The hour of a call: always day for the apprenticeship and a career's first three rescues,
-## then about one call in five at dusk and one in five at night. Rolled from the N-number, so no
-## random draw is used and old saves need no change.
-func time_of_day(job) -> String:
+## Length of a game day in real seconds (W22). The player never sees the clock or a day count.
+const DAY_SECONDS := 1200.0
+## Hours at which each look is fully in place; the light blends between neighbours. The run of
+## night from 20:30 to 5:00 wraps past midnight.
+const HOUR_KEYS := [[5.0, "night"], [6.5, "dusk"], [8.0, "day"], [17.0, "day"], [18.5, "dusk"], [20.5, "night"]]
+
+
+## The hour the light follows: pinned by the self-test's `force_tod`, held at midday for the
+## apprenticeship and a career's first three rescues, else the hidden clock.
+func hour() -> float:
 	if force_tod != "":
-		return force_tod
-	if job == null or job.get("lesson", false) or rescued < 3:
-		return "day"
-	var n := absi(hash(String(job.get("reg", "")))) % 10
-	return "day" if n < 6 else ("dusk" if n < 8 else "night")
+		return {"day": 11.0, "dusk": 18.5, "night": 23.0}[force_tod]
+	return 11.0 if _clock_held() else clock
 
 
-## Sets the sun, sky, fill and haze for a time of day. Called after the region's own light.
+func _clock_held() -> bool:
+	return rescued < 3 or (current_job != null and current_job.get("lesson", false))
+
+
+## Two looks and how far between them the hour is: [from, to, 0..1].
+func _look_at(h: float) -> Array:
+	var keys: Array = HOUR_KEYS
+	for i in keys.size():
+		var a: Array = keys[i]
+		var b: Array = keys[(i + 1) % keys.size()]
+		var ha: float = a[0]
+		var hb: float = b[0] if i + 1 < keys.size() else b[0] + 24.0
+		var hh := h if h >= keys[0][0] else h + 24.0
+		if hh >= ha and hh < hb:
+			return [a[1], b[1], (hh - ha) / (hb - ha)]
+	return ["day", "day", 0.0]
+
+
+func time_of_day() -> String:
+	var l := _look_at(hour())
+	return l[0] if l[2] < 0.5 else l[1]
+
+
+func _snap() -> Dictionary:
+	return {"se": sun.light_energy, "sc": sun.light_color, "sr": sun.rotation_degrees.x, "ae": env.ambient_light_energy, "ac": env.ambient_light_color,
+		"fc": env.fog_light_color, "va": env.volumetric_fog_albedo, "ex": env.tonemap_exposure, "sk": sky_mat.energy_multiplier, "lamps": 1.0}
+
+
+## Sets the light for the current hour: the region's light, blended between two looks, then the
+## weather on top, then the lamps. Cheap enough to run twice a second.
+func _relight() -> void:
+	var region: String = CITIES[location][2]
+	var l := _look_at(hour())
+	_apply_light(region)
+	_apply_time(l[0])
+	var s1 := _snap()
+	s1.lamps = TIMES[l[0]].lamps
+	_apply_light(region)
+	_apply_time(l[1])
+	var s2 := _snap()
+	s2.lamps = TIMES[l[1]].lamps
+	var t: float = l[2]
+	sun.light_energy = lerpf(s1.se, s2.se, t)
+	sun.light_color = s1.sc.lerp(s2.sc, t)
+	sun.rotation_degrees.x = lerpf(s1.sr, s2.sr, t)
+	env.ambient_light_energy = lerpf(s1.ae, s2.ae, t)
+	env.ambient_light_color = s1.ac.lerp(s2.ac, t)
+	env.fog_light_color = s1.fc.lerp(s2.fc, t)
+	env.volumetric_fog_albedo = s1.va.lerp(s2.va, t)
+	env.tonemap_exposure = lerpf(s1.ex, s2.ex, t)
+	sky_mat.energy_multiplier = lerpf(s1.sk, s2.sk, t)
+	tod = l[0] if t < 0.5 else l[1]
+	if tod != l[1]:
+		sky_mat.panorama = load("res://textures/%s.png" % TIMES[tod].pano)
+	env.glow_hdr_threshold = 0.9 if tod == "day" else 0.7
+	_apply_weather(weather)
+	var lamp_k := lerpf(s1.lamps, s2.lamps, t)
+	for n in get_tree().get_nodes_in_group("lamp"):
+		n.light_energy = 3.0 * lamp_k
+	for n in get_tree().get_nodes_in_group("night_emit"):
+		n.mesh.material.emission_enabled = tod != "day"
+	if is_instance_valid(field_lights):
+		field_lights.visible = tod != "day"
+	var hl: Node = player.cam.get_node_or_null("Headlamp") if player else null
+	if hl:
+		hl.visible = tod != "day"
+
+
+## Sets the sun, sky, fill and haze for a look (day, dusk or night). Called after the region's own light.
 func _apply_time(t: String) -> void:
 	tod = t
 	var k: Dictionary = TIMES[t]
@@ -6560,8 +6642,8 @@ func _load_field(city: String, job) -> void:
 	visuals.clear()
 	var region: Dictionary = REGIONS[CITIES[city][2]]
 	_apply_light(CITIES[city][2])
-	_apply_time(time_of_day(job))
-	_apply_weather(weather_of(job, CITIES[city][2]))
+	weather = weather_of(job, CITIES[city][2])
+	_relight_t = 0.0
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(city)
 	terrain = Terrain.new(CITIES[city][2], hash(city))
@@ -6641,7 +6723,7 @@ func _load_field(city: String, job) -> void:
 		hl.spot_range = 18.0
 		hl.spot_angle = 38.0
 		player.cam.add_child(hl)
-	hl.visible = tod != "day"
+	_relight()  # the light for the hour, now the field is built
 	visits[city] = int(visits.get(city, 0)) + 1
 	_charm_line(city)
 	_save_game()  # arriving somewhere is a checkpoint
@@ -7415,9 +7497,7 @@ func _scatter_litter(r: RandomNumberGenerator) -> void:
 ## real lights: dozens of omni lights would cost more than the whole rest of the frame.
 func _build_field_lights() -> void:
 	field_lights = Node3D.new()
-	world.add_child(field_lights)
-	if not TIMES[tod].field:
-		return
+	world.add_child(field_lights)  # always built, shown from dusk by _relight
 	var bulb := func(at: Vector3, col: Color, size: float) -> void:
 		var b := ball(field_lights, size, at, col)
 		b.mesh.material.emission_enabled = true
@@ -7463,6 +7543,7 @@ func _lamp(at: Vector3) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.72, 0.42)
 	l.light_energy = 3.0 * TIMES[tod].lamps
+	l.add_to_group("lamp")
 	l.omni_range = 7.0
 	l.position = at
 	world.add_child(l)

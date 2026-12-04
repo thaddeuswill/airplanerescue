@@ -89,7 +89,7 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 47 | Grass, shadow and particle budget | Partial | Presets and per-feature switches exist (`QUALITY`, settings Video tab); no frame-time numbers |
 | 48 | Clean state on scene changes | Partial | `selftest._leak_test` opens and closes every sheet 500 times and checks nodes come back. The three `grab_focus` "not inside tree" errors in the lessons are fixed (`Style.focus_later`), and a null callable on locked panel buttons is guarded. Still at exit: "5 ObjectDB instances leaked" (audio generator and WAV playbacks) and "2 resources still in use" (room.wav, one_step_at_a_time.wav): audio-server holds at quit; stopping the players in `_exit_tree` did not clear them, so left |
 | 49 | First-launch settings | Done | With no `user://settings.cfg`, `main._load_settings` picks a preset from the adapter (`quality_for_adapter`: discrete GPU high; software or virtual low; integrated and unknown medium), fills it from `QUALITY` and saves it. A saved file is never overridden; the Video tab still changes it. Self-test 0c in `_edge_tests` |
-| 50 | Golden-master playthrough | Not started | |
+| 50 | Golden-master playthrough | Partial | Scriptable half done: `python3 tools/gold_master.py` on a clean `XDG_DATA_HOME` runs a first launch (settings preset, career save), lessons 1-3, a rescue, a rescue signed off on the real save and carried over a relaunch (money, rescued, clock, visits), saves from versions 3 to 6 migrating and loading, a corrupt save falling back to .bak, and a newer save left byte-identical (`--self-test --gold-master=` steps in `selftest.gd`). Still needs a person: clean Windows and Mac installs, the installer, the updater, a Mac run |
 
 ## Next
 

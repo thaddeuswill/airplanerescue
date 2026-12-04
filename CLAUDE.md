@@ -73,7 +73,7 @@ godot --headless --path . -- --self-test --text-fit            # every sheet fit
 - Agents write to files and return paths: path, count or status, blockers. Never restate findings in a reply.
 - Scripts live in `tools/` and stay quiet: use `tools/quiet.py` (`Report`), full detail to `logs/`, print failures and one summary line.
 - Run `python3 tools/verify_world.py <id>` after each modeling stage.
-- Repeating a job (Thad, 2026-12-04): the second time you do the same job by hand, write a quiet script for it in `tools/` and use that from then on. Existing: `tools/regress.py` (the definition-of-done self-test set; `--quick` for four runs), `tools/verify_world.py`.
+- Repeating a job (Thad, 2026-12-04): the second time you do the same job by hand, write a quiet script for it in `tools/` and use that from then on. Existing: `tools/regress.py` (the definition-of-done self-test set; `--quick` for four runs), `tools/verify_world.py`, `tools/gold_master.py` (the scriptable half of the gold-master smoke test: fresh launch, lessons, rescue, save, relaunch, old-version migration, .bak fallback, newer-save lock; about 5 minutes).
 
 ## Work scenes (`scripts/work.gd`)
 

@@ -111,6 +111,12 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0 if sim_ok else 1)
 			return
 	for a in args:
+		if a.begins_with("--gold-master="):  # tools/gold_master.py: one step on the real save path, between real launches
+			var gm_ok: bool = _gold_master(a.trim_prefix("--gold-master="))
+			print("GOLD-MASTER ", "PASS" if gm_ok else "FAIL", " ", a.trim_prefix("--gold-master="))
+			get_tree().quit(0 if gm_ok else 1)
+			return
+	for a in args:
 		if a.begins_with("--manual-shot="):  # manual pages by job id: --manual-shot=prefix:job,job (contents if none)
 			var spec := a.trim_prefix("--manual-shot=").split(":")
 			for job in (Array(spec[1].split(",")) if spec.size() > 1 else [""]):
@@ -3627,3 +3633,136 @@ func _papers_ok(job: Dictionary, shot: String) -> bool:
 	var ok: bool = sheet_ok and content_ok and closes and order_ok and trails_ok
 	print("papers: on arrival %s, discrepancy and %d entries %s, closes to the walk-around %s; calls difficulty first %s" % [sheet_ok, entries.size(), content_ok, closes, order_ok])
 	return ok
+
+
+## Gold-master steps (tools/gold_master.py). The script launches the real game between steps, so
+## these work on the player's save path (user://, which the script points at a clean folder) and
+## leave what they expect in user://gold_master.json. Specs: rescue | fixture<3..6> | corrupt | newer
+## write the state; check:<spec> reads the save a relaunch left and compares.
+func _gold_master(spec: String) -> bool:
+	var real := "user://airplane_rescue.save"
+	var side := "user://gold_master.json"
+	g.save_path = real
+	var parts := spec.split(":")
+	var what: String = parts[1] if parts.size() > 1 else parts[0]
+	if parts[0] == "check":
+		var save = g._read_save(real)
+		if not save is Dictionary:
+			print("GOLD-MASTER: no readable save at ", real)
+			return false
+		var want: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(side)) if FileAccess.file_exists(side) else {}
+		var bad: Array = []
+		if int(save.get("version", 0)) != g.SAVE_VERSION:
+			bad.append("version %s" % save.get("version"))
+		if what == "fresh":
+			if int(save.get("rescued", -1)) != 0 or save.get("tut", {}).get("lesson", 0) != 1 or save.jobs.size() != g.MAX_JOBS \
+					or save.get("location", "") != g.START_CITY:
+				bad.append("fresh career is not at home base, lesson 1, with %d calls" % g.MAX_JOBS)
+		else:
+			if int(save.get("money", -1)) != int(want.get("money", -2)):
+				bad.append("money %s want %s" % [save.get("money"), want.get("money")])
+			if int(save.get("rescued", -1)) != int(want.get("rescued", -2)):
+				bad.append("rescued %s want %s" % [save.get("rescued"), want.get("rescued")])
+			if what != "corrupt":
+				if absf(float(save.get("clock", -9.0)) - float(want.get("clock", 0.0))) > 0.5:
+					bad.append("clock %s want %s" % [save.get("clock"), want.get("clock")])
+				for city in want.get("visits", {}):
+					if int(save.get("visits", {}).get(city, 0)) < int(want.visits[city]):
+						bad.append("visits at %s %s want at least %s" % [city, save.get("visits", {}).get(city, 0), want.visits[city]])
+			if save.has("day") or save.get("jobs", []).any(func(j): return j.has("deadline") or j.has("arrived") or not j.has("parked") or not j.has("years")):
+				bad.append("migration left old job fields")
+			if save.inventory.has("Brake disc") or int(save.inventory.get("Brake shoe set", 0)) < int(want.get("shoes", 0)):
+				bad.append("Brake disc did not become Brake shoe set")
+			if want.get("badges_gone", []).any(func(b): return save.badges.has(b)) or not save.badges.has(want.get("badge_kept", "")) and want.has("badge_kept"):
+				bad.append("badges not migrated: %s" % [save.badges])
+		for b in bad:
+			print("GOLD-MASTER: ", b)
+		return bad.is_empty()
+	# write steps
+	var data: Dictionary = {"version": g.SAVE_VERSION, "current": -1, "money": 2468, "rescued": 4, "location": g.START_CITY,
+		"inventory": g.inventory.duplicate(true), "tools": g.tools.duplicate(true), "jobs": g.jobs.duplicate(true), "logbook": [],
+		"graphics": "high", "difficulty": "medium", "held": {}, "tut": {"lesson": 0, "tour": true, "done": {}, "base": 0},
+		"badges": {}, "streaks": {}, "rank": g.rank, "visits": {g.START_CITY: 3}, "clock": 15.5}
+	var expect: Dictionary = {"money": 2468, "rescued": 4, "clock": 15.5, "visits": {g.START_CITY: 3}}
+	if what != "rescue":
+		_gold_remove(real)
+	match what:
+		"rescue":  # a real sign-off through _sign_off on the real save, then what the relaunch must give back
+			if not g._load_game():
+				print("GOLD-MASTER: the first launch left no save to continue")
+				return false
+			var job: Dictionary = g.jobs[0]
+			g.current_job = job
+			for id in job.faults:
+				job.fixed[id] = true
+			g.visits[g.START_CITY] = 2
+			g.clock = 15.5
+			g._sign_off()
+			var back = g._read_save(real)
+			if not back is Dictionary or int(back.rescued) != 1 or int(back.money) != g.money or g.jobs.size() != g.MAX_JOBS:
+				print("GOLD-MASTER: the rescue was not saved")
+				return false
+			expect = {"money": g.money, "rescued": 1, "clock": 15.5, "visits": {g.START_CITY: 2}}
+		"newer":
+			data.version = g.SAVE_VERSION + 1
+			data.money = 1
+			_gold_write(real, data)
+			return true
+		"corrupt":  # main is garbage, .bak is the good copy (money 1111)
+			data.money = 1111
+			_gold_write(real + ".bak", data)
+			var torn := FileAccess.open(real, FileAccess.WRITE)
+			torn.store_string("not a save")
+			torn.close()
+			expect = {"money": 1111, "rescued": 4}
+		_:
+			var n := int(what.trim_prefix("fixture"))
+			if n < 3 or n > 6:
+				print("GOLD-MASTER: unknown step ", spec)
+				return false
+			var keep_badge: String = g.BADGES[0][0]
+			data.version = n
+			data.inventory["Brake disc"] = 2  # renamed to Brake shoe set
+			expect["shoes"] = 2
+			data.erase("clock")  # added in 7
+			expect.erase("clock")
+			if n < 6:
+				data.erase("visits")
+				expect.erase("visits")
+			if n < 5:
+				data.erase("streaks")
+				data.badges = {"by_the_book": 1, "retired_badge": 2, keep_badge: 3}
+				expect["badges_gone"] = ["by_the_book", "retired_badge"]
+				expect["badge_kept"] = keep_badge
+				for j in data.jobs:  # the first saves lacked these job fields
+					j.erase("years")
+					j.erase("parked")
+			if n < 4:
+				data.badges = {"by_the_book": 1, "retired_badge": 2, keep_badge: 3}
+			if n >= 5:
+				data.badges = {keep_badge: 3}
+				expect["badge_kept"] = keep_badge
+			expect["clock"] = 11.0 if n < 7 else 15.5
+			expect["visits"] = expect.get("visits", {})
+			if n == 6:
+				data.visits = {g.START_CITY: 3}
+				expect.visits = {g.START_CITY: 3}
+			# the real launch keeps its own clock at midday (a third rescue is still ahead): allow for it
+			_gold_write(real, data)
+	var out := FileAccess.open(side, FileAccess.WRITE)
+	out.store_string(JSON.stringify(expect))
+	out.close()
+	if what.begins_with("fixture"):
+		return int(g._read_save(real).version) == int(what.trim_prefix("fixture"))
+	return true
+
+
+func _gold_remove(real: String) -> void:
+	for ext in ["", ".bak", ".tmp", ".checkpoint"]:
+		DirAccess.remove_absolute(real + ext)
+
+
+func _gold_write(path: String, data: Dictionary) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_var(data)
+	f.close()

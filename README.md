@@ -11,7 +11,7 @@ Open the folder in Godot 4.7 (Import → select `project.godot`) and press F5.
 **Ferry flight:** hold W for throttle, and at 40 mph hold S to lift off.
 
 ## Install and updates
-**Playtesters:** see `docs/PLAYTEST.md` for the download and what to report.
+**Playtesters:** download from https://thaddeusw.itch.io/airplane-rescue or the GitHub releases page; `docs/PLAYTEST.md` says what to report.
 
 
 - **Mac:** download `AirplaneRescue-<version>-mac.zip`, unzip it and drag **Airplane Rescue** into Applications. It runs on Intel and Apple Silicon Macs (macOS 11 or later on Apple Silicon). The app isn't signed with an Apple developer ID, so the first launch is blocked: open it once, then go to System Settings, Privacy & Security, and click **Open Anyway** (on older macOS, right-click the app and choose Open). After that it opens normally. When a newer version is out, the game offers it and opens the download in your browser.

@@ -1,7 +1,7 @@
 # Playtest Airplane Rescue
 
 **Download:** https://github.com/thaddeuswill/airplanerescue/releases (pick the newest release; under *Assets*). The current playtest build is **v1.0.0-rc1**.
-**Also on itch.io:** https://thaddeusw.itch.io/ (the game's own page link goes here once it's created).
+**Also on itch.io:** https://thaddeusw.itch.io/airplane-rescue
 
 - **Windows:** download `AirplaneRescue-<version>-setup.exe` and run it. It installs for your user only (no admin prompt) and adds a Start menu entry. Windows may warn that the publisher is unknown, because the installer isn't code-signed: choose *More info*, then *Run anyway*.
 - **Mac:** download `AirplaneRescue-<version>-mac.zip`, unzip it, drag **Airplane Rescue** into Applications. The first launch is blocked because the app isn't signed with an Apple developer ID: open it once, then System Settings, Privacy & Security, **Open Anyway**.

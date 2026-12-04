@@ -2352,7 +2352,7 @@ func _world_shots(prefix: String, cities: Array) -> void:
 		"above": [Vector3(0, 16, 36), PI, -0.6],
 	}
 	for city in cities:
-		for t in ["day", "night"]:
+		for t in ["day", "17.8", "19.3", "20.3", "night", "5.8"]:
 			g.force_tod = t
 			var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
 				"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
@@ -2362,7 +2362,7 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			var ch: Dictionary = Fields.charm(city)
 			if not ch.is_empty():  # the field's landmark, from 20 m out
 				views["charm"] = [Vector3(ch.pos[0], 0.1, ch.pos[1] + 20.0), 0.0, 0.1]
-			for v in views:
+			for v in (views if t in ["day", "night"] else {"arrive": views.arrive, "strip": views.strip}):
 				g.player.position = views[v][0]
 				g.player.rotation = Vector3(0, views[v][1], 0)
 				g.player.cam.rotation = Vector3(views[v][2], 0, 0)

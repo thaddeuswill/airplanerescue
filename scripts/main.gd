@@ -6431,8 +6431,8 @@ const HOUR_KEYS := [[5.0, "night"], [6.5, "dusk"], [8.0, "day"], [17.0, "day"], 
 ## The hour the light follows: pinned by the self-test's `force_tod`, held at midday for the
 ## apprenticeship and a career's first three rescues, else the hidden clock.
 func hour() -> float:
-	if force_tod != "":
-		return {"day": 11.0, "dusk": 18.5, "night": 23.0}[force_tod]
+	if force_tod != "":  # a look's name, or an hour like "19.5"
+		return {"day": 11.0, "dusk": 18.5, "night": 23.0}.get(force_tod, force_tod.to_float())
 	return 11.0 if _clock_held() else clock
 
 

@@ -19,3 +19,6 @@ Nothing new from here except what the list below needs. After 1.0, not before: W
 
 ## What an agent can do now vs what needs Thad
 Agents: 3, 4, 7, the code half of 2, a scripted playthrough for 8 (`tools/regress.py` plus a fresh-save run). Thad: 1, 5, 6, the Mac run, publishing.
+
+## Status note (Thad, 2026-12-04)
+Thad: "everything is good", after the list of what only he could do (player-test findings, listening pass, art decisions, frame cost, Mac check, publishing). Read as: no player-test findings to file and no changes to the sounds or art. The frame-cost run on a real GPU, the Mac install check and publishing the release are still his and are not confirmed.

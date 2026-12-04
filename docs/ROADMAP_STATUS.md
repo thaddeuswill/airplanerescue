@@ -41,7 +41,7 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 14 | Cargo weight and space | Not started | No cargo, payload or load code anywhere in `scripts/` |
 | 15 | Run-up check | Done | `_run_up()`: start, mag check, gauges as text. Since today, running it before it's ready breaks parts |
 | 16 | Logbook sign-off that validates squawks | Done | Work order and logbook; Hard mode lets you sign off and logs comebacks |
-| 17 | Golden-hour lighting pipeline | Partial | Sun by city, haze, bounce light, dust motes, and four quality presets (`QUALITY`: low to ultra, with shadow distance). Not profiled (see 47) |
+| 17 | Golden-hour lighting pipeline | Done | Sun by city and region, haze, bounce light, dust motes, four quality presets, and a hidden 20-minute day (W22) that moves sun, sky, lamps and runway lights through dawn, day, dusk and night. Not profiled (see 47) |
 | 18 | Foley hooks on every action | Partial | `sound.gd` `CLIPS` has 27 clips (ratchet, torque click, screw, wire, tray, latch, crank, rag, pump and more); `sfx()` plays a random take pitched +-5%, and the work scenes call it per action. Held tools loop (`loop`). Not every action has a clip yet |
 | 19 | Reliable save/load | Done | Atomic write with a `.bak`, versioned with migration, and tested by corrupting it |
 | 20 | Cold-start onboarding test | Not started | The apprenticeship (`tutorial.gd`, self-tested lessons 1-3) is the onboarding, but no new player has played it: BT6, needs Thad to find one |
@@ -53,7 +53,7 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 21 | Fault modules across all systems | Done | 59 faults (`FAULTS`). See `JOBS_ATA.md` |
 | 22 | Layered squawks | Done | 1-5 per plane, ramping with rescues; a dead starter cuts the run-up short and hides what it would have shown |
 | 23 | Multiple locations | Done | Towns with their own terrain (plains, hills, mountains, snow, desert) |
-| 24 | Weather and time of day | Partial | Snow towns need a preheat (`_preheat`, main.gd). No wind, overcast or carb-ice code anywhere |
+| 24 | Weather and time of day | Partial | Done: mist, fog and rain by region with their own sounds, crickets and cicadas, the hidden day and night (W1, W21, W22), snow-town preheat. Missing: wind, carb ice, and weather that changes what a job needs (look and sound only by design) |
 | 25 | Parts catalog and economy | Partial | Town sheds, mail order (arrives at once, a quarter dearer: `_buy`), tools and supplies to buy, `ECONOMY` pay scaling. No upgraded tools |
 | 26 | Consumables | Done | Safety wire, cotter pins, penetrant, gaskets, brake fluid, dope, oil |
 | 27 | Menu souvenirs | Not started | A framed photo and shop log on the hangar wall, but not tied to milestones |
@@ -69,22 +69,22 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 32 | Layered, randomized foley | Partial | Randomized: `sfx()` picks a random take and varies the pitch. Not layered: one clip per sound |
 | 33 | Cranking sounds tied to faults | Partial | `ferry.gd` models the start states (no_start battery or starter, flooded, hung start, `CATCH_AFTER`, `STARTER_LIMIT`) and there is a "crank" clip, but nothing in the code picks a different sound per fault: BT2 |
 | 34 | Close-up camera ergonomics | N/A (2D scenes) | |
-| 35 | Torque feedback | Partial | The wrench clicks when a torqued piece reaches its band (`work.gd`, sfx "click"); no needle snap, scene nudge or over-torque cue yet: BT1 |
+| 35 | Torque feedback | Done | Click flash and nudge on reaching the band, red flash and bigger shake on over-torque (BT1, `_torque_cue`, self-tested) |
 | 36 | Radio tuning | Done | `radio.gd`: a tuning dial and push-button stations (`Sound.STATIONS`), tuned with A / D |
 | 37 | Ground handling and landing | Partial | Take-off roll and an engine-out landing (`ferry.gd`); no taxi, crosswind or normal landing |
 | 38 | Visible wear states | Done | Old and new art for each part; grime and lichen on long-sat planes |
 | 39 | Quick tool switching | Done | Tool roll buttons and the mouse wheel |
-| 40 | Accessibility pass | Partial | Done: remappable keys (`rebind`), text size Small to Extra large over every label and button (`Style.scale_text`, checked by `--text-fit`), message background, colour-vision filter, screen-shake off. Not done: a screen-reader pass; contrast is measured in `style.gd` but not by a check |
+| 40 | Accessibility pass | Partial | Done: remappable keys, text size Small to Extra large checked by `--text-fit` (BT3), message background, colour-vision filter, screen-shake off. Not done: a screen-reader pass; contrast is measured but not checked |
 
 ## Stage 5: Release
 
 | # | Tip | Status | Where / notes |
 |---|---|---|---|
 | 41 | Lost & Found for fasteners | Done | Nothing can be dropped; fasteners go to the tray |
-| 42 | No unwinnable missions | Partial | Every scene is proven finishable by `solve()`; `_can_finish_here` and the game-over card cover running out of money (`_open_game_over`). Not yet: a simulation of money over a long career (BT4) |
+| 42 | No unwinnable missions | Done | Every scene is proven finishable by `solve()`; `_can_finish_here` and the game-over card cover running out of money; `--economy-sim` plays whole careers |
 | 43 | Your own plane can't strand you | Partial | One call is always within reach; broke while grounded is game over by design |
 | 44 | Save compatibility | Done | `SAVE_VERSION` and `_migrate`; a save from a newer build is never overwritten |
-| 45 | Economy sim over 20+ jobs | Not started | `selftest` checks the pay curve (`ECONOMY`, early vs late) but nothing plays 20+ jobs: BT4 |
+| 45 | Economy sim over 20+ jobs | Done | `--economy-sim` (BT4): Medium nets about $1,727 a job and about $54,480 after 30 jobs. Cash still has no sink |
 | 46 | Draw calls and colliders | Not started | |
 | 47 | Grass, shadow and particle budget | Partial | Presets and per-feature switches exist (`QUALITY`, settings Video tab); no frame-time numbers |
 | 48 | Clean state on scene changes | Partial | `selftest._leak_test` opens and closes every sheet 500 times and checks nodes come back; the run still ends with "7 ObjectDB instances leaked" and "3 resources still in use" at exit |
@@ -93,8 +93,14 @@ layers: tool and cargo packing, a normal landing, and weather.
 
 ## Next
 
-The order lives in `docs/BACKLOG.md` (Thad sets it). Toward beta, what's still open there:
-BT1 torque you can feel (35), BT2 cranking that sounds like the fault (32-33), BT4 the economy over
-a long career (45, 42), BT6 a first-time player test (20). BT3 text size (40) and this status (BT5)
-are done. After beta, the roadmap's open items: debug inspector (10), tool packing and cargo (14, 11),
-a normal landing (37, 8), weather (24), owner guesses (29), field-expedient fixes (30).
+Rechecked 2026-12-04 (iteration 52). Since the last check: torque feel (BT1), text size (BT3), the
+economy run (BT4), and the world work: a night field, composition of the arrival view, five airport
+layouts, a charm per place with a regulars' discount, mist, fog and rain with bug sounds, and the hidden
+clock (W1, W9, W6, W10, W21, W22). Stage 4 is nearly done; Stage 5 is mostly open.
+
+Open toward beta: BT2 cranking that sounds like the fault (32-33), BT6 a first-time player test (20,
+needs a real person). Open later: debug inspector (10), tool packing and cargo (14, 11), a normal
+landing (37, 8), owner guesses (29), field-expedient fixes (30), draw-call and frame-time numbers
+(46, 47), first-launch settings (49), a golden-master playthrough (50), souvenirs (27).
+World backlog, Thad's order: W2 character look, W3 props, W4 nature, W5 openable toolboxes, W6 more
+layout phases, W7 3D consumables, W8 servicing realism, W11 to W18, W20 plane position, R1 debrief.

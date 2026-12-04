@@ -538,6 +538,14 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 - **W4. More nature.** Trees, grass, bushes, fences, fields and water that vary with the region of
   the city. Acceptance: three regions look different in screenshots; frame time at 1280x720 stays
   within today's (no drop under the watchdog's frame check).
+- **W5. Toolboxes you open and search** (Thad, 2026-12-04). Toolboxes in the world (hangar, truck,
+  roadside) open into a 2D scene, a drawer-by-drawer menu where you search the contents for the
+  tool or part you need. Needs at planning: how this relates to today's toolbox and kit sheets
+  (`kit`, the toolbox interactable in the hangar), what a box can hold (tools, supplies, junk),
+  and whether searching can cost anything (no clock, so a wrong pick is a guess charge or not).
+  Acceptance: at least two boxes open into the 2D scene, search or filter works, taking a tool
+  from a box puts it in the kit; self-test opens a box and takes a tool; fits 1280x720 at every
+  text size (`--text-fit`).
 
 ## Bugs and debts
 

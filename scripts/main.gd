@@ -6488,6 +6488,9 @@ func _relight() -> void:
 	env.tonemap_exposure = lerpf(s1.ex, s2.ex, t)
 	sky_mat.energy_multiplier = lerpf(s1.sk, s2.sk, t)
 	tod = l[0] if t < 0.5 else l[1]
+	if TIMES[l[0]].pano != TIMES[l[1]].pano:
+		# One panorama at a time: fade the sky out to the swap at the midpoint and back in, so it never pops.
+		sky_mat.energy_multiplier *= smoothstep(0.0, 1.0, clampf(absf(t - 0.5) / 0.2, 0.0, 1.0))
 	if tod != l[1]:
 		sky_mat.panorama = load("res://textures/%s.png" % TIMES[tod].pano)
 	env.glow_hdr_threshold = 0.9 if tod == "day" else 0.7

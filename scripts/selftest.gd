@@ -2449,6 +2449,32 @@ func _press_shots(prefix: String, city: String, only := "") -> void:
 			g.sun.shadow_blur = 2.2
 			g.sun.directional_shadow_max_distance = 140.0
 			g.env.sky_rotation = Vector3(0.0, 4.4, 0.0)  # a calmer part of the sky behind the title
+			var blades: Node3D = g.visuals["propeller"].get_child(-1)  # powered take-off: swap the frozen blades for a spinning disc
+			blades.visible = false
+			var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+			for py in 256:
+				for px in 256:
+					var r := Vector2(px - 127.5, py - 127.5).length() / 127.5
+					var ang := atan2(py - 127.5, px - 127.5)
+					var a := 0.0
+					if r < 1.0:
+						a = 0.22 + 0.08 * sin(ang * 6.0 + r * 9.0)  # faint radial wood streaks
+						if r > 0.82:
+							a += 0.10 * smoothstep(0.82, 0.95, r) * (1.0 - smoothstep(0.97, 1.0, r))  # the brighter tip band
+					var col := Color(0.55, 0.36, 0.2, a) if r < 0.9 else Color(0.7, 0.5, 0.25, a)
+					img.set_pixel(px, py, col)
+			var disc := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(1.85, 1.85)
+			disc.mesh = quad
+			var dmat := StandardMaterial3D.new()
+			dmat.albedo_texture = ImageTexture.create_from_image(img)
+			dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			dmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			disc.material_override = dmat
+			disc.transform = blades.transform
+			blades.get_parent().add_child(disc)
 			var bounce := OmniLight3D.new()  # a warm bounce on the hangar and truck faces that look at the camera
 			bounce.light_color = Color(1.0, 0.7, 0.45)
 			bounce.light_energy = 2.6

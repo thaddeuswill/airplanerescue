@@ -215,6 +215,13 @@ func run(main, args: PackedStringArray) -> void:
 			await _scene_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else [])
 			get_tree().quit(0)
 			return
+	if "--no-nature" in args:  # W4 ground cover off, to compare a render or the frame cost
+		g.nature_on = false
+	for a in args:
+		if a.begins_with("--field-cost="):  # draw calls and objects per field, written to logs/ (one summary line)
+			await _field_cost(a.trim_prefix("--field-cost=").split(","))
+			get_tree().quit(0)
+			return
 	for a in args:
 		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
 			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
@@ -2375,6 +2382,8 @@ func _world_shots(prefix: String, cities: Array) -> void:
 		"strip": [Vector3(-30, 0.1, 14), -PI / 2, 0.0],
 		"hangar": [Vector3(6, 0.1, 6), atan2(22.0, 20.0), 0.0],
 		"above": [Vector3(0, 16, 36), PI, -0.6],
+		"high_e": [Vector3(0, 70, -60), -PI / 2, -0.5],  # W4: the whole field from the air, east and west, to judge ground cover
+		"high_w": [Vector3(0, 70, -60), PI / 2, -0.5],
 	}
 	for city in cities:
 		for t in ["day", "17.8", "19.3", "20.3", "night", "5.8"]:
@@ -2409,6 +2418,33 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			await _snap(prefix, "%s_%s_%s" % [cities[0].replace(" ", ""), w, v], 0.8)
 	g.force_tod = ""
 	g.force_weather = ""
+
+
+## Render info for the arrival view of each field. Run it with and without --no-nature and compare.
+func _field_cost(cities: Array) -> void:
+	g.force_tod = "day"
+	for city in cities:
+		var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+			"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+		g._assign_faults(j, ["tire"])
+		g.jobs = [j]
+		g._load_field(city, j)
+		g.player.position = g.ARRIVE_POS
+		g.player.rotation = Vector3(0, g.ARRIVE_YAW, 0)
+		g.player.velocity = Vector3.ZERO
+		for i in 20:
+			await get_tree().process_frame
+		var rs := RenderingServer
+		var line := "FIELDCOST %s nature=%s instances=%d draw_calls=%d objects=%d primitives=%d" % [city, g.nature_on, g.nature_count,
+			rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://logs"))
+		var f := FileAccess.open("res://logs/field_cost.txt", FileAccess.READ_WRITE if FileAccess.file_exists("res://logs/field_cost.txt") else FileAccess.WRITE)
+		f.seek_end()
+		f.store_line(line)
+		f.close()
+	print("field-cost: %d field(s). Log: logs/field_cost.txt" % cities.size())
 
 
 func _scene_shots(prefix: String, only := []) -> void:

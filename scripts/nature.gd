@@ -24,6 +24,8 @@ static func build(m: Node, region_name: String, seed_value: int) -> int:
 	n._m = m
 	n._t = m.terrain
 	n._r.seed = seed_value + 7919
+	if m.location in m.THICK_WOODS:
+		return 0  # the 80,000-tree woods cover everything past the cleared field, so ground cover would be drawn for nothing
 	match region_name:
 		"plains":
 			n._plains()
@@ -180,21 +182,47 @@ func _patches(tiles: Array, mesh_y := 0.08) -> void:
 	_draw(_flat(), xf, cl)
 
 
-## Tiles along a wandering line z = z0 + amp * sin(x * k + phase), width `w`, for creeks and washes.
-func _ribbon(z0: float, amp: float, w: float, col: Color, spread: float, y: float, skip_water := true) -> void:
-	var ph := _r.randf() * TAU
-	var tiles: Array = []
+## A strip of ground-hugging mesh along a wandering line z = z0 + amp * sin(x * k + phase), width `w`,
+## for creeks and washes. Its corners follow the terrain, so it never floats or buries on a slope.
+## Spans that would cross a building, the strip, a steep bank or the pond are left out.
+func _ribbon(z0: float, amp: float, w: float, col: Color, spread: float, y: float, phase := -1.0) -> float:
+	var ph := _r.randf() * TAU if phase < 0.0 else phase
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pond: Vector3 = _t.pond
+	var prev := []
+	var step := 4.0
 	var x := -REACH
-	while x < REACH:
+	var any := false
+	while x <= REACH:
 		var z := z0 + amp * sin(x * 0.011 + ph)
 		var dz := amp * 0.011 * cos(x * 0.011 + ph)
-		var yaw := -atan(dz)
-		var pond: Vector3 = _t.pond
+		var nrm := Vector2(-dz, 1.0).normalized()
+		var l := Vector2(x, z) + nrm * (w * 0.5)
+		var rr := Vector2(x, z) - nrm * (w * 0.5)
 		var near_pond: bool = pond != Vector3.INF and Vector2(x - pond.x, z - pond.y).length() < pond.z + w
-		if _ok(x, z, 0.14) and not near_pond:
-			tiles.append([x, z, 5.6, w * _r.randf_range(0.85, 1.15), yaw, _tone(col, spread)])
-		x += 5.0
-	_patches(tiles, y)
+		if _ok(x, z, 0.14) and _ok(l.x, l.y, 0.25) and _ok(rr.x, rr.y, 0.25) and not near_pond:
+			var cur := [Vector3(l.x, _t.height(l.x, l.y) + y, l.y), Vector3(rr.x, _t.height(rr.x, rr.y) + y, rr.y)]
+			if not prev.is_empty():
+				var c := _tone(col, spread)
+				st.set_color(c)
+				for v in [prev[0], prev[1], cur[0], prev[1], cur[1], cur[0]]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v)
+				any = true
+			prev = cur
+		else:
+			prev = []
+		x += step
+	if any:
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = _material()
+		mi.visibility_range_end = REACH
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_m.world.add_child(mi)
+		count += 1
+	return ph
 
 
 # ---- regions ----
@@ -210,16 +238,16 @@ func _plains() -> void:
 			var col: Color = bands[bi % bands.size()]
 			var z := field.position.y
 			while z < field.end.y:
-				if _ok(x + 5, z + 5, 0.1) and _ok(x + 1, z + 1, 0.1) and _ok(x + 9, z + 9, 0.1):
+				if _ok(x + 5, z + 5, 0.05) and _ok(x + 1, z + 1, 0.05) and _ok(x + 9, z + 9, 0.05):
 					tiles.append([x + 5.0, z + 5.0, 10.0, 10.0, 0.0, _tone(col, 0.08)])
 				z += 10.0
 			x += 10.0
 			if int(x / 10.0) % 2 == 0:  # strips two tiles wide
 				bi += 1
-	_patches(tiles, 0.1)
+	_patches(tiles, 0.15)
 	# a creek on the side away from the pond
 	var side := -1.0 if (_t.pond != Vector3.INF and _t.pond.y > 0.0) else 1.0
-	_ribbon(side * 150.0, 22.0, 4.0, Color(0.42, 0.6, 0.68), 0.06, 0.14)
+	_ribbon(side * 150.0, 22.0, 5.0, Color(0.42, 0.6, 0.68), 0.06, 0.1)
 	# wildflower drifts
 	var xf: Array = []
 	var cl: Array = []
@@ -251,7 +279,7 @@ func _hills() -> void:
 			continue
 		var s := _r.randf_range(6.0, 10.0)
 		xf.append(Transform3D(Basis(Vector3.UP, _r.randf() * TAU).scaled(Vector3(s, s * _r.randf_range(0.85, 1.1), s)), p - Vector3(0, 0.1, 0)))
-		cl.append(_tone(Color(0.52, 0.6, 0.3), 0.22))
+		cl.append(_tone(Color(0.34, 0.5, 0.22), 0.22))
 	_draw(_tree_mesh(), xf, cl)
 	_rocks(14, 220.0, Color(0.62, 0.58, 0.54), 1.6, 4.0, 0.25)
 	# tall grass on the open slopes
@@ -290,14 +318,14 @@ func _snow() -> void:
 			continue
 		var w := _r.randf_range(3.0, 8.0)
 		xf.append(Transform3D(Basis(Vector3.UP, 0.4 + _r.randf_range(-0.2, 0.2)).scaled(Vector3(w, w * 0.16, w * 0.4)), p - Vector3(0, 0.05, 0)))
-		cl.append(Color(0.95, 0.97, 1.0).darkened(_r.randf() * 0.06))
+		cl.append(Color(0.86, 0.91, 0.99).darkened(_r.randf() * 0.06))
 	_draw(_blob(7, 3), xf, cl)
 
 
 func _desert() -> void:
 	# a dry wash: pale sand bed with a darker, wetter-looking edge
-	_ribbon(-120.0, 26.0, 11.0, Color(0.7, 0.55, 0.36), 0.05, 0.1)
-	_ribbon(-120.0, 26.0, 7.0, Color(0.9, 0.8, 0.6), 0.04, 0.12)
+	var ph := _ribbon(-120.0, 26.0, 11.0, Color(0.7, 0.55, 0.36), 0.05, 0.12)
+	_ribbon(-120.0, 26.0, 7.0, Color(0.9, 0.8, 0.6), 0.04, 0.2, ph)  # same line, so the bed sits inside its edge
 	# low scrub: sage and dry olive blobs, many of them, one draw call
 	var xf: Array = []
 	var cl: Array = []

@@ -2428,6 +2428,8 @@ func _press_shots(prefix: String, city: String, only := "") -> void:
 		for n in g.plane.find_children("*", "Node3D", true, false):  # the red toolbox rides in the plane's frame: leave it on the ground
 			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") == "kit":
 				n.get_parent().visible = false
+			elif is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") == "chock":
+				n.visible = false  # pulled before take-off
 		g.plane.position = Vector3(f[3], f[4] + g.MAIN_Z * sin(f[5]), 20.0)
 		g.plane.rotation = Vector3(f[5], -PI / 2 if f.size() > 10 else PI / 2, f[6])  # the hero shot flies the other way, toward the camera at the east end
 		var cam := Camera3D.new()

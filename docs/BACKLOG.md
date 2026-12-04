@@ -535,9 +535,9 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   ladders, signs, benches, parked cars and trucks, tool carts, cut to each airfield's size. New
   models follow `docs/world/README.md` (spec first, `verify_world.py`). Acceptance: each listed
   prop has a spec, a model and a placement; no collision soft-locks; screenshots of three fields.
-- **W4. More nature.** Trees, grass, bushes, fences, fields and water that vary with the region of
+- ~~**W4. More nature.** Trees, grass, bushes, fences, fields and water that vary with the region of
   the city. Acceptance: three regions look different in screenshots; frame time at 1280x720 stays
-  within today's (no drop under the watchdog's frame check).
+  within today's (no drop under the watchdog's frame check).~~ In iteration 54.
 - **W5. Toolboxes you open and search** (Thad, 2026-12-04). Toolboxes in the world (hangar, truck,
   roadside) open into a 2D scene, a drawer-by-drawer menu where you search the contents for the
   tool or part you need. Needs at planning: how this relates to today's toolbox and kit sheets

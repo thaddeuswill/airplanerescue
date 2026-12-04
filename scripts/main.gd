@@ -400,6 +400,7 @@ var force_weather := ""  # the self-test's world shots pin the weather here
 var weather := "clear"  # the current field's weather: clear, mist, fog or rain (W21)
 var rain_fx: GPUParticles3D
 var tod := "day"  # the current field's time of day: day, dusk or night (W1)
+var nature_count := 0  # W4 instances placed at this field
 var _clear_spots: Array = []  # [x, z, radius] where no tree or grass grows (Fields.clear_spots)
 var visits := {}  # city -> times you have landed there (W10: a field's regulars get a local discount)
 var field: Dictionary = {}  # the current field's layout (scripts/fields.gd)
@@ -6700,6 +6701,7 @@ func _load_field(city: String, job) -> void:
 	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
 	_build_parts_table()
 	_scatter(region, r)
+	nature_count = Nature.build(self, CITIES[city][2], hash(city))  # W4: region ground cover, no collision
 	var field := Rect2(-120, -120, 240, 240)
 	if region.grass > 0:
 		_cards("grass_card", region.grass, 0.9, field, r, Color(1, 0.85, 0.6) if region.prop == "cactus" else Color.WHITE)

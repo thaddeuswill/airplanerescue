@@ -6445,11 +6445,11 @@ func _apply_time(t: String) -> void:
 ## different salt from the hour, so a call keeps its weather. Odds are percent for [mist, fog, rain];
 ## the rest is clear. Never in the apprenticeship or the first three rescues.
 const WEATHER_ODDS := {"plains": [20, 12, 14], "forest": [20, 20, 22], "desert": [8, 0, 3], "snow": [18, 16, 14]}  # a game's choice, not data
-const WEATHERS := {
-	"clear": {"begin": 0.0, "end": 1.0, "sun": 1.0, "amb": 1.0, "vol": 1.0},
-	"mist": {"begin": 0.45, "end": 0.55, "sun": 0.8, "amb": 1.0, "vol": 2.0},
-	"fog": {"begin": 0.05, "end": 0.2, "sun": 0.5, "amb": 1.05, "vol": 4.5},
-	"rain": {"begin": 0.4, "end": 0.5, "sun": 0.4, "amb": 0.8, "vol": 1.5},
+const WEATHERS := {  # haze start and end in metres (clear keeps the region's own), sun and fill scale, sky brightness, light shafts
+	"clear": {"begin": 0.0, "end": 0.0, "sun": 1.0, "amb": 1.0, "sky": 1.0, "vol": 1.0},
+	"mist": {"begin": 15.0, "end": 240.0, "sun": 0.8, "amb": 1.0, "sky": 0.9, "vol": 2.0},
+	"fog": {"begin": 1.0, "end": 75.0, "sun": 0.45, "amb": 1.1, "sky": 0.7, "vol": 4.5},
+	"rain": {"begin": 30.0, "end": 280.0, "sun": 0.4, "amb": 0.8, "sky": 0.5, "vol": 1.5},
 }
 
 
@@ -6483,12 +6483,11 @@ func _apply_weather(w: String) -> void:
 	weather = w
 	var k: Dictionary = WEATHERS[w]
 	if w != "clear":
-		var begin: float = env.fog_depth_begin
-		var end: float = env.fog_depth_end
-		env.fog_depth_begin = maxf(2.0, begin * k.begin)
-		env.fog_depth_end = maxf(40.0, end * k.end)
-		env.fog_light_color = env.fog_light_color.lerp(Color(0.72, 0.75, 0.78), 0.55 if w != "mist" else 0.3)
-		env.fog_sky_affect = 0.6 if w == "fog" else 0.3
+		env.fog_depth_begin = k.begin
+		env.fog_depth_end = k.end
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.72, 0.75, 0.78), 0.8 if w == "fog" else 0.5 if w == "rain" else 0.3)
+		env.fog_sky_affect = 0.9 if w == "fog" else 0.55 if w == "rain" else 0.3
+		sky_mat.energy_multiplier *= k.sky
 		sun.light_energy *= k.sun
 		env.ambient_light_energy *= k.amb
 		env.volumetric_fog_density *= k.vol
@@ -6508,7 +6507,7 @@ func _add_rain(region_name: String) -> void:
 		return
 	var snow := region_name == "snow"
 	var p := GPUParticles3D.new()
-	p.amount = 500 if snow else 1400
+	p.amount = 700 if snow else 3200
 	p.lifetime = 2.5 if snow else 0.6
 	p.preprocess = 2.5
 	p.local_coords = false
@@ -6529,7 +6528,7 @@ func _add_rain(region_name: String) -> void:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.billboard_keep_scale = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.8) if snow else Color(0.75, 0.82, 0.9, 0.45)
+	m.albedo_color = Color(1, 1, 1, 0.8) if snow else Color(0.78, 0.85, 0.95, 0.6)
 	q.material = m
 	p.draw_pass_1 = q
 	p.position.y = 9.0

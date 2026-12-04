@@ -184,37 +184,6 @@
    "picture": "res://textures/manual/ref_oil_change.png"
   },
   {
-   "id": "wrong_oil",
-   "ata": "12",
-   "title": "Wrong grade of oil",
-   "job": "wrong_oil",
-   "summary": "An owner topped it off with whatever was on the shelf. The grade has to suit the weather.",
-   "steps": [
-    "Read the dipstick and the empty can: what grade went in, and is it the right one for the weather?",
-    "Run the engine to warm the oil so it drains clean. Pan under the sump. Cut the safety wire and pull the drain plug.",
-    "Pull the suction screen and look it over. New gaskets on the screen and the drain plug. Torque, then safety-wire both.",
-    "Fill four and a half quarts of the right grade: SAE 40 above 40 F, SAE 20 below. Run it, check for leaks, recheck the dipstick."
-   ],
-   "tools": [
-    "Ratchet & sockets",
-    "Safety-wire pliers",
-    "Drain pan"
-   ],
-   "parts": [
-    "drain_gasket",
-    "screen_gasket",
-    "oil_qt",
-    "drain_plug"
-   ],
-   "specs": {
-    "Oil": "4-1/2 qt",
-    "Grade": "SAE 40 above 40 F, SAE 20 below"
-   },
-   "caution": "",
-   "figure": "fig_sump",
-   "picture": "res://textures/manual/ref_wrong_oil.png"
-  },
-  {
    "id": "tie_down",
    "ata": "12",
    "title": "Tie-downs",

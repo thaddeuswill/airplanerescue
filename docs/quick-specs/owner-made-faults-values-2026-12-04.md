@@ -6,7 +6,7 @@ a manual page and picture, a squawk, a walk-around cue and a spot in the bay (ab
 
 | Candidate | Owner story | Sourced in `JOBS_ATA.md` | Missing | Reuses |
 |---|---|---|---|---|
-| **Wrong oil grade** | "I topped it off with what I had in the garage" | Oil grade by temperature: SAE 40 above 40 F, SAE 20 below (overhaul manual Table XVIII, settled); Cub manual grades by band; 4 qt on the stick; the oil change steps and the screen check | **A temperature.** I first wrote "none", which was wrong: the game has no temperature. Settled by Thad (2026-12-04): snow-region fields count as below 40 F (SAE 20 is right there), every other field as above 40 F (SAE 40). The 40 F line is sourced; which fields sit on which side is a game choice | `oil_change` scene and art |
+| **Wrong oil grade** | "I topped it off with what I had in the garage" | Oil grade by temperature: SAE 40 above 40 F, SAE 20 below (overhaul manual Table XVIII, settled); Cub manual grades by band; 4 qt on the stick; the oil change steps and the screen check | None: the fix is drain, refill the right grade, check the screen | `oil_change` scene and art |
 | **Wrong brake fluid** | "I topped up the brake fluid myself" | Fluid is Univis No. 40, about 1 pint (Cub p.20, 21); bleed steps exist | What a wrong fluid does to the seals and how to replace them (not in the file) | `brake_bleed` scene |
 | **Over-torqued bolt** (stretched or sheared) | "I cranked it down so it wouldn't come loose" | Table 7-1 torque (tension and shear nuts, fine and coarse thread); rule: never over-torque, swap the bolt (7-43) | Which bolt on the Cub the story is about (prop bolts, 175-225 in-lb, is the settled one) | prop bolts scene |
 | **Missing safety wire** | "I put the prop back on myself" | Safety wire rules, turnbuckle 4 turns, 0.040 brass on the Cub (p.29); prop bolts torque | Twists per inch (listed as missing at 20-20) | `prop_bolts` scene (exists already as the symptom "clunk, prop moves") |
@@ -20,10 +20,3 @@ values in the "Missing" column.
 
 **What I need from Thad for the others:** the repair for a cross-threaded plug (insert or replace the cylinder?),
 what a wrong brake fluid does and the fix, the starting steps, and the safety-wire twists per inch.
-
-## Built: wrong oil grade (iteration 49)
-- `FAULTS.wrong_oil` (owner-only: `OWNER_ONLY` keeps it out of the general pool), the work scene is the oil-change scene again (same art) and the fix is the same drain, screen and refill with the right grade.
-- At a snow-region field the owner put in SAE 40 (thick oil: slow cranking, pressure late); elsewhere SAE 20 (thin oil: hot, pressure sags). The clue on the bench names both: "an empty oil can on the bench says SAE 40, and the weather calls for SAE 20". The squawk says it as symptoms. Those two symptoms are plain story, not rules.
-- The owner says: "I topped it off with what I had in the garage. Oil is oil."
-- Manual page and picture added (`wrong_oil`, copy of the oil-change picture until a can is drawn).
-- No new part: the refill uses the same aviation oil supply. The parts book only lists SAE 40; an SAE 20 product is not in `c85_parts.json`, so the game treats the supply as "the right grade".

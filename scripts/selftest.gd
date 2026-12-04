@@ -1513,16 +1513,6 @@ func _kinds_test() -> bool:
 	var ok := true
 	for id in g.OWNER_FAULTS:
 		ok = ok and g.FAULTS.has(id) and g.SQUAWKS.has(id) and g.OWNER_FAULTS[id].size() > 0
-	# wrong oil: the grade that is right follows the field (snow region is below 40 F), the clue and squawk say so
-	ok = ok and g.cold_field("Denver") and not g.cold_field("Dallas") and g.right_oil("Fargo") == "SAE 20" and g.right_oil("Phoenix") == "SAE 40"
-	var wo := {"city": "Denver", "faults": ["wrong_oil"], "fixed": {}, "found": {}, "checked": {}, "work": {}, "cyl": 0}
-	var saved_cur = g.current_job
-	g.current_job = wo
-	ok = ok and g.clue("wrong_oil").contains("SAE 40") and g.clue("wrong_oil").contains("calls for SAE 20")
-	wo.city = "Phoenix"
-	ok = ok and g.clue("wrong_oil").contains("SAE 20") and g.clue("wrong_oil").contains("calls for SAE 40")
-	ok = ok and g.squawk_line(wo, "wrong_oil") != g.squawk_line({"city": "Denver"}, "wrong_oil")
-	g.current_job = saved_cur
 	var saved_jobs: Array = g.jobs
 	var saved_rescued: int = g.rescued
 	var saved_tut: Dictionary = g.tut

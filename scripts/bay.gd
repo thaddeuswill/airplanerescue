@@ -46,7 +46,7 @@ const PARTS := {
 		{"id": "scoop", "name": "Carb air scoop", "rects": [Rect2(70, 380, 140, 88)], "look": ["air_filter"], "acts": []},
 		{"id": "tailpipe", "name": "Tailpipe", "rects": [Rect2(695, 335, 55, 160)], "look": ["exhaust_check"], "acts": []},
 		{"id": "belly", "name": "Lower cowl and belly", "rects": [Rect2(240, 360, 340, 150)], "look": ["oil_leak", "fuel_line"], "acts": []},
-		{"id": "oildoor", "name": "Oil door and dipstick", "rects": [Rect2(600, 430, 100, 50)], "look": ["oil_change", "wrong_oil", "pre_oil"], "acts": []},
+		{"id": "oildoor", "name": "Oil door and dipstick", "rects": [Rect2(600, 430, 100, 50)], "look": ["oil_change", "pre_oil"], "acts": []},
 	],
 	"left": [
 		{"id": "plugs", "name": "Spark plugs", "rects": [Rect2(160, 145, 60, 55), Rect2(300, 245, 60, 55), Rect2(460, 145, 60, 55), Rect2(600, 245, 60, 55)],
@@ -59,8 +59,8 @@ const PARTS := {
 				["ratchet", "Pull the cylinder", "worn_rings"]]},
 		{"id": "leads", "name": "Ignition leads", "rects": [Rect2(180, 25, 620, 70)], "look": [],
 			"acts": [["ratchet", "Replace an ignition lead", "ign_lead"]]},
-		{"id": "filler", "name": "Oil filler and dipstick", "rects": [Rect2(392, 55, 60, 70)], "look": ["oil_change", "wrong_oil", "pre_oil"],
-			"acts": [["pliers", "Drain and change the oil", "oil_change"], ["pliers", "Drain it and refill with the right oil", "wrong_oil"]]},
+		{"id": "filler", "name": "Oil filler and dipstick", "rects": [Rect2(392, 55, 60, 70)], "look": ["oil_change", "pre_oil"],
+			"acts": [["pliers", "Drain and change the oil", "oil_change"]]},
 		{"id": "stack", "name": "Exhaust stack", "rects": [Rect2(695, 335, 55, 160)], "look": ["exhaust_check"], "acts": []},
 		{"id": "socket", "name": "Behind the baffle", "rects": [Rect2(560, 236, 120, 50)], "look": ["fod"], "only": "fod",
 			"acts": [["hand", "Fish out what's in there", "fod"]]},
@@ -69,8 +69,8 @@ const PARTS := {
 		{"id": "fins", "name": "Cylinder fins and baffle seals", "rects": [Rect2(60, 80, 230, 240), Rect2(550, 80, 230, 240)],
 			"look": ["baffles", "bird_nest"], "acts": [["rag", "Clean the fins, fix the baffle seal", "baffles"],
 				["hand", "Pull the nest out", "bird_nest"]]},
-		{"id": "cap", "name": "Oil filler cap", "rects": [Rect2(445, 275, 60, 60)], "look": ["oil_change", "wrong_oil", "pre_oil"],
-			"acts": [["pliers", "Drain and change the oil", "oil_change"], ["pliers", "Drain it and refill with the right oil", "wrong_oil"]]},
+		{"id": "cap", "name": "Oil filler cap", "rects": [Rect2(445, 275, 60, 60)], "look": ["oil_change", "pre_oil"],
+			"acts": [["pliers", "Drain and change the oil", "oil_change"]]},
 	],
 	"rear": [
 		{"id": "starter", "name": "Starter", "rects": [Rect2(115, 185, 125, 135)], "look": [], "acts": [["ratchet", "Swap the starter", "starter"]]},
@@ -86,8 +86,8 @@ const PARTS := {
 	"below": [
 		{"id": "airbox", "name": "Carb air box and filter", "rects": [Rect2(50, 140, 240, 220)], "look": ["air_filter"],
 			"acts": [["screwdriver", "Air filter and carb heat box", "air_filter"], ["screwdriver", "Carb heat cable", "carb_heat"]]},
-		{"id": "sump", "name": "Oil sump and drain plug", "rects": [Rect2(300, 140, 300, 170)], "look": ["oil_leak", "oil_change", "wrong_oil"], "no_tell": ["oil_change", "wrong_oil"],
-			"acts": [["pliers", "Drain and change the oil", "oil_change"], ["pliers", "Drain it and refill with the right oil", "wrong_oil"]]},
+		{"id": "sump", "name": "Oil sump and drain plug", "rects": [Rect2(300, 140, 300, 170)], "look": ["oil_leak", "oil_change"], "no_tell": ["oil_change"],
+			"acts": [["pliers", "Drain and change the oil", "oil_change"]]},
 		{"id": "screen", "name": "Oil suction screen", "rects": [Rect2(600, 190, 80, 80)], "look": [],
 			"acts": [["pliers", "Pull the screen and look at it", "oil_screen"]]},
 		{"id": "muffler", "name": "Muffler and heat muff", "rects": [Rect2(690, 105, 95, 280)], "look": ["exhaust_check"],
@@ -626,7 +626,7 @@ func _draw_written_up(p: Dictionary) -> void:
 ## Medium, stronger with a pulsing glint on Easy, faint on Hard (you have to look closely).
 ## Tells that are one object (a nest, a socket, a dipstick): drawn once, at the part's first spot,
 ## not repeated on every spot the part has (oil on both rocker covers is right; two nests aren't).
-const ONCE := ["bird_nest", "fod", "fuel_vent", "air_filter", "fuel_strainer", "water_fuel", "jet_fuel", "oil_change", "wrong_oil"]
+const ONCE := ["bird_nest", "fod", "fuel_vent", "air_filter", "fuel_strainer", "water_fuel", "jet_fuel", "oil_change"]
 
 
 func _draw_tells(p: Dictionary) -> void:

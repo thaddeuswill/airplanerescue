@@ -77,7 +77,6 @@ const FAULTS := {
 	"carb_heat": {"name": "Carb heat cable broken", "part": "Carb heat cable", "cost": 140, "zone": "engine", "symptom": "runs rough"},
 	"tmp_strut": {"name": "Cracked lift strut fork", "part": "Strut fork", "cost": 200, "zone": "wing_l", "symptom": "wing creaks", "torque": Vector2i(50, 70), "ref": "J-3 Service Manual, sec. 4-12", "diagram": "tmp"},
 	"storage": {"name": "Engine pickled for storage", "part": "", "cost": 0, "zone": "engine", "symptom": "the engine was put up properly for storage"},
-	"wrong_oil": {"name": "Wrong grade of oil", "part": "", "cost": 0, "zone": "engine", "symptom": "the oil is the wrong grade for the weather"},
 	"oil_change": {"name": "Oil long overdue", "part": "", "cost": 0, "zone": "engine", "symptom": "nobody remembers the last oil change"},
 	"bungee": {"name": "Tired shock cords", "part": "Bungee cords", "cost": 90, "zone": "gear_l", "symptom": "sags on its gear and bangs on landing"},
 	"tie_down": {"name": "Rotten tie-downs", "part": "", "cost": 0, "zone": "tail", "symptom": "it's been rocking at its tie-downs all season"},
@@ -127,7 +126,6 @@ const FAULTS := {
 		"ground_why": "The fabric's rotten: the airplane has to be recovered. That's a shop job, not a field one."},
 	"fod": {"name": "Socket loose under the cowl", "part": "", "cost": 0, "zone": "engine", "symptom": ""},
 }
-const OWNER_ONLY := ["wrong_oil"]  # only an owner's own work causes these: never in the general fault pool
 const NEGLECT_FAULTS := ["stale_fuel", "pre_oil", "door_pin", "storage", "oil_change", "bungee", "tie_down"]
 const GROUND_FAULTS := ["jet_fuel", "prop_strike"]  # the oil-screen ones come up through diagnosis
 # What an unfound fault does on the ferry flight. roll: bites on the runway, not in the climb.
@@ -257,20 +255,7 @@ static func sentences_joined(parts: Array) -> String:
 	return " ".join(out)
 
 
-## Fields in the snow region count as below 40 F (so SAE 20 is the right oil); every other field counts as
-## above 40 F (SAE 40). The 40 F line is sourced (overhaul manual Table XVIII); putting each field on one
-## side of it is a game choice (W19b, Thad 2026-12-04).
-func cold_field(city: String) -> bool:
-	return CITIES.has(city) and CITIES[city][2] == "snow"
-
-
-func right_oil(city: String) -> String:
-	return "SAE 20" if cold_field(city) else "SAE 40"
-
-
 func clue(id: String) -> String:
-	if id == "wrong_oil" and current_job != null:  # the empty can says what went in
-		return "an empty oil can on the bench says %s, and the weather calls for %s" % ["SAE 40" if cold_field(current_job.city) else "SAE 20", right_oil(current_job.city)]
 	return HARD_CLUES[id] if not guide("medium") and HARD_CLUES.has(id) else CLUES[id]
 
 
@@ -295,7 +280,6 @@ const CLUES := {
 	"tmp_strut": "a hairline crack across the lift strut fork",
 	"storage": "a tag on the prop: DO NOT TURN PROPELLER - ENGINE PRESERVED, and red streamers on plugs in the exhaust",
 	"oil_change": "the dipstick oil is black as tar",
-	"wrong_oil": "an empty oil can on the bench is the wrong grade for the weather",
 	"bungee": "the gear sags and the shock cords are cracked and sun-checked",
 	"tie_down": "the tie-down ropes are rotted through and it's weathervaning in the gusts",
 	"hot_mag": "Mag check: no drop at all on the right mag. It's hot: the prop is live even with the switch OFF",
@@ -849,7 +833,7 @@ func _spawn_job() -> void:
 	# calls are things you can see or hear; troubleshooting, long-sat wrecks, annuals and planes
 	# that can't be saved come later, and so do more faults per plane and owners in a hurry.
 	var r: int = maxi(0, rescued + performance_form())  # pitched to how the last jobs went (P4); never below a fresh career
-	var ids := FAULTS.keys().filter(func(id): return not id in NEGLECT_FAULTS and not id in OWNER_ONLY and not id in GROUND_FAULTS and id != "fod" \
+	var ids := FAULTS.keys().filter(func(id): return not id in NEGLECT_FAULTS and not id in GROUND_FAULTS and id != "fod" \
 		and not FAULTS[id].get("ground", false) and (r >= 2 or (FAULTS[id].get("diags", []).is_empty() and not SUSPECTS.has(id))))  # look-alikes start on job 3
 	ids.shuffle()
 	var most: int = mini(5, 2 + r / 2)
@@ -873,7 +857,7 @@ func _spawn_job() -> void:
 	# Two kinds of rescue (W19): a plane forgotten for years, or one the owner made worse (a recently flown plane).
 	var kind := "forgotten" if years >= 2 else ""
 	if years < 2 and not first and lesson == 0 and rng.randf() < 0.4:
-		var pool: Array = OWNER_FAULTS.keys().filter(func(id): return ids.has(id) or id in OWNER_ONLY)
+		var pool: Array = OWNER_FAULTS.keys().filter(func(id): return ids.has(id))
 		if not pool.is_empty():
 			pool.shuffle()
 			picks = pool.slice(0, maxi(1, mini(picks.size(), pool.size())))
@@ -957,7 +941,6 @@ func _how(job: Dictionary, id: String) -> String:
 ## (no new numbers); a new owner-made fault such as a cross-threaded plug waits on sourced values (W19b).
 const OWNER_FAULTS := {
 	"oil_leak": ["I changed the oil myself last weekend. It was my first time, but it went fine."],
-	"wrong_oil": ["I topped it off with what I had in the garage. Oil is oil."],
 	"prop_bolts": ["I pulled the prop to look it over, and put it back on myself. Good and tight."],
 	"spark_plugs": ["I put new plugs in myself and cranked them down good, so they'd stay."],
 	"brake_bleed": ["I topped up the brake fluid myself and pumped the pedal a lot."],
@@ -992,8 +975,6 @@ const SQUAWKS := {
 	"tmp_strut": ["The left wing creaks when I rock it, and something at the bottom of the strut doesn't look right."],
 	"storage": ["The engine was put up properly for storage. There's a tag on the prop that says not to turn it."],
 	"oil_change": ["Honestly, nobody remembers the last oil change. What's on the dipstick looks black."],
-	"wrong_oil": ["It cranks slow and the oil pressure takes a long time to come up.",
-		"The oil temperature runs high and the oil pressure sags when it's warm."],  # [cold field, warm field]: see squawk_line
 	"bungee": ["Sits low on its gear and bangs hard on every landing, even the soft ones."],
 	"tie_down": ["It's been rocking at its tie-downs all season. The ropes look rough."],
 	"ign_lead": ["Lost a good chunk of RPM on one mag on the run-up, and it coughed a couple of times taxiing over bumps.",
@@ -1042,8 +1023,6 @@ func squawk_line(job: Dictionary, id: String) -> String:
 	var v: Array = SQUAWKS.get(id, [])
 	if v.is_empty():
 		return ""
-	if id == "wrong_oil":  # the first line suits a cold field (thick oil), the second a warm one (thin oil)
-		return v[0 if cold_field(job.city) else 1]
 	return v[(job.get("cyl", 0) + int(job.get("seed_squawk", 0)) + id.length()) % v.size()]
 
 
@@ -1554,7 +1533,7 @@ const PLACES := {
 	"magneto": "Swap a magneto", "magneto_points": "Magneto points and condenser", "fuel_line": "Fuel line, firewall", "pre_oil": "Pre-oil", "spark_test": "Spark test",
 	"cold_cylinder": "Cold cylinder check", "compression": "Compression test", "reading_plugs": "Read the plugs",
 	"oil_screen": "Oil screen", "hot_mag": "Magneto P-leads", "fuel_vent": "Fuel cap vent", "water_fuel": "Sump the gascolator",
-	"oil_change": "Change the oil", "wrong_oil": "Change the oil (right grade)", "fuel_strainer": "Fuel strainer", "exhaust_check": "Muffler & heat muff",
+	"oil_change": "Change the oil", "fuel_strainer": "Fuel strainer", "exhaust_check": "Muffler & heat muff",
 	"air_filter": "Air filter & carb heat", "mag_timing": "Magneto timing", "baffles": "Baffles & fins",
 	"storage": "Depreserve the engine", "ign_lead": "Ignition leads", "stuck_valve": "Rocker arms & valves",
 	"worn_rings": "Pull a cylinder", "relief_valve": "Oil relief valve", "fod": "Under the cowl",
@@ -1987,7 +1966,7 @@ func reading(scene: String, eid: String) -> String:
 			return "Switch OFF: no spark. The P-lead grounds the mag."
 		"pre_oil":
 			return "Oil pressure shows on the gauge: it's oiled through."
-		"oil_change", "wrong_oil":
+		"oil_change":
 			return "A few fine flakes, nothing on the magnet: normal wear."
 		"exhaust_check":
 			return "Bubbles streaming from the seam: it's cracked through."
@@ -2080,7 +2059,7 @@ func view_art(scene: String, eid: String) -> String:
 					return "work/oil_screen_magnet_" + ("steel" if metal == "steel" and w.get("magnet") == "done" else "bare")
 		"water_fuel":
 			return "work/water_fuel_cup_" + ("clean" if w.get("sump2") == "done" else "water")
-		"oil_change", "wrong_oil":
+		"oil_change":
 			return "work/oil_change_stream" if w.get("plug") == "off" and w.get("pan") == "on" and w.get("drain") != "done" else ""
 		"brake_bleed":
 			if w.get("hose") != "on" and w.get("close") != "done":

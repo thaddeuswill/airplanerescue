@@ -1716,7 +1716,6 @@ static func _more_jobs(s: Dictionary, engine_deco: Array, wheel_deco: Array, win
 		oc.append(_task("quart%d" % i, "Pour in quart %d" % (i + 1) if i < 4 else "Pour in the last half quart", _c(76 + i * 64, 508, 64, 100), "hand", [],
 			{"art": "quart", "requires": ["screen"], "with": ["plug"], "uses": "Aviation oil", "hold": 1.0}))
 	s.oil_change = {"title": "Engine from below, oil sump", "els": oc}
-	s.wrong_oil = {"title": "Engine from below, oil sump", "els": oc.duplicate(true), "art": "oil_change"}  # W19b: same job, the right grade goes in
 
 	# Fuel strainer: cut the wire, slack the bail nut, bowl and screen off, rinse, back up and wired.
 	s.fuel_strainer = {"title": "Firewall, gascolator", "els": [

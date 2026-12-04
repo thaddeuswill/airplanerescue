@@ -603,10 +603,14 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   right, and word of mouth with a sign-off call from the pilot. The no-clock ideas (deadlines,
   storms, curfews, Advance Time) clash with D2 and are not applied. Sorted in
   `docs/research/rescue-feel-triage.md`. Acceptance for each is written when it is planned.
-- **W19 and W20. Two kinds of rescue** (Thad, 2026-12-04): forgotten airframes and owner-broken
-  planes, found on the airport grounds. W19: the two kinds, owner-made faults, owner excuses; W20:
-  where the plane sits on the field. "No travel off site" clashes with the settled fly-to-the-job
-  loop and is not applied; see `docs/research/two-kinds-of-rescue-triage.md`.
+- ~~**W19. Forgotten and owner-broken calls, owner-made faults.**~~ Withdrawn by Thad, 2026-12-04: "I like
+  the fault system we had, don't change it." Built in iterations 48 and 49, then reverted; the fault
+  system and call generation are as they were before. Don't add owner-made faults, an owner kind of call
+  or owner excuses again without asking.
+- **W20. Where the plane sits on the field** (from Thad's 2026-12-04 note on rescues on the airport
+  grounds): tie-down row, behind a hangar or by the fuel farm, per layout, with towing in. "No travel off
+  site" clashes with the settled fly-to-the-job loop and is not applied
+  (`docs/research/two-kinds-of-rescue-triage.md`).
 
 ## Bugs and debts
 

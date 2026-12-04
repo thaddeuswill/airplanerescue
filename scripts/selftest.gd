@@ -224,7 +224,7 @@ func run(main, args: PackedStringArray) -> void:
 	for a in args:
 		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
 			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
-			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Omaha", "Billings", "Dallas", "Wichita", "Seattle"])
+			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Wichita", "Seattle", "Phoenix", "Denver"])
 			get_tree().quit(0)
 			return
 	for a in args:
@@ -236,7 +236,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _crank_sound_test() and _fields_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _weather_test() and _crank_sound_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1445,38 +1445,6 @@ func _faults_test() -> bool:
 	return ok and plain.filter(func(e): return e.get("range", Vector2i.ZERO) == row.torque).size() == 4 \
 		and Work.needs_for("not_a_fault", row)[0].has_all(["ratchet", "torque", "screwdriver"]) \
 		and Work.scene_for("not_a_fault", {"part": ""}).els[0].type == "task"
-
-
-## W6: every city has a layout, the layouts differ, the hangar can still hold the plane (its footprint
-## fits the slab at the smallest scale), and every extra stays clear of the plane, truck, shed and arrival spot.
-func _fields_test() -> bool:
-	var d: Dictionary = Fields.data()
-	var ok := true
-	var used := {}
-	for city in g.CITIES:
-		if not d.cities.has(city) or not d.layouts.has(d.cities[city]):
-			print("FIELDS test: no layout for ", city)
-			ok = false
-			continue
-		used[d.cities[city]] = true
-	ok = ok and used.size() >= 4  # at least four different looks
-	var keep_clear := [Vector2(0, 8), Vector2(-8, -1), Vector2(14, -8), Vector2(g.ARRIVE_POS.x, g.ARRIVE_POS.z), Vector2(-16, -13)]
-	for id in d.layouts:
-		var lay: Dictionary = d.layouts[id]
-		if float(lay.hangar_scale) < 0.85 or float(lay.strip.len) < 100.0:  # the plane (10.7 x 6.9 m) must fit and the strip serve a take-off
-			print("FIELDS test: ", id, " too small")
-			ok = false
-		for e in lay.extras:
-			if e.has("pos"):
-				var q := Vector2(e.pos[0], e.pos[1])
-				for c in keep_clear:
-					if q.distance_to(c) < 8.0:
-						print("FIELDS test: ", id, " ", e.kind, " sits on a keep-clear spot ", c)
-						ok = false
-				if absf(q.y - 20.0) < 8.0:  # the strip runs along z=20, 12 m wide
-					print("FIELDS test: ", id, " ", e.kind, " is on the strip")
-					ok = false
-	return ok
 
 
 ## W21: the weather and bug sounds. A call keeps its weather; the apprenticeship and a fresh career are always

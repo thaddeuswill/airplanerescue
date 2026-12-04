@@ -400,8 +400,6 @@ var force_weather := ""  # the self-test's world shots pin the weather here
 var weather := "clear"  # the current field's weather: clear, mist, fog or rain (W21)
 var rain_fx: GPUParticles3D
 var tod := "day"  # the current field's time of day: day, dusk or night (W1)
-var field: Dictionary = {}  # the current field's layout (scripts/fields.gd)
-var strip_len := 160.0  # its runway length in metres
 var field_lights: Node3D  # airfield and hangar lights, lit for dusk and night
 var terrain  # Terrain for the current field
 
@@ -6676,22 +6674,9 @@ func _load_field(city: String, job) -> void:
 	fs.shape = WorldBoundaryShape3D.new()
 	floor_body.add_child(fs)
 	world.add_child(floor_body)
-	field = Fields.layout(city)
-	strip_len = float(field.strip.len)
-	var surface: String = field.strip.surface
-	var strip_mat: Material = _flat_ground("runway_asphalt", 0.15)
-	if surface == "gravel":
-		strip_mat = tmat("gravel", Color.WHITE, 0.3)
-	elif surface == "grass":
-		strip_mat = tmat("ground_grass", Color(0.85, 1.0, 0.7), 0.3)  # mown a shade lighter than the field
-	box(world, Vector3(strip_len, 0.04, 12), Vector3(0, 0.02, 20), strip_mat)
-	if surface == "asphalt":
-		for x in range(int(-strip_len / 2) + 4, int(strip_len / 2), 10):
-			box(world, Vector3(5, 0.05, 0.4), Vector3(x, 0.03, 20), Color(0.95, 0.95, 0.9))
-	if surface != "asphalt":  # a grass or gravel strip is marked out with white boundary markers
-		for x in range(int(-strip_len / 2) + 4, int(strip_len / 2), 16):
-			for side in [-1, 1]:
-				box(world, Vector3(0.35, 0.45, 0.35), Vector3(x, 0.22, 20 + side * 6.3), Color(0.95, 0.95, 0.9))
+	box(world, Vector3(160, 0.04, 12), Vector3(0, 0.02, 20), _flat_ground("runway_asphalt", 0.15))
+	for x in range(-76, 80, 10):
+		box(world, Vector3(5, 0.05, 0.4), Vector3(x, 0.03, 20), Color(0.95, 0.95, 0.9))
 	# No gravel apron pad: the plane, the truck and the parts table sit on the grass.
 	_build_windsock(Vector3(32, 0, 30))  # beside the strip, clear of the wingtips
 	_build_field_lights()
@@ -6705,14 +6690,13 @@ func _load_field(city: String, job) -> void:
 		var stain := decal(world, Vector2.ONE * r.randf_range(0.5, 1.4), Vector3(r.randf_range(-8, 8), 0.035, r.randf_range(2, 13)), "oil_puddle", Vector3.UP)
 		stain.mesh.material.albedo_color = Color(1, 1, 1, r.randf_range(0.3, 0.6))
 		stain.rotate_y(r.randf() * TAU)
-	for end_x in [-strip_len / 2 + 25.0, strip_len / 2 - 25.0]:
+	for end_x in [-55.0, 55.0]:
 		for i in 6:
 			var skid := decal(world, Vector2(r.randf_range(5, 9), 0.6), Vector3(end_x + r.randf_range(-12, 12), 0.045, 20 + r.randf_range(-2.5, 2.5)), "decal_tire_marks", Vector3.UP)
 			skid.mesh.material.albedo_color = Color(1, 1, 1, r.randf_range(0.5, 0.85))
-	_build_hangar(Vector3(-16, 0, -14), r, float(field.hangar_scale))
+	_build_hangar(Vector3(-16, 0, -14), r)
 	_build_shed(Vector3(14, 0, -8))
-	_build_sign(Vector3(field.sign[0], 0, field.sign[1]), city)
-	Fields.build_extras(self, field)
+	_build_sign(SIGN_AT, city)
 	prop("fuel_truck", Vector3(-8, 0, -1), 7.0, null, PI / 2)  # parked by the hangar, cab toward the runway
 	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
 	_build_parts_table()
@@ -6772,42 +6756,35 @@ func _build_workbench(at: Vector3) -> void:
 	_icon3d("radio", set_at + Vector3(0, 0.6, 0))
 
 
-## A floor offset scaled by the hangar's size (height stays as it is).
-static func _kx(k: float, v: Vector3) -> Vector3:
-	return Vector3(v.x * k, v.y, v.z * k)
-
-
-## `k` is the field's hangar scale (data/fields.json): the shell and everything inside it grow or shrink
-## about the hangar's centre; floor offsets scale, object sizes don't, so the toolbox stays a toolbox.
-func _build_hangar(at: Vector3, r: RandomNumberGenerator, k := 1.0) -> void:
+func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
 	# Quonset-hut model: open end faces +Z (the runway). Longest side is its depth;
 	# 15.8 m deep makes it 14 m wide and 7 m tall. Back wall sits near at.z - 7.2.
-	prop("hangar", at, 15.8 * k, null, 0.0, "mesh")
+	prop("hangar", at, 15.8, null, 0.0, "mesh")
 	# The model's floor is uneven triangles the player's capsule could wedge into: walk on a flat slab instead.
-	var slab := box(world, Vector3(13.6 * k, 0.12, 15.2 * k), at + _kx(k, Vector3(0, 0.06, -0.2)), Color.WHITE, true)
+	var slab := box(world, Vector3(13.6, 0.12, 15.2), at + Vector3(0, 0.06, -0.2), Color.WHITE, true)
 	slab.visible = false
-	const BACK := -7.0  # scaled with the rest by _kx
-	box(world, Vector3(5 * k, 2.4, 0.05), at + _kx(k, Vector3(-1.5, 2.0, BACK + 0.1)), tmat("pegboard", Color.WHITE, 0.5))
-	decal(world, Vector2(4.2, 2.9), at + _kx(k, Vector3(0, 4.75, BACK + 0.08)), "logo_ghost", Vector3.BACK)  # old paint above the pegboard
-	prop("toolbox", at + _kx(k, Vector3(-4.5, 0, BACK + 0.6)), 1.1, tmat("toolbox_red", Color.WHITE, 1.5))  # drawers face +Z
-	interactable(world, at + _kx(k, Vector3(-4.5, 0.6, BACK + 1.0)), Vector3(1.4, 1.2, 1.2), "toolbox")
-	_icon3d("toolbox", at + _kx(k, Vector3(-4.5, 1.7, BACK + 0.6)))
-	_lamp(at + _kx(k, Vector3(-4.5, 2.6, BACK + 1.2)))  # over the toolbox
-	decal(world, Vector2(0.62, 0.44), at + _kx(k, Vector3(-4.03, 0.75, BACK + 0.6)), "logo_decal", Vector3.RIGHT)
+	const BACK := -7.0
+	box(world, Vector3(5, 2.4, 0.05), at + Vector3(-1.5, 2.0, BACK + 0.1), tmat("pegboard", Color.WHITE, 0.5))
+	decal(world, Vector2(4.2, 2.9), at + Vector3(0, 4.75, BACK + 0.08), "logo_ghost", Vector3.BACK)  # old paint above the pegboard
+	prop("toolbox", at + Vector3(-4.5, 0, BACK + 0.6), 1.1, tmat("toolbox_red", Color.WHITE, 1.5))  # drawers face +Z
+	interactable(world, at + Vector3(-4.5, 0.6, BACK + 1.0), Vector3(1.4, 1.2, 1.2), "toolbox")
+	_icon3d("toolbox", at + Vector3(-4.5, 1.7, BACK + 0.6))
+	_lamp(at + Vector3(-4.5, 2.6, BACK + 1.2))  # over the toolbox
+	decal(world, Vector2(0.62, 0.44), at + Vector3(-4.03, 0.75, BACK + 0.6), "logo_decal", Vector3.RIGHT)
 	var drum_paint := [Color(0.45, 0.6, 0.85), Color(0.8, 0.35, 0.3), Color(0.5, 0.6, 0.45)]
 	for p in [Vector3(8.3, 0, -4), Vector3(9.0, 0, -3.2), Vector3(8.4, 0, -2.4), Vector3(-5.0, 0, 3)]:
-		prop("barrel_a", at + _kx(k, p), 0.9, tmat("galvanized_metal", drum_paint[r.randi() % 3], 2.0), r.randf() * TAU)
+		prop("barrel_a", at + p, 0.9, tmat("galvanized_metal", drum_paint[r.randi() % 3], 2.0), r.randf() * TAU)
 	for p in [Vector3(-8.7, 0, 4), Vector3(-8.8, 0, 5.2)]:
-		prop("crate_a", at + _kx(k, p), 1.0, tmat("wood_planks", Color(0.9, 0.8, 0.65), 1.5), r.randf_range(-0.3, 0.3))
-	_build_workbench(at + _kx(k, Vector3(3, 0, BACK + 0.65)))
-	_lamp(at + _kx(k, Vector3(3, 2.9, BACK + 1.2)))  # over the workbench
+		prop("crate_a", at + p, 1.0, tmat("wood_planks", Color(0.9, 0.8, 0.65), 1.5), r.randf_range(-0.3, 0.3))
+	_build_workbench(at + Vector3(3, 0, BACK + 0.65))
+	_lamp(at + Vector3(3, 2.9, BACK + 1.2))  # over the workbench
 	# A framed photo of an old rescue, sepia, over the desk.
-	box(world, Vector3(0.62, 0.5, 0.03), at + _kx(k, Vector3(1.1, 2.1, BACK + 0.07)), tmat("wood_planks", Color(0.35, 0.22, 0.12), 2.0))
+	box(world, Vector3(0.62, 0.5, 0.03), at + Vector3(1.1, 2.1, BACK + 0.07), tmat("wood_planks", Color(0.35, 0.22, 0.12), 2.0))
 	var photo := StandardMaterial3D.new()
 	photo.albedo_texture = load("res://textures/rescue_photo.png")
 	photo.albedo_color = Color(0.95, 0.78, 0.55)  # faded to sepia
 	photo.roughness = 0.9
-	box(world, Vector3(0.5, 0.38, 0.01), at + _kx(k, Vector3(1.1, 2.1, BACK + 0.09)), photo)
+	box(world, Vector3(0.5, 0.38, 0.01), at + Vector3(1.1, 2.1, BACK + 0.09), photo)
 
 
 func _build_shed(at: Vector3) -> void:
@@ -6830,6 +6807,7 @@ func _build_shed(at: Vector3) -> void:
 ## away and fill a third of that view; it now sits out along the strip's edge.
 const ARRIVE_POS := Vector3(9, 0.1, -3)
 const ARRIVE_YAW := 2.2
+const SIGN_AT := Vector3(30, 0, 3)
 
 
 func _build_sign(at: Vector3, city: String) -> void:
@@ -7508,10 +7486,10 @@ func _build_field_lights() -> void:
 		b.mesh.material.emission = col
 		b.mesh.material.emission_energy_multiplier = 4.0
 		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for x in range(int(-strip_len / 2) + 4, int(strip_len / 2), 10):  # white edge lights down both sides of the strip
+	for x in range(-76, 80, 10):  # white edge lights down both sides of the strip
 		for side in [-1, 1]:
 			bulb.call(Vector3(x, 0.16, 20 + side * 6.4), Color(1.0, 0.95, 0.8), 0.09)
-	for x in [-strip_len / 2 + 4.0, strip_len / 2 - 4.0]:  # green at the threshold ends
+	for x in [-76.0, 76.0]:  # green at the threshold ends
 		for z in [-5.6, 5.6]:
 			bulb.call(Vector3(x, 0.16, 20 + z), Color(0.3, 1.0, 0.45), 0.12)
 	for x in [-60.0, 0.0, 60.0]:  # a glow on the gravel under every third light
@@ -7522,11 +7500,7 @@ func _build_field_lights() -> void:
 		l.position = Vector3(x, 1.5, 20)
 		field_lights.add_child(l)
 	var tower := Vector3(24, 0, -4)  # the beacon: a mast with a green-and-white lamp
-	for e in field.extras:
-		if e.kind == "beacon":  # this field has its mast already, by day too
-			tower = Vector3(e.pos[0], 0, e.pos[1])
-	if not field.extras.any(func(e): return e.kind == "beacon"):
-		cyl(field_lights, 0.08, 0.1, 7.0, tower + Vector3(0, 3.5, 0), Color(0.3, 0.3, 0.32), 8)
+	cyl(field_lights, 0.08, 0.1, 7.0, tower + Vector3(0, 3.5, 0), Color(0.3, 0.3, 0.32), 8)
 	bulb.call(tower + Vector3(0, 7.2, 0), Color(0.55, 1.0, 0.6), 0.22)
 	var bl := OmniLight3D.new()
 	bl.light_color = Color(0.7, 1.0, 0.75)

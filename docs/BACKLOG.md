@@ -531,10 +531,10 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   planning: where the player is actually visible in a first-person game. Acceptance: the choice is
   saved (SAVE_VERSION bump with a migrate step), shown in at least two places, and the self-test
   starts a career with a non-default look.
-- **W3. More props.** Clutter that makes each place read as lived in: oil drums, tires, crates,
+- ~~**W3. More props.** Clutter that makes each place read as lived in: oil drums, tires, crates,
   ladders, signs, benches, parked cars and trucks, tool carts, cut to each airfield's size. New
   models follow `docs/world/README.md` (spec first, `verify_world.py`). Acceptance: each listed
-  prop has a spec, a model and a placement; no collision soft-locks; screenshots of three fields.
+  prop has a spec, a model and a placement; no collision soft-locks; screenshots of three fields.~~ Built in iteration 58 (`docs/quick-specs/props-2026-12-04.md`; sizes and colours are unsourced placeholders, listed in `docs/world/specs/prop_*.json`).
 - ~~**W4. More nature.** Trees, grass, bushes, fences, fields and water that vary with the region of
   the city. Acceptance: three regions look different in screenshots; frame time at 1280x720 stays
   within today's (no drop under the watchdog's frame check).~~ In iteration 54.

@@ -2352,6 +2352,12 @@ func _scene_tests() -> bool:
 	ok = ok and drawers_ok
 	if not drawers_ok:
 		print("DRAWERS: two boxes should open the drawer sheet, search should filter it free, and Take it should hold the tester")
+	# W7: the supplies are things in the world. Find one, aim-and-interact, buy through the shared path, and
+	# see the stock and the number of objects on the rack change; using one thins the rack again.
+	var sup_ok := _supply_objects_ok()
+	ok = ok and sup_ok
+	if not sup_ok:
+		print("SUPPLIES3D: every consumable (and the fuel can) needs an aimable object; its page buys through _buy_supply; the shown count tracks the stock")
 	# Easy: the boss won't let you start what you know isn't ready, and nothing breaks.
 	g.difficulty = "easy"
 	var ej: Dictionary = fake.call(["pre_oil"])
@@ -2422,6 +2428,7 @@ func _world_shots(prefix: String, cities: Array) -> void:
 		"strip": [Vector3(-30, 0.1, 14), -PI / 2, 0.0],
 		"hangar": [Vector3(6, 0.1, 6), atan2(22.0, 20.0), 0.0],
 		"above": [Vector3(0, 16, 36), PI, -0.6],
+		"truckcan": [Vector3(-2.0, 0.1, -0.4), 1.2, -0.15],
 		"high_e": [Vector3(0, 70, -60), -PI / 2, -0.5],  # W4: the whole field from the air, east and west, to judge ground cover
 		"high_w": [Vector3(0, 70, -60), PI / 2, -0.5],
 	}
@@ -2433,6 +2440,9 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			g._assign_faults(j, ["tire"])
 			g.jobs = [j]
 			g._load_field(city, j)
+			var k := float(Fields.layout(city).hangar_scale)  # W7: inside the hangar toward the supply rack, with a spread of stock
+			views["supplies"] = [Vector3(-16, 0.1, -14) + g._kx(k, Vector3(4.0, 0, -2.0)), -0.42, 0.05]
+			g.inventory.merge({"Aviation oil": 6, "Brake fluid": 2, "Penetrant": 3, "Dope": 1, "Safety wire": 5, "Cotter pin": 4, "Gasket": 8, "Fresh avgas": 2}, true)
 			var ch: Dictionary = Fields.charm(city)
 			if not ch.is_empty():  # the field's landmark, from 20 m out
 				views["charm"] = [Vector3(ch.pos[0], 0.1, ch.pos[1] + 20.0), 0.0, 0.1]
@@ -2684,6 +2694,59 @@ func _no_days_ok() -> bool:
 	print("no days: shown %s, fee %s, hud %s, old save %s, catalog read with its mail-order line %s" % ["none" if bad.is_empty() else str(bad), fee_ok, hud_ok, migrate_ok, mail_seen])
 	return ok
 
+
+
+## W7 (scripts/supplies3d.gd): one aimable object per consumable in SUPPLIES plus the jerry can; the
+## object's page opens through the interact handler's own call (`_open_supply`) and buys through
+## `_buy_supply`, so there is one stock; the drawn count follows `inventory` up to the cap.
+func _supply_objects_ok() -> bool:
+	var found := {}
+	for n in g.world.find_children("*", "StaticBody3D", true, false):
+		if n.has_meta("kind") and n.get_meta("kind") == "supply":
+			found[n.get_meta("supply")] = n
+	var want: Array = g.SUPPLIES.keys().filter(func(k): return not g.SUPPLIES[k].get("tool", false))
+	want.append(Supplies3D.FUEL_CAN)
+	var ok: bool = found.size() == want.size() and want.all(func(k): return found.has(k) and g.supply_view.has(k))
+	if not ok:
+		print("SUPPLIES3D: objects found %s, wanted %s" % [found.keys(), want])
+		return false
+	var key := "Aviation oil"
+	var money_before: int = g.money
+	var stock_before: int = g.inventory.get(key, 0)
+	g.inventory[key] = 0
+	Supplies3D.sync(g)
+	var mm: MultiMesh = g.supply_view[key]
+	ok = ok and mm.visible_instance_count == 0 and Supplies3D.label(g, key).contains("none left")
+	g.money = 5000
+	g._open_supply(found[key].get_meta("supply"))
+	var cat = g.panel
+	ok = ok and cat != null and "_sections" in cat and cat._sections.size() == 1 and cat._sections[0].items.size() == 1 and g._supply_focus == key
+	if not ok:
+		print("SUPPLIES3D: the item page did not open as one entry")
+		g._close_panel()
+		g.inventory[key] = stock_before
+		g.money = money_before
+		return false
+	var entry: Dictionary = cat._sections[0].items[0]
+	var price: int = g._supply_price(key)
+	entry.buy.call()  # the same callable the catalog's Buy button runs
+	Supplies3D.sync(g)
+	ok = ok and g.inventory.get(key, 0) == int(g.SUPPLIES[key].qty) and g.money == 5000 - price and mm.visible_instance_count == 1 \
+		and Supplies3D.label(g, key).contains("1 on hand") and g._supply_focus == key and g.panel != null  # and its page is back
+	g.inventory[key] = 50  # a full shelf stops at the cap
+	Supplies3D.sync(g)
+	ok = ok and mm.visible_instance_count == Supplies3D.CAP
+	g.inventory[key] = 2  # use some: the rack thins
+	Supplies3D.sync(g)
+	ok = ok and mm.visible_instance_count == 2
+	g._close_panel()
+	g._supply_focus = ""
+	g.inventory[key] = stock_before
+	g.money = money_before
+	Supplies3D.sync(g)
+	if not ok:
+		print("SUPPLIES3D: buying through the object's page should add the pack, charge the one price, and move the shown count (cap %d)" % Supplies3D.CAP)
+	return ok
 
 
 ## A2: a finished lesson pops nothing up. The map opens with no card over it; back in the world the

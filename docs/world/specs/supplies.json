@@ -1,0 +1,8 @@
+{
+  "id": "supplies",
+  "tol_pct": 15,
+  "greybox": true,
+  "size_m": {},
+  "colors": {},
+  "notes": "Greybox primitives built in code (scripts/supplies3d.gd), no model yet. MISSING, not sourced: real sizes of an oil quart can, brake-fluid can, penetrant can, dope can, safety-wire spool, cotter-pin box, gasket pack and jerry can; rack size; real label colours. The sizes in the script are placeholders for blocking only and carry no gameplay value. Ask before replacing them."
+}

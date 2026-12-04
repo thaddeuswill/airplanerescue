@@ -556,13 +556,13 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   truck spots stay fixed. Specs and models follow `docs/world/README.md`. Acceptance: at least
   four visibly different layouts, each city always the same one, nothing blocks the plane, the
   truck or the player; self-test visits every city; screenshots.
-- **W7. Consumables in 3D space** (Thad, 2026-12-04). Supplies (oil, fuel, wire, gaskets, rags,
+- ~~**W7. Consumables in 3D space** (Thad, 2026-12-04). Supplies (oil, fuel, wire, gaskets, rags,
   grease...) exist as list items in the shop and kit. Wanted: they are physical objects in the
   world (quarts on a shelf, a fuel can, a spool of safety wire) that you see, walk up to and take.
   Needs at planning: which supplies, where they live (hangar shelf, truck, parts table), and how
   taking one relates to the quote and the paid-back-at-sign-off rule. Acceptance: each listed
   supply has a model and a place; taking one updates the same stock the shop uses; self-test
-  takes and uses one.
+  takes and uses one.~~ In iteration 57 (`docs/quick-specs/consumables-3d-2026-12-04.md`).
 - **W8. More realism in servicing the airplane** (Thad, 2026-12-04). The work should feel more
   like real servicing: the steps, tools, order and checks a mechanic really uses. Needs at
   planning: which jobs first (Thad to name them, or I propose the five least realistic from

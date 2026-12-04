@@ -157,9 +157,9 @@ needs; and someone who has never played it gets through the apprenticeship witho
   the game values stand as balance or need sources. Acceptance: both routes solvable by `solve()` for each chosen repair;
   the shop sells both; self-test buys each route and finishes the job; screenshots.~~ In iteration
   37 (the magneto; the carburetor and others to follow as their piece parts are sourced).
-- **BT1. Torque you can feel** (beta tip 35). The wrench clicks, the needle snaps and the scene
+- ~~**BT1. Torque you can feel** (beta tip 35). The wrench clicks, the needle snaps and the scene
   nudges when a fastener reaches its band; an over-torque sounds and looks wrong. Acceptance: the
-  cue fires at the band and only there; self-test checks; a short screen capture.
+  cue fires at the band and only there; self-test checks; a short screen capture.~~ Built in iteration 43 (the sound was already there; added the gauge flash and nudge, and an over-torque that flashes red and shakes harder). Thad to judge the feel by hand.
 - **BT2. Cranking that sounds like the fault** (beta tips 32-33). Starter speed and sound follow the
   battery and starter state; a dead mag sputters; a flooded engine coughs; a good start catches.
   Varied, layered sounds rather than one tone. Acceptance: each start state has its sound; self-test

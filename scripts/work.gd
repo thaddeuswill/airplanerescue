@@ -92,6 +92,9 @@ var k := 1.0  # the scene is drawn scaled up to fill the window
 var _flying := []  # pieces on their way to the bench: [texture, color, from rect, age]
 var _puffs := []  # [position, velocity, age]
 var _shake := 0.0
+var _cue_t := 0.0  # seconds left on the torque gauge's flash
+var _cue_col := Color.WHITE  # green for a click at the band, red for over-torque
+var cues: Array[String] = []  # every torque cue fired this job, for the self-test: "click" or "over"
 var _vignette: GradientTexture2D
 var _idle := 0.0  # seconds since the last finished step
 var _show_next := false  # H held: outline every step you can do right now
@@ -547,6 +550,8 @@ func _feel(e: Dictionary, v: String) -> void:
 	if not v in ["tighten", "look"]:
 		for i in 7:
 			_puffs.append([c, Vector2.from_angle(randf() * TAU) * randf_range(20, 70), 0.0])
+	if v == "torque":  # the wrench breaks over at the band: the gauge flashes green and the scene gives a nudge
+		_torque_cue("click")
 	if hit == "heavy" and v in ["off", "remove", "on", "install"]:
 		_shake = 5.0 if main.settings.shake else 0.0
 
@@ -565,10 +570,22 @@ func _pull(e: Dictionary, a: Dictionary) -> void:
 		needle = 0.0
 		green = 0.0
 		main.sound.sfx("deny")
+		_torque_cue("over")
 		if e.type == "fastener":
 			st[e.id] = "loose"
 		st["_over"] = true  # an over-torque on this job: no To Spec badge for it
 		main._work_step()
+	queue_redraw()
+
+
+## The felt cue for a torque result, fired at the band and nowhere else: "click" is a short green
+## flash and a small nudge, "over" is a red flash and a harder one. Logged in `cues` for the self-test.
+func _torque_cue(kind: String) -> void:
+	cues.append(kind)
+	_cue_t = 0.35
+	_cue_col = Color(0.5, 1.0, 0.5) if kind == "click" else Color(1.0, 0.3, 0.25)
+	if main.settings.shake:
+		_shake = maxf(_shake, 3.0 if kind == "click" else 8.0)
 	queue_redraw()
 
 
@@ -780,6 +797,9 @@ func _process(delta: float) -> void:
 	_idle += delta
 	if _idle > IDLE_HINT:
 		queue_redraw()  # keep the pulse moving
+	if _cue_t > 0.0:
+		_cue_t = maxf(0.0, _cue_t - delta)
+		queue_redraw()
 	if _flying.size() > 0 or _puffs.size() > 0 or _shake > 0.0:
 		for f in _flying:
 			f[3] += delta / 0.3
@@ -1191,7 +1211,9 @@ func _draw_torque(c: Vector2, spec: Vector2i) -> void:
 	draw_arc(c, 44, PI, TAU, 32, Color(0, 0, 0, 0.75), 14.0)  # left to right over the top
 	draw_arc(c, 44, PI + PI * spec.x / top, PI + PI * spec.y / top, 12, Color(0.35, 0.75, 0.35), 10.0)
 	draw_arc(c, 56, PI, PI + PI * green / GREEN, 24, Color(0.6, 0.9, 0.55), 4.0)
-	draw_line(c, c + Vector2.from_angle(PI + PI * needle / top) * 52, main.C_PAPER, 3.0)
+	if _cue_t > 0.0:  # the flash after a click or an over-torque
+		draw_arc(c, 44, PI, TAU, 32, Color(_cue_col, _cue_t / 0.35 * 0.8), 18.0)
+	draw_line(c, c + Vector2.from_angle(PI + PI * needle / top) * 52, _cue_col if _cue_t > 0.0 else main.C_PAPER, 3.0)
 	draw_rect(Rect2(c + Vector2(-40, -86), Vector2(80, 22)), Color(0, 0, 0, 0.75))
 	draw_string(font, c + Vector2(-40, -70), "%d in-lb" % int(needle), HORIZONTAL_ALIGNMENT_CENTER, 80, 14, main.C_PAPER)
 

@@ -1429,7 +1429,7 @@ func _torque_test() -> bool:
 	w._pull(bolt, w.action(bolt))
 	for i in 60:
 		w._process(0.1)
-	var ok: bool = w.st[bolt.id] == "snug" and w.needle == 0.0
+	var ok: bool = w.st[bolt.id] == "snug" and w.needle == 0.0 and w.cues.is_empty()  # a sagged pull is no cue
 	for i in 20:
 		if w.st[bolt.id] == "snug":
 			w._pull(bolt, w.action(bolt))
@@ -1442,8 +1442,9 @@ func _torque_test() -> bool:
 			w._pull(bolt, w.action(bolt))
 		w._process(0.05)
 	ok = ok and w.st[bolt.id] == "tight"
+	ok = ok and w.cues == ["over", "click"]  # BT1: the cue fires at the band and at an over-torque, nowhere else
 	if not ok:
-		print("TORQUE test failed: bolt is ", w.st[bolt.id], ", needle ", w.needle)
+		print("TORQUE test failed: bolt is ", w.st[bolt.id], ", needle ", w.needle, ", cues ", w.cues)
 	g._close_panel()
 	g.current_job = saved[0]
 	g.tools = saved[1]

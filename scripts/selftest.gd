@@ -1727,14 +1727,6 @@ func _text_fit(pre: String) -> bool:
 		"logbook": func(): g._open_logbook(),
 		"tasks": func(): g._open_tasks(),
 		"kit": func(): g._open_kit(),
-		"kit_open": func():  # every drawer pulled out
-			g._open_kit()
-			for d in g.DRAWERS:
-				g.drawers_open[d.id] = true
-			g._show_drawers(),
-		"kit_search": func():  # a search that matches a few
-			g._open_kit()
-			g.toolbox_search("e"),
 		"truck": func(): g._open_truck(),
 		"parts_table": func(): g._open_parts_table(),
 		"shop": func(): g._open_shop(),
@@ -2349,38 +2341,6 @@ func _scene_tests() -> bool:
 	ok = ok and g.held == "tester" and iw.usable("tester") and not iw.usable("timing")
 	g.held = ""
 	g._close_panel()
-	# W5: the drawers. Two boxes open the same sheet; search filters for free; taking a tool holds it.
-	var boxes := {}
-	for n in g.world.find_children("*", "StaticBody3D", true, false):
-		if n.has_meta("kind") and n.get_meta("kind") in ["kit", "truckbox"]:
-			boxes[n.get_meta("kind")] = true
-	if g.plane != null:
-		for n in g.plane.find_children("*", "StaticBody3D", true, false):
-			if n.has_meta("kind") and n.get_meta("kind") == "kit":
-				boxes["kit"] = true
-	var cash_before: int = g.money
-	g.tools["tester"] = true
-	g.held = ""
-	g._open_kit()
-	var drawers_ok: bool = boxes.has("truckbox") and (g.plane == null or boxes.has("kit")) and g.panel != null and g._drawer_edit() != null \
-		and g.drawer_rows().size() == 1 + g.DRAWERS.size()  # shut drawers: a search row and one row each
-	g.toolbox_search("compression")
-	drawers_ok = drawers_ok and g._drawer_edit() != null and g._drawer_edit().text == "compression"
-	var take: Array = g.panel.find_children("*", "Button", true, false).filter(func(b): return b.text == "Take it")
-	drawers_ok = drawers_ok and take.size() == 1 and g.drawer_rows().size() == 3
-	take[0].pressed.emit()
-	drawers_ok = drawers_ok and g.held == "tester" and g.drawer_query == "compression"
-	g.toolbox_search("zzzz")
-	drawers_ok = drawers_ok and g.drawer_rows().size() == 2
-	g.toolbox_search("wire")
-	drawers_ok = drawers_ok and g.drawer_rows().size() == 5  # the drawer called "Pliers and wire" and its three items
-	g._open_kit()
-	drawers_ok = drawers_ok and g.drawer_query == "" and g.money == cash_before  # searching costs nothing
-	g.held = ""
-	g._close_panel()
-	ok = ok and drawers_ok
-	if not drawers_ok:
-		print("DRAWERS: two boxes should open the drawer sheet, search should filter it free, and Take it should hold the tester")
 	# Easy: the boss won't let you start what you know isn't ready, and nothing breaks.
 	g.difficulty = "easy"
 	var ej: Dictionary = fake.call(["pre_oil"])

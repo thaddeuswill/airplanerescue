@@ -117,6 +117,12 @@ static func set_text_size(choice: String) -> void:
 	text_scale = TEXT_SCALES.get(choice, 1.0)
 
 
+## Focus a control on the next frame, if it is still on screen then. A sheet closed or replaced
+## in between would otherwise log "not inside tree" from grab_focus.
+static func focus_later(c: Control) -> void:
+	(func(x): if is_instance_valid(x) and x.is_inside_tree() and x.is_visible_in_tree(): x.grab_focus()).bind(c).call_deferred()
+
+
 ## Scales one control's font sizes from the size it was designed at. The designed size is kept in
 ## meta, so changing the setting (or a screen setting the size again) never compounds.
 static func scale_one(n: Node) -> void:

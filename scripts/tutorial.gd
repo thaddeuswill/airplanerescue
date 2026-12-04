@@ -539,7 +539,7 @@ func start_tour() -> void:
 	main.player.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_tour_layout()
-	next.grab_focus.call_deferred()
+	Style.focus_later(next)
 
 
 func _tour_next() -> void:
@@ -811,7 +811,7 @@ func _notes_page(i: int) -> void:
 	else:
 		go.pressed.connect(func(): _notes_page(_notes_i + 1))
 	foot.add_child(go)
-	go.grab_focus.call_deferred()  # Enter moves on
+	Style.focus_later(go)  # Enter moves on
 	_fit_notes.call_deferred()
 
 

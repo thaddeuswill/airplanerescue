@@ -195,7 +195,7 @@ func _build() -> void:
 	_footer(_pages[0], 0)
 	_footer(_pages[1], 1)
 	if focus_first:
-		focus_first.grab_focus.call_deferred()
+		Style.focus_later(focus_first)
 
 
 func _page(side: int) -> Control:

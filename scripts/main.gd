@@ -2566,7 +2566,7 @@ func _glass_card(card_name: String, title: String, closable: bool) -> VBoxContai
 func _show_glass_card(card: Control, focus: Control) -> void:
 	ui.add_child(card)
 	if focus:
-		focus.grab_focus.call_deferred()
+		Style.focus_later(focus)
 	card.modulate.a = 0.0
 	_fit_card.call_deferred(card)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -4568,7 +4568,7 @@ func _open_panel(title: String, rows: Array, closable := true, stamp := "") -> V
 	if not closable:  # a screen you must answer: Enter takes the likeliest choice
 		var first: Array = sheet.find_children("*", "Button", true, false).filter(func(b): return not b.disabled)
 		if first.size() > 0:
-			first[0].grab_focus.call_deferred()
+			Style.focus_later(first[0])
 	if fresh:  # slides out from the edge; a sheet replacing a sheet just swaps
 		sheet.modulate.a = 0.0
 		sheet.position.x = -30.0
@@ -4766,7 +4766,7 @@ func _add_row(vb: VBoxContainer, r: Array) -> void:
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.mouse_entered.connect(sound.sfx.bind("deny"))
 		b.pressed.connect(sound.sfx.bind("thread"))
-		if r[2] is Callable:  # a "Locked" button has nothing behind it
+		if r[2] is Callable and not r[2].is_null():  # a "Locked" button has nothing behind it
 			b.pressed.connect(r[2])
 		b.disabled = not r[3]
 		hb.add_child(b)
@@ -5247,7 +5247,7 @@ func _open_pause() -> void:
 	root.set_meta("pause", true)
 	ui.add_child(root)
 	panel = root
-	first.grab_focus.call_deferred()
+	Style.focus_later(first)
 	if fresh:  # slides out from the edge, like the paperwork
 		sheet.modulate.a = 0.0
 		sheet.position.x = -30.0

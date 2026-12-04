@@ -224,7 +224,7 @@ func run(main, args: PackedStringArray) -> void:
 	for a in args:
 		if a.begins_with("--press-shots="):  # cinematic stills for store pages: no UI, low angles, set hours and weather
 			var spec := a.trim_prefix("--press-shots=").split(":")  # prefix[:city]
-			await _press_shots(spec[0], spec[1] if spec.size() > 1 else "Billings")
+			await _press_shots(spec[0], spec[1] if spec.size() > 1 else "Billings", spec[2] if spec.size() > 2 else "")
 			get_tree().quit(0)
 			return
 	for a in args:
@@ -2369,7 +2369,7 @@ func _world_shots(prefix: String, cities: Array) -> void:
 
 ## Cinematic stills for the store page. Hides every 2D layer (HUD, prompts, markers) and flies the
 ## camera low around the plane at chosen hours and weathers. Run at 1920x1080. Screenshots only; no game change.
-func _press_shots(prefix: String, city: String) -> void:
+func _press_shots(prefix: String, city: String, only := "") -> void:
 	var shots := [
 		["a_golden_hero", "17.8", "", Vector3(-1.5, 0.1, 13.5), Vector3(-1.8, 1.2, 8)],
 		["b_nose", "17.6", "", Vector3(-4.6, 0.1, 10.4), Vector3(-3.0, 1.0, 8)],
@@ -2386,6 +2386,8 @@ func _press_shots(prefix: String, city: String) -> void:
 	]
 	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)
 	for sh in shots:
+		if only != "" and not String(sh[0]).begins_with(only):
+			continue
 		g.force_tod = sh[1]
 		g.force_weather = sh[2]
 		var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
@@ -2407,9 +2409,12 @@ func _press_shots(prefix: String, city: String) -> void:
 		["t2_liftoff", "17.7", "", -48.0, 5.5, 0.22, 0.0, Vector3(-30.0, 0.7, 24.5), Vector3(-48.0, 5.0, 20.0), 50.0],
 		["t3_climb_over_field", "17.8", "", -44.0, 16.0, 0.2, 0.12, Vector3(6.0, 1.0, 13.0), Vector3(-40.0, 15.0, 20.0), 48.0],
 		["t4_dawn_departure", "6.6", "mist", -40.0, 9.0, 0.2, -0.08, Vector3(-20.0, 0.6, 25.0), Vector3(-42.0, 8.0, 20.0), 48.0],
+		["hero_takeoff", "17.7", "", 34.0, 1.7, 0.2, 0.17, Vector3(49.0, 1.1, 16.0), Vector3(26.0, 5.4, 13.2), 52.0, -90.0],
 		["t5_behind_climb", "17.9", "", -26.0, 3.5, 0.18, 0.0, Vector3(40.0, 1.0, 20.0), Vector3(-28.0, 4.5, 20.0), 22.0],
 	]
 	for f in flights:
+		if only != "" and not String(f[0]).begins_with(only):
+			continue
 		g.force_tod = f[1]
 		g.force_weather = f[2]
 		var jf := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
@@ -2424,15 +2429,24 @@ func _press_shots(prefix: String, city: String) -> void:
 			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") == "kit":
 				n.get_parent().visible = false
 		g.plane.position = Vector3(f[3], f[4] + g.MAIN_Z * sin(f[5]), 20.0)
-		g.plane.rotation = Vector3(f[5], PI / 2, f[6])
+		g.plane.rotation = Vector3(f[5], -PI / 2 if f.size() > 10 else PI / 2, f[6])  # the hero shot flies the other way, toward the camera at the east end
 		var cam := Camera3D.new()
 		cam.fov = f[9]
 		cam.far = 900.0
 		g.world.add_child(cam)
 		cam.global_position = f[7]
 		cam.look_at(f[8])
+		if f.size() > 10:  # the hero shot: a low sun behind the hills for rim light, and a soft far background
+			g._relight_t = 100000.0  # stop the hourly relight from putting the sun back
+			g.sun.rotation_degrees = Vector3(-15.0, f[10], 0.0)
+			var attrs := CameraAttributesPractical.new()
+			attrs.dof_blur_far_enabled = true
+			attrs.dof_blur_far_distance = cam.global_position.distance_to(g.plane.global_position) + 25.0
+			attrs.dof_blur_far_transition = 80.0
+			attrs.dof_blur_amount = 0.06
+			cam.attributes = attrs
 		cam.make_current()
-		await _snap(prefix, "%s_%s" % [city, f[0]], 1.2)
+		await _snap(prefix, "%s_%s" % [city, f[0]], 1.4)
 		g.player.cam.make_current()
 		cam.queue_free()
 	g.force_tod = ""

@@ -222,6 +222,12 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0)
 			return
 	for a in args:
+		if a.begins_with("--press-shots="):  # cinematic stills for store pages: no UI, low angles, set hours and weather
+			var spec := a.trim_prefix("--press-shots=").split(":")  # prefix[:city]
+			await _press_shots(spec[0], spec[1] if spec.size() > 1 else "Billings")
+			get_tree().quit(0)
+			return
+	for a in args:
 		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
 			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
 			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Wichita", "Seattle", "Phoenix", "Denver"])
@@ -2345,6 +2351,44 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			g.player.cam.rotation = Vector3(views[v][2], 0, 0)
 			g.player.velocity = Vector3.ZERO
 			await _snap(prefix, "%s_%s_%s" % [cities[0].replace(" ", ""), w, v], 0.8)
+	g.force_tod = ""
+	g.force_weather = ""
+
+
+## Cinematic stills for the store page. Hides every 2D layer (HUD, prompts, markers) and flies the
+## camera low around the plane at chosen hours and weathers. Run at 1920x1080. Screenshots only; no game change.
+func _press_shots(prefix: String, city: String) -> void:
+	var shots := [
+		["a_golden_hero", "17.8", "", Vector3(-1.5, 0.1, 13.5), Vector3(-1.8, 1.2, 8)],
+		["b_nose", "17.6", "", Vector3(-4.6, 0.1, 10.4), Vector3(-3.0, 1.0, 8)],
+		["c_dusk_wide", "19.3", "", Vector3(5.0, 0.1, 14.0), Vector3(0, 1.1, 8)],
+		["d_hangar", "11.0", "", Vector3(-15.0, 0.1, -1.5), Vector3(-16.0, 1.3, -6.5)],
+		["e_night", "22.0", "", Vector3(-3.0, 0.1, 13.0), Vector3(0, 1.0, 8)],
+		["f_rain", "11.0", "rain", Vector3(4.0, 0.1, 13.0), Vector3(0, 1.1, 8)],
+		["g_fog", "6.6", "fog", Vector3(-1.0, 0.1, 15.0), Vector3(-1.0, 1.0, 8)],
+		["h_mist", "5.8", "mist", Vector3(-6.0, 0.1, 14.0), Vector3(0, 1.0, 8)],
+		["i_threshold", "17.9", "", Vector3(-16.0, 0.1, -5.5), Vector3(-5.0, 1.3, 7.0)],
+		["j_storm", "18.9", "rain", Vector3(-1.0, 0.1, 15.5), Vector3(-1.0, 1.4, 8)],
+		["k_night_rain", "22.5", "rain", Vector3(-4.0, 0.1, 12.5), Vector3(-1.0, 1.0, 8)],
+		["l_wheel", "17.8", "", Vector3(-0.2, 0.1, 10.8), Vector3(-0.4, 0.8, 8.2)],
+	]
+	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)
+	for sh in shots:
+		g.force_tod = sh[1]
+		g.force_weather = sh[2]
+		var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+			"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+		g._assign_faults(j, ["tire"])
+		g.jobs = [j]
+		g._load_field(city, j)
+		for n in g.world.find_children("*", "Node3D", true, false):  # the floating "?" and "!" markers
+			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") == "marker":
+				n.visible = false  # the "?" rings
+		g.player.position = sh[3]
+		g.player.velocity = Vector3.ZERO
+		g.player.cam.position.y = 0.55  # a low, crouched eye
+		g.player.cam.look_at(sh[4])
+		await _snap(prefix, "%s_%s" % [city, sh[0]], 1.2)
 	g.force_tod = ""
 	g.force_weather = ""
 

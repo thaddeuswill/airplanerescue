@@ -23,6 +23,7 @@ godot --headless --path . -- --self-test --difficulty=hard     # easy, medium (d
 godot --headless --path . -- --self-test --tutorial=2         # play apprenticeship lesson 1, 2 or 3
 godot --headless --path . -- --self-test --economy-sim         # whole careers' money by difficulty and player; --seeds= --jobs= --base-pay= --fee= --guess= --policy=nearest
 godot --path . -- --self-test --world-shots=/tmp/w:Wichita,Denver # (needs a display, see below) four views per field, day and night
+godot --path . -- --self-test --press-shots=/tmp/p:Billings   # (needs a display, run at 1920x1080) UI-free cinematic stills for store pages
 godot --headless --path . -- --self-test --text-fit            # every sheet fits 1280x720 at each text size (=prefix writes screenshots)
 ```
 

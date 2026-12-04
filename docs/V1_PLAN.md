@@ -3,7 +3,7 @@
 Basis: `docs/research/v1-milestone-roadmap.md` (M4 beta: feature freeze, bugs and feel only; M5: performance, packaging, gold build) and `docs/ROADMAP_STATUS.md`.
 The game is past content-complete for a first release: 59 faults and scenes, the apprenticeship, five field layouts, weather, night, charm, toolboxes, consumables, props and nature. Thad's player testing is done (findings not yet filed).
 
-## Feature freeze (needs Thad's yes)
+## Feature freeze (Thad said yes, 2026-12-04)
 Nothing new from here except what the list below needs. After 1.0, not before: W2 character look, W6 remaining phases, W8 servicing realism, W11 to W18, W20 plane spot (stopped unstarted), R1 debrief, cash sink, weather/wind rules.
 
 ## Critical path, in order

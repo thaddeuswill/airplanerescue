@@ -57,7 +57,7 @@ godot --headless --path . -- --self-test --text-fit            # every sheet fit
 | `scripts/tutorial.gd` | The apprenticeship: the first three jobs taught by doing them (tour, a side-panel quest with self-ticking steps, what-the-pilot-means quiz, rewards). State in `main.tut`. Spec: `docs/quick-specs/apprenticeship-2026-11-22.md` |
 | `scripts/preflight.gd` | The cockpit checklist card (before start, run-up, take-off) drawn from `ferry.card()`; explains each step and the take-off for the first two deliveries |
 | `scripts/selftest.gd` | The self-test, including `_scene_tests` (every scene solved through `solve()`) and edge tests |
-| `scripts/manual.gd`, `scripts/parts_book.gd` | The M-key service manual and parts book, read from `data/c85_manual.json` and `data/c85_parts.json` |
+| `scripts/manual.gd`, `scripts/parts_book.gd` | The N-key service manual and parts book, read from `data/c85_manual.json` and `data/c85_parts.json` |
 | `scripts/updater.gd` | GitHub Releases auto-update (Windows installs the setup; Mac opens the download page) |
 | `JOBS_ATA.md` | Every job by ATA chapter with real-world values and what's still missing |
 | `ART_PROMPTS.md`, `docs/JOB_ART_GUIDE.md`, `WORK_SCENES.md` | Art requests and how scene art is cut and named |
@@ -97,6 +97,10 @@ build, verify against the definition of done, review, retro). A mid-iteration re
 the item being built joins it; anything else waits in the backlog. Only crashes, lost saves,
 soft-locks or a broken build jump the queue. The process itself only changes between iterations,
 by Thad, written into `docs/PROCESS.md`.
+
+## Feature freeze (Thad, 2026-12-04)
+
+No new content before 1.0, only what `docs/V1_PLAN.md` lists: player-test fixes, performance, polish, the gold-master run and shipping. New ideas still go to `docs/BACKLOG.md`, marked after 1.0.
 
 ## Settled decisions (don't change without asking)
 

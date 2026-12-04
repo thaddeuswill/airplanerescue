@@ -5,6 +5,8 @@ DA40-NG. This repo is **Airplane Rescue**: a traveling mechanic, 20 US fields, a
 It has no Moton Field, no DA40 and no Tuskegee bay, and the fleet is settled (`CLAUDE.md`). Treat those
 names as another project's, or tell me if they are meant to be added; until then they are not built.
 
+The project-neutral version Thad sent after is in `v1-milestone-roadmap-generic.md`; the status table below applies to either.
+
 Milestones in the paste: M1 vertical slice lock, M2 core systems and data pipeline, M3 alpha (content
 complete), M4 beta (feature and art freeze), M5 release candidate and v1.0.
 

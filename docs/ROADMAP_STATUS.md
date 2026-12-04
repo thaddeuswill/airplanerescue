@@ -94,12 +94,12 @@ layers: tool and cargo packing, a normal landing, and weather.
 ## Next
 
 Rechecked 2026-12-04 (iteration 52). Since the last check: torque feel (BT1), text size (BT3), the
-economy run (BT4), and the world work: a night field, composition of the arrival view, five airport
-layouts, a charm per place with a regulars' discount, mist, fog and rain with bug sounds, and the hidden
-clock (W1, W9, W6, W10, W21, W22). Stage 4 is nearly done; Stage 5 is mostly open.
+economy run (BT4), and the world work: a night field, mist, fog and rain with bug sounds, and the hidden
+clock (W1, W21, W22). The arrival view, five layouts, charm, props, nature, drawers and the 3D supplies
+(W9, W6, W10, W3, W4, W5, W7) were built and then removed on 2026-12-04 at Thad's request. Stage 4 is nearly done; Stage 5 is mostly open.
 
 Open toward beta: the player-test findings (BT6 is run; Thad's notes aren't filed yet). Open later: debug inspector (10), tool packing and cargo (14, 11), a normal
 landing (37, 8), owner guesses (29), field-expedient fixes (30), draw-call and frame-time numbers
 (46, 47), first-launch settings (49), a golden-master playthrough (50), souvenirs (27).
-World backlog, Thad's order: W2 character look, W3 props, W4 nature, W5 openable toolboxes, W6 more
-layout phases, W7 3D consumables, W8 servicing realism, W11 to W18, W20 plane position, R1 debrief.
+World backlog, Thad's order: W2 character look, W3 props, W4 nature, W5 openable toolboxes, W6 airport
+layouts, W7 3D consumables, W9 composition, W10 charm (all removed, to be redone one at a time), W8 servicing realism, W11 to W18, W20 plane position, R1 debrief.

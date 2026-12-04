@@ -532,13 +532,16 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   saved (SAVE_VERSION bump with a migrate step), shown in at least two places, and the self-test
   starts a career with a non-default look.
 - ~~**W3. More props.** Clutter that makes each place read as lived in: oil drums, tires, crates,
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   ladders, signs, benches, parked cars and trucks, tool carts, cut to each airfield's size. New
   models follow `docs/world/README.md` (spec first, `verify_world.py`). Acceptance: each listed
   prop has a spec, a model and a placement; no collision soft-locks; screenshots of three fields.~~ Built in iteration 58 (`docs/quick-specs/props-2026-12-04.md`; sizes and colours are unsourced placeholders, listed in `docs/world/specs/prop_*.json`).
 - ~~**W4. More nature.** Trees, grass, bushes, fences, fields and water that vary with the region of
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   the city. Acceptance: three regions look different in screenshots; frame time at 1280x720 stays
   within today's (no drop under the watchdog's frame check).~~ In iteration 54.
 - ~~**W5. Toolboxes you open and search** (Thad, 2026-12-04). Toolboxes in the world (hangar, truck,
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   roadside) open into a 2D scene, a drawer-by-drawer menu where you search the contents for the
   tool or part you need. Needs at planning: how this relates to today's toolbox and kit sheets
   (`kit`, the toolbox interactable in the hangar), what a box can hold (tools, supplies, junk),
@@ -547,6 +550,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   from a box puts it in the kit; self-test opens a box and takes a tool; fits 1280x720 at every
   text size (`--text-fit`).~~ In iteration 56 (`docs/quick-specs/toolbox-drawers-2026-12-04.md`).
 - **W6. Every airport looks different** (Phase 1 built in iteration 46: five layouts in `data/fields.json`, all 20 cities mapped; still to do: more building kinds with real models, a taxiway, fuel pumps, a terminal, hangar styles by climate) (Thad, 2026-12-04). Today every field is the same layout
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   (one strip, one hangar, a shed, a sign). Wanted: each city's airfield has its own size and
   layout: hangars bigger or smaller (a tin shed to a multi-bay hangar), and the buildings real
   airports have, placed where they belong (terminal or flight office by the apron, fuel farm away
@@ -557,6 +561,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   four visibly different layouts, each city always the same one, nothing blocks the plane, the
   truck or the player; self-test visits every city; screenshots.
 - ~~**W7. Consumables in 3D space** (Thad, 2026-12-04). Supplies (oil, fuel, wire, gaskets, rags,
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   grease...) exist as list items in the shop and kit. Wanted: they are physical objects in the
   world (quarts on a shelf, a fuel can, a spool of safety wire) that you see, walk up to and take.
   Needs at planning: which supplies, where they live (hangar shelf, truck, parts table), and how
@@ -571,6 +576,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   chosen job, a short list of what changes (steps, tools, checks, logbook entry), `solve()` still
   solves it, the self-test passes, and the job text keeps the service-manual style.
 - **W9. Better composition in the scenes and the 3D space** (Thad, 2026-12-04). The framing,
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   layout and grouping of the 2D work scenes and the 3D world: what the eye sees first, balance,
   depth, clutter placed with intent. Needs at planning: a screenshot review first (`--scene-shots`
   and 3D shots at 1280x720), then a list of the worst offenders for Thad to confirm. Acceptance:
@@ -581,6 +587,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   line. Acceptance: shown for every guess made on the job; no new numbers; self-test checks the
   lines exist for a job with a wrong guess; fits at every text size.
 - ~~**W10. Every place has its own charm** (Thad, 2026-12-04). Each field gets one or two things
+  **Status: removed 2026-12-04 at Thad's request (looked wrong; to be redone one at a time).**
   that are only its own, so players get attached to it: a landmark (an old water tower, a
   crooked windsock pole, a grain elevator, a lone cottonwood), a quirk of layout (the ramp sits
   closer to or farther from the hangar and the strip), a local character (a regular who waves,

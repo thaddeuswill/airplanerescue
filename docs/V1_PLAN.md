@@ -1,10 +1,10 @@
 # Shortest path to 1.0 (2026-12-04)
 
 Basis: `docs/research/v1-milestone-roadmap.md` (M4 beta: feature freeze, bugs and feel only; M5: performance, packaging, gold build) and `docs/ROADMAP_STATUS.md`.
-The game is past content-complete for a first release: 59 faults and scenes, the apprenticeship, five field layouts, weather, night, charm, toolboxes, consumables, props and nature. Thad's player testing is done (findings not yet filed).
+The game is past content-complete for a first release: 59 faults and scenes, the apprenticeship, weather and a night field. Thad's player testing is done (findings not yet filed).
 
 ## Feature freeze (Thad said yes, 2026-12-04)
-Nothing new from here except what the list below needs. After 1.0, not before: W2 character look, W6 remaining phases, W8 servicing realism, W11 to W18, W20 plane spot (stopped unstarted), R1 debrief, cash sink, weather/wind rules.
+Nothing new from here except what the list below needs. After 1.0, not before: W2 character look, W3 props, W4 nature, W5 toolboxes, W6 layouts, W7 3D consumables, W9 composition, W10 charm (removed 2026-12-04, to be redone one at a time), W8 servicing realism, W11 to W18, W20 plane spot (stopped unstarted), R1 debrief, cash sink, weather/wind rules.
 
 ## Critical path, in order
 1. **File the player-test findings** (Thad: paste the notes). Each stall becomes a bug and is fixed first. Nothing else outranks this.

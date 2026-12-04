@@ -392,6 +392,9 @@ var ferry: Node = null  # active ferry flight
 var sound
 var env: Environment
 var sun: DirectionalLight3D
+var sky_mat: PanoramaSkyMaterial  # swapped for the night sky
+var tod := "day"  # the current field's time of day: day, dusk or night (W1)
+var field_lights: Node3D  # airfield and hangar lights, lit for dusk and night
 var terrain  # Terrain for the current field
 
 
@@ -6218,6 +6221,7 @@ func _setup_environment() -> void:
 	var sky := Sky.new()
 	var pano := PanoramaSkyMaterial.new()
 	pano.panorama = load("res://textures/sky_golden.png")
+	sky_mat = pano
 	sky.sky_material = pano
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -6378,6 +6382,45 @@ const REGION_LIGHT := {
 }
 
 
+## What changes after the sun goes down (W1). The game keeps no clock, so the time is a property
+## of the call: it is rolled from the plane's N-number, so a call is always at the same hour.
+## Dusk and night never change pay or faults, only the light.
+const TIMES := {
+	"day": {"sky": 1.0, "pano": "sky_golden", "sun_e": 1.35, "sun_tint": Color.WHITE, "elev": 0.0, "amb": 1.0, "amb_color": Color(0.45, 0.58, 0.95), "fog": 1.0, "exposure": 1.0, "lamps": 1.0, "field": false},
+	"dusk": {"sky": 0.45, "pano": "sky_golden", "sun_e": 0.45, "sun_tint": Color(1.0, 0.55, 0.35), "elev": 14.0, "amb": 0.7, "amb_color": Color(0.5, 0.42, 0.7), "fog": 0.55, "exposure": 1.0, "lamps": 1.3, "field": true},
+	"night": {"sky": 1.0, "pano": "sky_night", "sun_e": 0.28, "sun_tint": Color(0.5, 0.62, 1.0), "elev": -32.0, "amb": 0.35, "amb_color": Color(0.2, 0.28, 0.55), "fog": 0.12, "exposure": 1.1, "lamps": 1.8, "field": true},
+}
+
+
+## The hour of a call: always day for the apprenticeship and a career's first three rescues,
+## then about one call in five at dusk and one in five at night. Rolled from the N-number, so no
+## random draw is used and old saves need no change.
+func time_of_day(job) -> String:
+	if job == null or job.get("lesson", false) or rescued < 3:
+		return "day"
+	var n := absi(hash(String(job.get("reg", "")))) % 10
+	return "day" if n < 6 else ("dusk" if n < 8 else "night")
+
+
+## Sets the sun, sky, fill and haze for a time of day. Called after the region's own light.
+func _apply_time(t: String) -> void:
+	tod = t
+	var k: Dictionary = TIMES[t]
+	sky_mat.panorama = load("res://textures/%s.png" % k.pano)
+	sky_mat.energy_multiplier = k.sky
+	sun.light_energy = k.sun_e
+	sun.light_color = sun.light_color * k.sun_tint
+	if t != "day":
+		sun.rotation_degrees.x = k.elev if k.elev < 0.0 else -k.elev
+	env.ambient_light_energy *= k.amb
+	if t != "day":
+		env.ambient_light_color = k.amb_color
+		env.fog_light_color = env.fog_light_color.darkened(1.0 - k.fog)
+	env.volumetric_fog_albedo = Color(1.0, 0.92, 0.8) * (k.fog if k.fog < 1.0 else 1.0)
+	env.tonemap_exposure *= k.exposure
+	env.glow_hdr_threshold = 0.9 if t == "day" else 0.7  # lamps and runway lights bloom after dark
+
+
 func _apply_light(region_name: String) -> void:
 	var l: Dictionary = REGION_LIGHT[region_name]
 	sun.light_color = l.sun
@@ -6402,6 +6445,7 @@ func _load_field(city: String, job) -> void:
 	visuals.clear()
 	var region: Dictionary = REGIONS[CITIES[city][2]]
 	_apply_light(CITIES[city][2])
+	_apply_time(time_of_day(job))
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(city)
 	terrain = Terrain.new(CITIES[city][2], hash(city))
@@ -6417,6 +6461,7 @@ func _load_field(city: String, job) -> void:
 		box(world, Vector3(5, 0.05, 0.4), Vector3(x, 0.03, 20), Color(0.95, 0.95, 0.9))
 	# No gravel apron pad: the plane, the truck and the parts table sit on the grass.
 	_build_windsock(Vector3(32, 0, 30))  # beside the strip, clear of the wingtips
+	_build_field_lights()
 	_scatter_litter(r)
 	var probe := ReflectionProbe.new()  # glass and paint pick up the sky and the field around them
 	probe.size = Vector3(60, 24, 60)
@@ -6454,6 +6499,16 @@ func _load_field(city: String, job) -> void:
 	player.position = Vector3(4, 0.1, -2)
 	player.rotation = Vector3(0, PI, 0)
 	player.cam.rotation = Vector3.ZERO
+	var hl := player.cam.get_node_or_null("Headlamp") as SpotLight3D  # a head torch after dark; changes no rule
+	if hl == null:
+		hl = SpotLight3D.new()
+		hl.name = "Headlamp"
+		hl.light_color = Color(1.0, 0.95, 0.8)
+		hl.light_energy = 2.5
+		hl.spot_range = 18.0
+		hl.spot_angle = 38.0
+		player.cam.add_child(hl)
+	hl.visible = tod != "day"
 	_save_game()  # arriving somewhere is a checkpoint
 
 
@@ -7192,11 +7247,54 @@ func _scatter_litter(r: RandomNumberGenerator) -> void:
 		peb.rotate_y(r.randf() * TAU)
 
 
+## Runway edge lights, the beacon and a lamp on the hangar, lit from dusk. Meshes only, plus a few
+## real lights: dozens of omni lights would cost more than the whole rest of the frame.
+func _build_field_lights() -> void:
+	field_lights = Node3D.new()
+	world.add_child(field_lights)
+	if not TIMES[tod].field:
+		return
+	var bulb := func(at: Vector3, col: Color, size: float) -> void:
+		var b := ball(field_lights, size, at, col)
+		b.mesh.material.emission_enabled = true
+		b.mesh.material.emission = col
+		b.mesh.material.emission_energy_multiplier = 4.0
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for x in range(-76, 80, 10):  # white edge lights down both sides of the strip
+		for side in [-1, 1]:
+			bulb.call(Vector3(x, 0.16, 20 + side * 6.4), Color(1.0, 0.95, 0.8), 0.09)
+	for x in [-76.0, 76.0]:  # green at the threshold ends
+		for z in [-5.6, 5.6]:
+			bulb.call(Vector3(x, 0.16, 20 + z), Color(0.3, 1.0, 0.45), 0.12)
+	for x in [-60.0, 0.0, 60.0]:  # a glow on the gravel under every third light
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.92, 0.75)
+		l.light_energy = 1.2
+		l.omni_range = 22.0
+		l.position = Vector3(x, 1.5, 20)
+		field_lights.add_child(l)
+	var tower := Vector3(24, 0, -4)  # the beacon: a mast with a green-and-white lamp
+	cyl(field_lights, 0.08, 0.1, 7.0, tower + Vector3(0, 3.5, 0), Color(0.3, 0.3, 0.32), 8)
+	bulb.call(tower + Vector3(0, 7.2, 0), Color(0.55, 1.0, 0.6), 0.22)
+	var bl := OmniLight3D.new()
+	bl.light_color = Color(0.7, 1.0, 0.75)
+	bl.light_energy = 2.0
+	bl.omni_range = 30.0
+	bl.position = tower + Vector3(0, 7.2, 0)
+	field_lights.add_child(bl)
+	var yard := OmniLight3D.new()  # the lamp over the hangar door
+	yard.light_color = Color(1.0, 0.8, 0.5)
+	yard.light_energy = 2.5
+	yard.omni_range = 14.0
+	yard.position = Vector3(-16, 4.5, -4)
+	field_lights.add_child(yard)
+
+
 ## A bare warm bulb: lights the spots you walk up to (radio, toolbox, parts counter).
 func _lamp(at: Vector3) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.72, 0.42)
-	l.light_energy = 3.0
+	l.light_energy = 3.0 * TIMES[tod].lamps
 	l.omni_range = 7.0
 	l.position = at
 	world.add_child(l)

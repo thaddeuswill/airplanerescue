@@ -27,9 +27,9 @@ def run(godot: str, name: str, flags: list) -> tuple:
     except subprocess.TimeoutExpired:
         out = "SELF-TEST FAIL timeout\n"
     open(log, "w").write(out)
-    lines = [l for l in out.splitlines() if l.startswith("SELF-TEST")]
+    lines = [l for l in out.splitlines() if l.startswith(("SELF-TEST", "TEXT-FIT PASS", "TEXT-FIT FAIL"))]  # --text-fit prints its own verdict
     errs = out.count("SCRIPT ERROR")
-    ok = bool(lines) and lines[-1].startswith("SELF-TEST PASS") and errs == 0
+    ok = bool(lines) and lines[-1].startswith(("SELF-TEST PASS", "TEXT-FIT PASS")) and errs == 0
     return name, ok, (lines[-1][:160] if lines else "no SELF-TEST line") + ("  (%d script errors)" % errs if errs else "")
 
 

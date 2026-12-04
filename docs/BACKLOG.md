@@ -519,12 +519,12 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 ## World and look (Thad, 2026-12-04)
 
-- **W1. Night.** A time of day for the world: dusk and night with the sky, sun and fill light
+- ~~**W1. Night.** A time of day for the world: dusk and night with the sky, sun and fill light
   following it, airfield lights on (beacon, runway edge lights, hangar lamps), and a work lamp that
   matters in the hangar. The game keeps no clock (D2), so the time is a property of the job (a call
   that comes in after dark) or a setting, not a ticking day. Needs at planning: job-bound or a
   setting; whether night changes the rules (flashlight as a tool?). Acceptance: night and day look
-  right at 1280x720 (screenshots); self-test plays a night job; no change to pay or faults.
+  right at 1280x720 (screenshots); self-test plays a night job; no change to pay or faults.~~ Built in iteration 44 (the hour is rolled from the N-number; screenshots still to be judged by Thad).
 - **W2. Character customization.** Today the player is a first-person mechanic with no look. Wanted:
   a short choice at New Career (name, coveralls and cap colour, a patch or badge) shown where the
   character is seen (logbook, license card, truck mirror or hangar poster, the debrief). Needs at
@@ -546,6 +546,23 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   Acceptance: at least two boxes open into the 2D scene, search or filter works, taking a tool
   from a box puts it in the kit; self-test opens a box and takes a tool; fits 1280x720 at every
   text size (`--text-fit`).
+- **W6. Every airport looks different** (Thad, 2026-12-04). Today every field is the same layout
+  (one strip, one hangar, a shed, a sign). Wanted: each city's airfield has its own size and
+  layout: hangars bigger or smaller (a tin shed to a multi-bay hangar), and the buildings real
+  airports have, placed where they belong (terminal or flight office by the apron, fuel farm away
+  from buildings, tie-down rows, a beacon, wind sock by the runway, taxiway, parking, fence and
+  gate). Needs at planning: which airports have what (a small table, sourced: FAA airport
+  layout guidance in `reference/`, or ask for it), how many layouts, and whether the plane and
+  truck spots stay fixed. Specs and models follow `docs/world/README.md`. Acceptance: at least
+  four visibly different layouts, each city always the same one, nothing blocks the plane, the
+  truck or the player; self-test visits every city; screenshots.
+- **W7. Consumables in 3D space** (Thad, 2026-12-04). Supplies (oil, fuel, wire, gaskets, rags,
+  grease...) exist as list items in the shop and kit. Wanted: they are physical objects in the
+  world (quarts on a shelf, a fuel can, a spool of safety wire) that you see, walk up to and take.
+  Needs at planning: which supplies, where they live (hangar shelf, truck, parts table), and how
+  taking one relates to the quote and the paid-back-at-sign-off rule. Acceptance: each listed
+  supply has a model and a place; taking one updates the same stock the shop uses; self-test
+  takes and uses one.
 
 ## Bugs and debts
 

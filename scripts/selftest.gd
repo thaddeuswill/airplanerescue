@@ -224,7 +224,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1410,6 +1410,45 @@ func _faults_test() -> bool:
 	return ok and plain.filter(func(e): return e.get("range", Vector2i.ZERO) == row.torque).size() == 4 \
 		and Work.needs_for("not_a_fault", row)[0].has_all(["ratchet", "torque", "screwdriver"]) \
 		and Work.scene_for("not_a_fault", {"part": ""}).els[0].type == "task"
+
+
+## W1: the hour of a call is rolled from its N-number (about 60/20/20 once past three rescues), the
+## apprenticeship and a fresh career are always day, and night really is darker with its lights lit.
+func _night_test() -> bool:
+	var saved_rescued: int = g.rescued
+	var r := RandomNumberGenerator.new()
+	r.seed = 99
+	var counts := {"day": 0, "dusk": 0, "night": 0}
+	var night_job := {}
+	g.rescued = 5
+	for i in 300:
+		var job := {"reg": g.make_registration(r)}
+		var t: String = g.time_of_day(job)
+		counts[t] += 1
+		if t == "night" and night_job.is_empty():
+			night_job = job
+	var ok: bool = counts.day > 130 and counts.dusk > 20 and counts.night > 20
+	ok = ok and g.time_of_day({"reg": night_job.reg, "lesson": true}) == "day"
+	g.rescued = 2
+	ok = ok and g.time_of_day(night_job) == "day"
+	g.rescued = saved_rescued
+	g._apply_light("plains")
+	g._apply_time("day")
+	var day_sun: float = g.sun.light_energy
+	var day_amb: float = g.env.ambient_light_energy
+	g._apply_light("plains")
+	g._apply_time("night")
+	ok = ok and g.sun.light_energy < day_sun * 0.5 and g.env.ambient_light_energy < day_amb * 0.5 and g.sky_mat.panorama.resource_path.ends_with("sky_night.png")
+	g._build_field_lights()
+	var lit: int = g.field_lights.get_child_count()
+	g.field_lights.free()
+	g._apply_light("plains")
+	g._apply_time("day")
+	g._build_field_lights()
+	ok = ok and lit > 20 and g.field_lights.get_child_count() == 0 and g.sun.light_energy == day_sun
+	if not ok:
+		print("NIGHT test failed: ", counts, " lit=", lit)
+	return ok
 
 
 ## The torque wrench: one pull sags away to nothing, mashing past the band backs a prop bolt off,

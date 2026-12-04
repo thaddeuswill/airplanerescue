@@ -517,6 +517,28 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 - **F4. Keep the repair ritual a choice** (serious fun). Note on item 4: "Do it the way you know"
   is offered, never forced; the hands-on way stays the default.
 
+## World and look (Thad, 2026-12-04)
+
+- **W1. Night.** A time of day for the world: dusk and night with the sky, sun and fill light
+  following it, airfield lights on (beacon, runway edge lights, hangar lamps), and a work lamp that
+  matters in the hangar. The game keeps no clock (D2), so the time is a property of the job (a call
+  that comes in after dark) or a setting, not a ticking day. Needs at planning: job-bound or a
+  setting; whether night changes the rules (flashlight as a tool?). Acceptance: night and day look
+  right at 1280x720 (screenshots); self-test plays a night job; no change to pay or faults.
+- **W2. Character customization.** Today the player is a first-person mechanic with no look. Wanted:
+  a short choice at New Career (name, coveralls and cap colour, a patch or badge) shown where the
+  character is seen (logbook, license card, truck mirror or hangar poster, the debrief). Needs at
+  planning: where the player is actually visible in a first-person game. Acceptance: the choice is
+  saved (SAVE_VERSION bump with a migrate step), shown in at least two places, and the self-test
+  starts a career with a non-default look.
+- **W3. More props.** Clutter that makes each place read as lived in: oil drums, tires, crates,
+  ladders, signs, benches, parked cars and trucks, tool carts, cut to each airfield's size. New
+  models follow `docs/world/README.md` (spec first, `verify_world.py`). Acceptance: each listed
+  prop has a spec, a model and a placement; no collision soft-locks; screenshots of three fields.
+- **W4. More nature.** Trees, grass, bushes, fences, fields and water that vary with the region of
+  the city. Acceptance: three regions look different in screenshots; frame time at 1280x720 stays
+  within today's (no drop under the watchdog's frame check).
+
 ## Bugs and debts
 
 - **README controls are out of date** (says M for the manual; it's N). Acceptance: README matches

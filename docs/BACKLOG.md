@@ -563,6 +563,19 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   taking one relates to the quote and the paid-back-at-sign-off rule. Acceptance: each listed
   supply has a model and a place; taking one updates the same stock the shop uses; self-test
   takes and uses one.
+- **W8. More realism in servicing the airplane** (Thad, 2026-12-04). The work should feel more
+  like real servicing: the steps, tools, order and checks a mechanic really uses. Needs at
+  planning: which jobs first (Thad to name them, or I propose the five least realistic from
+  `JOBS_ATA.md` and the work scenes); every value from `JOBS_ATA.md`, `data/` or `reference/`
+  (the "don't invent a number" rule), anything missing listed and asked. Acceptance: for each
+  chosen job, a short list of what changes (steps, tools, checks, logbook entry), `solve()` still
+  solves it, the self-test passes, and the job text keeps the service-manual style.
+- **W9. Better composition in the scenes and the 3D space** (Thad, 2026-12-04). The framing,
+  layout and grouping of the 2D work scenes and the 3D world: what the eye sees first, balance,
+  depth, clutter placed with intent. Needs at planning: a screenshot review first (`--scene-shots`
+  and 3D shots at 1280x720), then a list of the worst offenders for Thad to confirm. Acceptance:
+  before and after screenshots for each fixed scene or view; nothing moves that a quest or the
+  self-test depends on without the tests passing.
 
 ## Bugs and debts
 

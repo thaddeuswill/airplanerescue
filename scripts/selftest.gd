@@ -1311,6 +1311,29 @@ func _edge_tests() -> bool:
 	up._on_latest(HTTPRequest.RESULT_SUCCESS, 404, [], PackedByteArray())
 	ok = ok and offered == ["9.9.9"] and up.setup_url == good
 	up.queue_free()
+	# 0c. First launch: no settings file picks a preset from the adapter and saves it; a file that
+	#     exists is left alone.
+	var keep_settings: Dictionary = g.settings.duplicate(true)
+	var tmp := "user://selftest_settings.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+	g._load_settings(tmp)
+	var fresh_cfg := ConfigFile.new()
+	var picked: String = g.settings.quality
+	ok = ok and picked in ["low", "medium", "high", "ultra"] and fresh_cfg.load(tmp) == OK \
+		and fresh_cfg.get_value("game", "quality", "") == picked \
+		and g.quality_for_adapter(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, "NVIDIA") == "high" \
+		and g.quality_for_adapter(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, "Intel UHD") == "medium" \
+		and g.quality_for_adapter(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, "llvmpipe") == "low"
+	fresh_cfg.set_value("game", "quality", "ultra")
+	fresh_cfg.save(tmp)
+	g.settings.quality = "low"
+	g._load_settings(tmp)
+	var kept: bool = g.settings.quality == "ultra"
+	fresh_cfg.load(tmp)
+	ok = ok and kept and fresh_cfg.get_value("game", "quality", "") == "ultra"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+	g.settings = keep_settings
+	g._apply_settings()
 	# 1. Broke, no flight, the needed part is mail-order only: shelf price is affordable but the
 	#    real price isn't, so it must be game over rather than a dead end.
 	var mail_only = g.FAULTS.keys().filter(func(id): return g.FAULTS[id].part != "" and not g._stocked(id))

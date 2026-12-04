@@ -88,7 +88,7 @@ layers: tool and cargo packing, a normal landing, and weather.
 | 46 | Draw calls and colliders | Not started | |
 | 47 | Grass, shadow and particle budget | Partial | Presets and per-feature switches exist (`QUALITY`, settings Video tab); no frame-time numbers |
 | 48 | Clean state on scene changes | Partial | `selftest._leak_test` opens and closes every sheet 500 times and checks nodes come back; the run still ends with "7 ObjectDB instances leaked" and "3 resources still in use" at exit |
-| 49 | First-launch settings | Not started | The settings sheet exists (`settings_ui.gd`, saved to `user://settings.cfg`) but nothing picks a quality preset on the first launch |
+| 49 | First-launch settings | Done | With no `user://settings.cfg`, `main._load_settings` picks a preset from the adapter (`quality_for_adapter`: discrete GPU high; software or virtual low; integrated and unknown medium), fills it from `QUALITY` and saves it. A saved file is never overridden; the Video tab still changes it. Self-test 0c in `_edge_tests` |
 | 50 | Golden-master playthrough | Not started | |
 
 ## Next

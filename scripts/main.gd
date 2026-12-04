@@ -4861,14 +4861,38 @@ const CREDITS := [
 ]
 
 
-func _load_settings() -> void:
+## Loads settings.cfg. With no file (the first launch) a quality preset is picked from the graphics
+## adapter and saved; a file that exists is never overridden. `path` is a parameter for the self-test.
+func _load_settings(path := SETTINGS_PATH) -> void:
 	var f := ConfigFile.new()
-	if f.load(SETTINGS_PATH) == OK:
+	if f.load(path) == OK:
 		for key in settings:
 			settings[key] = f.get_value("game", key, settings[key])
 		if f.get_value("game", "fullscreen", false) and not f.has_section_key("game", "display_mode"):
 			settings.display_mode = "borderless"  # from before the settings sheet: one fullscreen switch
+	else:
+		var preset := quality_for_adapter(RenderingServer.get_video_adapter_type(), RenderingServer.get_video_adapter_name())
+		settings.quality = preset
+		for k in QUALITY[preset]:
+			settings[k] = QUALITY[preset][k]
+		_write_settings(path)
 	_apply_settings()
+
+
+## The first-launch quality preset: a discrete GPU gets high; software rendering or a virtual
+## adapter gets low; integrated and unknown adapters get medium. Only the existing presets.
+## `type` is a RenderingDevice.DeviceType (0 other, 1 integrated, 2 discrete, 3 virtual, 4 CPU).
+static func quality_for_adapter(type: int, adapter_name: String) -> String:
+	var n := adapter_name.to_lower()
+	for soft in ["llvmpipe", "swiftshader", "softpipe", "software", "basic render", "lavapipe"]:
+		if n.contains(soft):
+			return "low"
+	match type:
+		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
+			return "high"
+		RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU, RenderingDevice.DEVICE_TYPE_CPU:
+			return "low"
+	return "medium"
 
 
 func _apply_settings() -> void:
@@ -5122,11 +5146,18 @@ func _save_settings() -> void:
 	if testing:  # random sliders and test stations must not reach the player's settings
 		_apply_settings()
 		return
+	_write_settings(SETTINGS_PATH)
+	_apply_settings()
+
+
+func _write_settings(path: String) -> void:
+	var testing: bool = "--monkey" in OS.get_cmdline_user_args() or "--self-test" in OS.get_cmdline_user_args()
+	if path == SETTINGS_PATH and testing:
+		return
 	var f := ConfigFile.new()
 	for key in settings:
 		f.set_value("game", key, settings[key])
-	f.save(SETTINGS_PATH)
-	_apply_settings()
+	f.save(path)
 
 
 func _set_setting(value, key: String) -> void:

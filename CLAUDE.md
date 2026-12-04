@@ -102,6 +102,10 @@ by Thad, written into `docs/PROCESS.md`.
 
 No new content before 1.0, only what `docs/V1_PLAN.md` lists: player-test fixes, performance, polish, the gold-master run and shipping. New ideas still go to `docs/BACKLOG.md`, marked after 1.0.
 
+## One change at a time, with Thad (2026-12-04, fixed)
+
+W3 props, W4 nature, W5 toolbox drawers, W6 airport layouts, W7 3D supplies, W9 arrival framing and W10 place charm were built without his input and removed because they looked wrong. Each is redone one at a time. Before any visual or world change: ask Thad what he wants (what it should look like, where, how much), build only that, show it, and wait for his OK before the next. Don't batch, and don't hand a world change to an agent unprompted. Cost in tokens doesn't matter. Weather, the hidden clock and the environment sounds stay as built.
+
 ## Settled decisions (don't change without asking)
 
 - The Cub is a J-3 with a **C85-12 with a starter** (not the C-65), drum brakes with expander tubes.

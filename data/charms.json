@@ -1,0 +1,187 @@
+{
+ "_note": "Fictional charm for each field, invented for the game (a landmark, one line of local flavour, and a shelf discount at some). Not real landmarks of the real cities. 'shelf' is a 10% discount on parts at the local shed once the player has landed there 3 times.",
+ "regular_visits": 3,
+ "shelf_pct": 10,
+ "fields": {
+  "Wichita": {
+   "kind": "grain_elevator",
+   "pos": [
+    44,
+    -30
+   ],
+   "line": "The grain elevator down the road is the first thing you see from the air and the last thing you lose.",
+   "shelf": true
+  },
+  "Omaha": {
+   "kind": "lone_tree",
+   "pos": [
+    -30,
+    -26
+   ],
+   "line": "One old cottonwood, and the whole field was laid out around it.",
+   "shelf": false
+  },
+  "Dallas": {
+   "kind": "diner",
+   "pos": [
+    40,
+    -30
+   ],
+   "line": "The diner's sign is lit before the runway lights are.",
+   "shelf": false
+  },
+  "Chicago": {
+   "kind": "derelict",
+   "pos": [
+    -10,
+    -42
+   ],
+   "line": "A stripped fuselage by the gate that every student pilot is told to leave alone.",
+   "shelf": false
+  },
+  "Billings": {
+   "kind": "lone_tree",
+   "pos": [
+    -40,
+    -28
+   ],
+   "line": "The only tree for a mile, and everyone parks in its shade.",
+   "shelf": true
+  },
+  "Miami": {
+   "kind": "diner",
+   "pos": [
+    -36,
+    -30
+   ],
+   "line": "A diner with a faded flamingo on its sign, open when anyone is.",
+   "shelf": false
+  },
+  "New York": {
+   "kind": "derelict",
+   "pos": [
+    44,
+    -34
+   ],
+   "line": "A tail section on a post by the gate, from a plane nobody will name.",
+   "shelf": false
+  },
+  "Seattle": {
+   "kind": "derelict",
+   "pos": [
+    -60,
+    -38
+   ],
+   "line": "A wing panel leans on the fence, green with moss, kept for the parts.",
+   "shelf": false
+  },
+  "Portland": {
+   "kind": "lone_tree",
+   "pos": [
+    36,
+    -26
+   ],
+   "line": "A crooked fir the wind has combed east.",
+   "shelf": false
+  },
+  "Atlanta": {
+   "kind": "diner",
+   "pos": [
+    46,
+    -26
+   ],
+   "line": "The diner serves a pie the instructors argue about.",
+   "shelf": false
+  },
+  "Nashville": {
+   "kind": "derelict",
+   "pos": [
+    40,
+    -28
+   ],
+   "line": "An old fuselage on blocks that somebody swears will fly again.",
+   "shelf": true
+  },
+  "Bangor": {
+   "kind": "lone_tree",
+   "pos": [
+    -52,
+    -34
+   ],
+   "line": "A spruce with a wind sock nailed to it, from before there was a pole.",
+   "shelf": true
+  },
+  "Los Angeles": {
+   "kind": "diner",
+   "pos": [
+    -45,
+    -26
+   ],
+   "line": "A little diner under the approach, plates rattling when you go over.",
+   "shelf": false
+  },
+  "Phoenix": {
+   "kind": "derelict",
+   "pos": [
+    -30,
+    -26
+   ],
+   "line": "A sun-bleached airframe by the fuel farm, kept as a landmark.",
+   "shelf": false
+  },
+  "Las Vegas": {
+   "kind": "diner",
+   "pos": [
+    -34,
+    -28
+   ],
+   "line": "The diner sign flashes all night, and pilots use it to find the field.",
+   "shelf": false
+  },
+  "Albuquerque": {
+   "kind": "lone_tree",
+   "pos": [
+    44,
+    -28
+   ],
+   "line": "One cottonwood by the arroyo that marks the end of the strip.",
+   "shelf": true
+  },
+  "Denver": {
+   "kind": "derelict",
+   "pos": [
+    50,
+    -20
+   ],
+   "line": "A ski-plane frame in the snowbank by the gate, kept for luck.",
+   "shelf": false
+  },
+  "Salt Lake City": {
+   "kind": "lone_tree",
+   "pos": [
+    -36,
+    -30
+   ],
+   "line": "A lone pine on the hill behind the hangar, and the field's one landmark.",
+   "shelf": false
+  },
+  "Fargo": {
+   "kind": "grain_elevator",
+   "pos": [
+    -30,
+    -30
+   ],
+   "line": "The elevator by the road is white on white in winter.",
+   "shelf": true
+  },
+  "Minneapolis": {
+   "kind": "derelict",
+   "pos": [
+    -48,
+    -28
+   ],
+   "line": "An old trainer nose by the gate, painted with every student's initials.",
+   "shelf": false
+  }
+ }
+}

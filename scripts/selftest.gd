@@ -218,7 +218,7 @@ func run(main, args: PackedStringArray) -> void:
 	for a in args:
 		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
 			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
-			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Omaha", "Billings", "Dallas", "Wichita", "Seattle"])
+			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Wichita", "Dallas", "Nashville", "Omaha"])
 			get_tree().quit(0)
 			return
 	for a in args:
@@ -230,7 +230,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _fields_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1450,6 +1450,62 @@ func _fields_test() -> bool:
 	return ok
 
 
+## W10: every field has a charm (a landmark that is clear of the strip, the work spots and the layout's own
+## extras, and a line of flavour), the regulars' discount appears only after the third landing at a field
+## that has one, and an old save migrates to an empty visit count.
+func _charm_test() -> bool:
+	var ok := true
+	var kinds := ["lone_tree", "grain_elevator", "diner", "derelict"]
+	var keep_clear := [Vector2(0, 8), Vector2(-8, -1), Vector2(14, -8), Vector2(g.ARRIVE_POS.x, g.ARRIVE_POS.z), Vector2(-16, -13)]
+	var shelf_city := ""
+	var plain_city := ""
+	for city in g.CITIES:
+		var c: Dictionary = Fields.charm(city)
+		if c.is_empty() or not c.kind in kinds or String(c.line).length() < 20:
+			print("CHARM test: no good charm for ", city)
+			ok = false
+			continue
+		var q := Vector2(c.pos[0], c.pos[1])
+		var near := keep_clear.duplicate()
+		for e in Fields.layout(city).extras:
+			if e.has("pos"):
+				near.append(Vector2(e.pos[0], e.pos[1]))
+		for p in near:
+			if q.distance_to(p) < 6.0:
+				print("CHARM test: ", city, " landmark sits on ", p)
+				ok = false
+		if absf(q.y - 20.0) < 10.0:
+			print("CHARM test: ", city, " landmark is on the strip")
+			ok = false
+		if c.get("shelf", false):
+			shelf_city = city
+		else:
+			plain_city = city
+	ok = ok and shelf_city != "" and plain_city != ""
+	var saved_loc: String = g.location
+	var saved_visits: Dictionary = g.visits
+	var part_id := ""
+	for id in g.FAULTS:
+		if g.FAULTS[id].part != "" and g.FAULTS[id].cost >= 100:
+			part_id = id
+			break
+	g.visits = {}
+	g.location = shelf_city
+	var base: int = g._price(part_id)
+	g.visits = {shelf_city: 2}
+	ok = ok and g.shelf_cut(shelf_city) == 0 and g._price(part_id) == base  # not a regular yet
+	g.visits = {shelf_city: 3, plain_city: 9}
+	ok = ok and g.shelf_cut(shelf_city) == 10 and g._price(part_id) == base - base * 10 / 100 and g.shelf_cut(plain_city) == 0
+	g.location = saved_loc
+	g.visits = saved_visits
+	var old := {"version": 5, "jobs": []}
+	g._migrate(old)
+	ok = ok and old.visits == {} and old.version == g.SAVE_VERSION
+	if not ok:
+		print("CHARM test failed")
+	return ok
+
+
 ## W1: the hour of a call is rolled from its N-number (about 60/20/20 once past three rescues), the
 ## apprenticeship and a fresh career are always day, and night really is darker with its lights lit.
 func _night_test() -> bool:
@@ -2243,6 +2299,9 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			g._assign_faults(j, ["tire"])
 			g.jobs = [j]
 			g._load_field(city, j)
+			var ch: Dictionary = Fields.charm(city)
+			if not ch.is_empty():  # the field's landmark, from 20 m out
+				views["charm"] = [Vector3(ch.pos[0], 0.1, ch.pos[1] + 20.0), 0.0, 0.1]
 			for v in views:
 				g.player.position = views[v][0]
 				g.player.rotation = Vector3(0, views[v][1], 0)

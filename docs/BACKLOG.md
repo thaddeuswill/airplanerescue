@@ -580,7 +580,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   verdict, test and weight and balance, what you said beside what it was, with the cause in one
   line. Acceptance: shown for every guess made on the job; no new numbers; self-test checks the
   lines exist for a job with a wrong guess; fits at every text size.
-- **W10. Every place has its own charm** (Thad, 2026-12-04). Each field gets one or two things
+- ~~**W10. Every place has its own charm** (Thad, 2026-12-04). Each field gets one or two things
   that are only its own, so players get attached to it: a landmark (an old water tower, a
   crooked windsock pole, a grain elevator, a lone cottonwood), a quirk of layout (the ramp sits
   closer to or farther from the hangar and the strip), a local character (a regular who waves,
@@ -592,12 +592,17 @@ Easy fun is weak and social fun barely there; top games have at least three of t
   Real places must stay true (a real city's landmark must exist). Acceptance: every city has a
   data entry (landmark, layout offset, optional bonus, one line of local flavour); the field
   builds it; bonuses applied through the same pay and price code; self-test visits every city;
-  `--economy-sim` rerun and the figures written up if any bonus touches money.
+  `--economy-sim` rerun and the figures written up if any bonus touches money.~~ Built in iteration 47 (`docs/quick-specs/place-charm-2026-12-04.md`): a landmark and a line per field, a visit count, a 10% parts discount for regulars at six fields. A regular who waves, a shop dog and a tip are not built.
 - **W11 to W15. From Thad's airfield tips 11-100** (2026-12-04): weather in the world, the shop as a
   place, wear that tells the story, a living field with no clock, surfaces. Each has its tips and
   its conflicts with settled decisions sorted in `docs/research/airfield-tips-triage.md`; the rest of
   the tips are attached to W1, W2, W3, W4, W6, W7, W8, W9 and W10 there. Rule: a tip is applied only
   if it breaks nothing we have. Acceptance for each is written when it is planned.
+- **W16 to W18. Rescue feel** (Thad, 2026-12-04): the arrival tells a story (radio call, a crumpled
+  note, mud and wear that match what happened), a choice between getting it home and fixing it
+  right, and word of mouth with a sign-off call from the pilot. The no-clock ideas (deadlines,
+  storms, curfews, Advance Time) clash with D2 and are not applied. Sorted in
+  `docs/research/rescue-feel-triage.md`. Acceptance for each is written when it is planned.
 
 ## Bugs and debts
 

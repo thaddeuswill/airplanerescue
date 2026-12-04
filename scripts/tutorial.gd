@@ -1004,9 +1004,10 @@ func walk_pages(id: String) -> Array:
 					["OWNED", "Tools you already have."]]],
 				["", "WHICH TOOL DOES WHAT", "Buy a tool when a job needs it.", _tool_guide()]]
 		"kit":
-			return [["sheet", "THE RED TOOLBOX", "Test instruments, by the nose of every plane.", [
-				["TAKE ONE", "Its tests appear on the parts it fits."],
-				["ONE AT A TIME", "Take the one the work order asks for."]]]]
+			return [["sheet", "THE RED TOOLBOX", "By the nose of every plane, and on the fuel truck.", [
+				["DRAWERS", "Open one to see what's in it."],
+				["SEARCH", "Type a name to find it. Free."],
+				["TAKE ONE", "A test instrument's tests appear on the parts it fits."]]]]
 		"work":
 			return [
 				["work_head", "THE JOB", "What you're working on.", [

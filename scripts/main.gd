@@ -3318,7 +3318,7 @@ func _process(delta: float) -> void:
 			"radio": _open_radio()
 			"map": _open_travel()
 			"toolbox": _open_toolbox()
-			"kit": _open_kit()
+			"kit", "truckbox": _open_kit()
 			"truck": _open_truck()
 			"parts_table": _open_parts_table()
 
@@ -3333,6 +3333,8 @@ func _input(e: InputEvent) -> void:  # before the GUI, so Tab isn't eaten by foc
 		if panel is CatalogUI and e.is_action_pressed("wallet"):
 			panel.next_section(e.shift_pressed)
 			get_viewport().set_input_as_handled()
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:  # typing in a search box: letters are letters
 		return
 	for kind in ["clipboard", "logbook", "manual", "tasks"]:  # no wallet: cash is on screen (W1)
 		if e.is_action_pressed(kind):
@@ -3466,7 +3468,7 @@ func _setup_ui() -> void:
 	ui.add_child(preflight)
 
 
-const ACT_ICONS := {"shop": "shop", "radio": "radio", "map": "map", "toolbox": "toolbox", "truck": "fuel", "parts_table": "parts", "kit": "toolbox"}
+const ACT_ICONS := {"shop": "shop", "radio": "radio", "map": "map", "toolbox": "toolbox", "truck": "fuel", "parts_table": "parts", "kit": "toolbox", "truckbox": "toolbox"}
 var act: Control  # what E will do here, under the cursor
 var _act_icon: TextureRect
 var quest: Control  # what to do next, top left
@@ -4582,6 +4584,8 @@ func _row_height(r: Array) -> float:
 		var rest := opt.duplicate()
 		rest.erase("aside")
 		return _row_height(r.slice(0, 5) + [rest]) + ceilf(String(opt.aside).length() * 6.0 * k / _text_width(r)) * 15.0 * k
+	if opt.has("search"):
+		return 52.0 * k
 	if opt.has("grid"):  # caption plus rows of icon, name and progress cells
 		return 30.0 * k + ceilf(opt.grid.size() / 4.0) * (90.0 + 18.0 * (k - 1.0)) + 21.0
 	if opt.has("call"):  # four lines: rating, where and pay, the story (wrapped), the small print
@@ -4645,6 +4649,21 @@ func _add_row(vb: VBoxContainer, r: Array) -> void:
 	hb.add_theme_constant_override("separation", 14)
 	hb.name = opt.get("name", "Row")
 	vb.add_child(hb)
+	if opt.has("search"):  # a search box: filters as you type (W5)
+		var lab := Label.new()
+		lab.text = r[0]
+		lab.add_theme_font_size_override("font_size", Style.SIZE_MD)
+		hb.add_child(lab)
+		var le := LineEdit.new()
+		le.name = "Search"
+		le.text = opt.search
+		le.placeholder_text = "wire, torque, oil..."
+		le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		le.custom_minimum_size.y = 36.0 * Style.text_scale
+		le.add_theme_font_size_override("font_size", Style.SIZE_MD)
+		le.text_changed.connect(toolbox_search)
+		hb.add_child(le)
+		return
 	if opt.has("grid"):  # a grid of badges: icon over name, the standard on hover (LB1)
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -5789,18 +5808,101 @@ const INSTRUMENTS := ["tester", "timing", "punch"]
 var held := ""  # the instrument in your hand ("" = none)
 
 
+## W5: the drawers. Every drawer holds what the game already has (the tools you own and your
+## supplies), grouped by kind. The same sheet opens from the box by the plane and the one on the
+## fuel truck. Search is free: it only filters the list.
+const DRAWERS := [
+	{"id": "wrenches", "name": "Wrenches and sockets", "items": ["ratchet", "torque"]},
+	{"id": "drivers", "name": "Screwdrivers and rags", "items": ["screwdriver", "rag"]},
+	{"id": "wire", "name": "Pliers and wire", "items": ["pliers", "Safety wire", "Cotter pin"]},
+	{"id": "gauges", "name": "Gauges and meters", "items": ["tester", "timing", "punch"]},
+	{"id": "fluids", "name": "Fluids and sealants", "items": ["Aviation oil", "Brake fluid", "Dope", "Penetrant"]},
+	{"id": "gaskets", "name": "Gaskets", "items": ["Gasket"]},
+]
+var drawers_open := {}  # drawer id -> true while it is pulled out
+var drawer_query := ""  # what the search box says
+
+
+## What a drawer item is called: a supply by its catalog name, a hand tool by its roll name.
+func _item_name(key: String) -> String:
+	return SUPPLIES[key].name if SUPPLIES.has(key) else Work.TOOLS[key]
+
+
+## The box by the plane or on the fuel truck. A fresh visit starts with the drawers shut and the
+## search empty; taking something keeps the sheet as you left it.
 func _open_kit() -> void:
 	tutorial.walk("kit")  # first time here: a walkthrough of this menu (tutorial.gd)
-	var rows := [["Your test instruments. Take one in hand; its tests show up on the parts it fits."]]
-	for t in INSTRUMENTS:
-		var name: String = SUPPLIES[t].name
-		if not tools.has(t):
-			rows.append(["%s: not in the box. Buy one at a parts counter or from the hangar catalog." % name])
-		elif held == t:
-			rows.append(["%s: in your hand." % name, "Put it back", func(): _hold(""), true])
-		else:
-			rows.append([name, "Take it", func(): _hold(t), true])
-	_open_panel("Toolbox", rows)
+	drawers_open = {}
+	drawer_query = ""
+	_show_drawers()
+
+
+## Filters the drawers to names with these letters in them (free: no guess charge).
+func toolbox_search(q: String) -> void:
+	drawer_query = q.strip_edges()
+	_show_drawers(true)
+
+
+func _toggle_drawer(id: String) -> void:
+	if drawers_open.has(id):
+		drawers_open.erase(id)
+	else:
+		drawers_open[id] = true
+	sound.sfx("tray")
+	_show_drawers()
+
+
+## The rows of the drawer sheet for the current search: a search row, then each drawer that has a
+## match, with its items when it is open (a search opens every drawer that matches).
+func drawer_rows() -> Array:
+	var q := drawer_query.to_lower()
+	var rows := [["Search the box", "", null, false, "", {"search": drawer_query, "name": "Search"}]]
+	var shown := 0
+	for d in DRAWERS:
+		var keys: Array = d.items.filter(func(k): return q == "" or q in _item_name(k).to_lower() or q in String(d.name).to_lower())
+		if keys.is_empty():
+			continue
+		var open: bool = q != "" or drawers_open.has(d.id)
+		var id: String = d.id
+		rows.append(["%s  (%d)" % [d.name, keys.size()], "Shut" if open and q == "" else ("Open" if q == "" else ""), func(): _toggle_drawer(id), q == "", "", {"name": "Drawer"}])
+		if open:
+			for k in keys:
+				rows.append(_drawer_item_row(k))
+				shown += 1
+	if shown == 0 and q != "":
+		rows.append(["Nothing in the box called \"%s\"." % drawer_query])
+	return rows
+
+
+func _drawer_item_row(key: String) -> Array:
+	var icon: String = "work/tool_" + key if ResourceLoader.exists("res://textures/work/tool_%s.png" % key) else ""
+	var name := _item_name(key)
+	var opt := {"name": "Item"}
+	if SUPPLIES.has(key) and not SUPPLIES[key].get("tool", false):  # a consumable: how many are left
+		return ["%s  (%s)" % [name, _supply_have(key)], "", null, false, icon, opt]
+	if not tools.has(key):
+		return ["%s: not in the box. Buy one at a parts counter or from the hangar catalog." % name, "", null, false, icon, opt]
+	if key in INSTRUMENTS:
+		if held == key:
+			return ["%s: in your hand." % name, "Put it back", func(): _hold(""), true, icon, opt]
+		return [name, "Take it", func(): _hold(key), true, icon, opt]
+	return ["%s: in your roll" % name, "", null, false, icon, opt]  # hand tools ride in the roll already
+
+
+func _show_drawers(keep_search := false) -> void:
+	_open_panel("Toolbox", drawer_rows())
+	if keep_search:  # the sheet was rebuilt under the typist: put the cursor back
+		var e := _drawer_edit()
+		if e and e.is_inside_tree():
+			e.grab_focus()
+			e.caret_column = e.text.length()
+
+
+func _drawer_edit() -> LineEdit:
+	if panel == null:
+		return null
+	var found := panel.find_children("Search", "LineEdit", true, false)
+	return found[0] if found.size() > 0 else null
 
 
 func _hold(t: String) -> void:
@@ -5808,7 +5910,7 @@ func _hold(t: String) -> void:
 	sound.sfx("tray")
 	_say(("You've got the %s." % SUPPLIES[t].name.to_lower()) if t != "" else "Put it back in the box.")
 	_save_game()
-	_open_kit()
+	_show_drawers()
 
 
 ## The hangar toolbox: take tools into your roll (they travel with you) or put them back.
@@ -6700,6 +6802,9 @@ func _load_field(city: String, job) -> void:
 	Fields.build_charm(self, city)
 	prop("fuel_truck", Vector3(-8, 0, -1), 7.0, null, PI / 2)  # parked by the hangar, cab toward the runway
 	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
+	prop("toolbox", Vector3(-5.6, 0, 1.6), 1.0, tmat("toolbox_red", Color.WHITE, 1.5), PI / 2)  # the truck's toolbox: the same drawers as the one by the plane (W5)
+	interactable(world, Vector3(-5.6, 0.6, 1.6), Vector3(1.3, 1.2, 1.3), "truckbox")
+	_icon3d("toolbox", Vector3(-5.6, 1.5, 1.6))
 	_build_parts_table()
 	_scatter(region, r)
 	nature_count = Nature.build(self, CITIES[city][2], hash(city)) if nature_on else 0  # W4: region ground cover, no collision

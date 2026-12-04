@@ -230,7 +230,7 @@ func run(main, args: PackedStringArray) -> void:
 			while true:
 				OS.delay_msec(100)
 	_at("edge tests")
-	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _fields_test() and _charm_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
+	var edges_ok: bool = _edge_tests() and _torque_test() and _night_test() and _fields_test() and _charm_test() and _kinds_test() and _faults_test() and Work.spin_dir("tight") < 0.0 and Work.spin_dir("loose") > 0.0 and Work.spin_dir("snug") > 0.0
 	var scenes_ok = _scene_tests()
 	scenes_ok = _routes_ok() and scenes_ok
 	var lesson := 0
@@ -1503,6 +1503,61 @@ func _charm_test() -> bool:
 	ok = ok and old.visits == {} and old.version == g.SAVE_VERSION
 	if not ok:
 		print("CHARM test failed")
+	return ok
+
+
+## W19: calls come in two kinds besides the plain one. An owner's own work only has faults an owner's hands could
+## cause, shows the owner's words on the squawk and a note on the debrief; a forgotten plane sat for years; lessons
+## have no kind; every OWNER_FAULTS entry is a real fault with a squawk.
+func _kinds_test() -> bool:
+	var ok := true
+	for id in g.OWNER_FAULTS:
+		ok = ok and g.FAULTS.has(id) and g.SQUAWKS.has(id) and g.OWNER_FAULTS[id].size() > 0
+	var saved_jobs: Array = g.jobs
+	var saved_rescued: int = g.rescued
+	var saved_tut: Dictionary = g.tut
+	g.rescued = 4
+	g.tut = {"lesson": 0, "tour": true, "done": {}, "base": 0}
+	var seen := {"owner": 0, "forgotten": 0, "": 0}
+	for i in 120:
+		g.jobs = []
+		g._spawn_job()
+		var j: Dictionary = g.jobs[0]
+		var k: String = j.get("kind", "")
+		seen[k] += 1
+		if k == "owner":
+			var all_owner: bool = j.faults.all(func(id): return g.OWNER_FAULTS.has(id) or id in g.GROUND_FAULTS)  # a grounding fault can still be added to any call
+			if not (j.years < 2 and all_owner):
+				print("KINDS owner job off: years=", j.years, " faults=", j.faults)
+			ok = ok and j.years < 2 and all_owner
+			var told: bool = false
+			for fid in j.faults:
+				if g.OWNER_FAULTS.has(fid) and g._symptoms(j).contains(g.OWNER_FAULTS[fid][0]):
+					told = true
+			if not (told and g._kind_note(j).contains("owner")):
+				print("KINDS owner job: ", j.faults, " told=", told)
+			ok = ok and told and g._kind_note(j).contains("owner")
+		elif k == "forgotten":
+			ok = ok and j.years >= 2 and g._kind_note(j).contains("woke it up")
+		else:
+			var plain_ok: bool = not g._kind_note(j).contains("owner") and not g._symptoms(j).contains("myself")
+			if not plain_ok:
+				print("KINDS plain job: ", j.faults, " ", g._symptoms(j))
+			ok = ok and plain_ok
+	if not (seen.owner > 15 and seen.forgotten > 15 and seen[""] > 5):
+		print("KINDS spread off: ", seen)
+	ok = ok and seen.owner > 15 and seen.forgotten > 15 and seen[""] > 5
+	g.tut = {"lesson": 1, "tour": true, "done": {}, "base": 0}
+	g.jobs = []
+	g._spawn_job()
+	ok = ok and g.jobs[0].get("kind", "") == ""
+	if g.jobs[0].get("kind", "") != "":
+		print("KINDS lesson job has kind ", g.jobs[0].kind)
+	g.jobs = saved_jobs
+	g.rescued = saved_rescued
+	g.tut = saved_tut
+	if not ok:
+		print("KINDS test failed: ", seen)
 	return ok
 
 

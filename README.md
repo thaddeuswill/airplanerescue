@@ -11,6 +11,9 @@ Open the folder in Godot 4.7 (Import → select `project.godot`) and press F5.
 **Ferry flight:** hold W for throttle, and at 40 mph hold S to lift off.
 
 ## Install and updates
+**Playtesters:** see `docs/PLAYTEST.md` for the download and what to report.
+
+
 - **Mac:** download `AirplaneRescue-<version>-mac.zip`, unzip it and drag **Airplane Rescue** into Applications. It runs on Intel and Apple Silicon Macs (macOS 11 or later on Apple Silicon). The app isn't signed with an Apple developer ID, so the first launch is blocked: open it once, then go to System Settings, Privacy & Security, and click **Open Anyway** (on older macOS, right-click the app and choose Open). After that it opens normally. When a newer version is out, the game offers it and opens the download in your browser.
 - **Build the installer:** `powershell -ExecutionPolicy Bypass -File tools/build_release.ps1`, which writes `dist\AirplaneRescue-<version>-setup.exe` and the Mac zip `dist\AirplaneRescue-<version>-mac.zip`. It needs the Godot 4.7.2 Windows export templates and Inno Setup 6 (both already installed on the dev PC). The installer is per user (no admin prompt), adds Start menu and optional desktop shortcuts, and comes with an uninstaller. Saves live in AppData and survive updates and uninstalls.
 - **Auto-update:** on launch, the installed game asks GitHub for the latest release of `thaddeuswill/airplanerescue`. If the release tag (for example `v0.9.1`) is newer than `application/config/version` in `project.godot` and has a `*-setup.exe` attached, the game offers "Install now". It saves, downloads the setup, installs silently and relaunches. It only runs files from this repo's own release downloads.

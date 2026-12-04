@@ -8,7 +8,7 @@ BootGuard="*res://scripts/boot_guard.gd"
 [application]
 
 config/name="Airplane Rescue"
-config/version="0.9.3"
+config/version="1.0.0"
 config/icon="res://icon.png"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.11, 0.094, 0.063, 1)

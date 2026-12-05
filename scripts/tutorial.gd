@@ -10,7 +10,7 @@ extends Control
 ## - Each job teaches one new thing, so no lesson repeats the one before: job 1 the loop (find it,
 ##   write it up, fix it, run it up, sign, fly), job 2 tools and parts (it needs two tools you
 ##   don't own yet, and the shed may not stock the part), job 3 the engine's insides (a fault you
-##   hear on the run-up and prove with the compression tester from the red toolbox).
+##   hear on the run-up and prove with the compression tester from the hangar toolbox).
 ## - Finishing a job pays a bonus (on the ticket) and hands over what the next job needs; the panel
 ##   ticks the job and says what it taught and what comes next. Nothing pops up. After the third,
 ##   the panel retires once you start on the next plane and the career opens up.
@@ -31,7 +31,7 @@ const LESSONS := {
 ## What finishing each lesson pays out, and the one line that sends you on.
 const REWARDS := {
 	1: {"cash": 300, "gift": "", "line": "The flying service liked what they heard. Next call: something you'll need tools for."},
-	2: {"cash": 200, "gift": "tester", "line": "They've sent you their old compression tester. It's in the red toolbox by the nose of every plane you work on."},
+	2: {"cash": 200, "gift": "tester", "line": "They've sent you their old compression tester. It's in the hangar toolbox."},
 	3: {"cash": 500, "gift": "", "line": "You're on your own now. Calls get harder from here: planes that sat for years, look-alike faults, annual inspections, and some you'll have to ground."},
 }
 
@@ -161,7 +161,7 @@ func steps() -> Array:
 				call, squawk, walk, writeup, fix, runup, sign, fuel, fly]
 		2:
 			var tools_step := {"id": "tools", "text": "Get the tools for the job",
-				"how": "This one needs %s. The PARTS shed by the apron sells them; the hangar TOOLS box mail-orders (25%% more)." \
+				"how": "This one needs %s. The PARTS shed by the apron sells them; the hangar parts table mail-orders (25%% more)." \
 					% (", ".join(_missing_tools(j).map(func(t): return Work.TOOLS[t].to_lower())) if j and _missing_tools(j).size() > 0 else "tools you have"),
 				"ok": func(): return j != null and _found_all(j) and _missing_tools(j).is_empty()}
 			var part_step := {"id": "part", "text": "Get the part",
@@ -174,7 +174,7 @@ func steps() -> Array:
 				"how": "Nothing shows outside. Start it and feel how it runs: the work order turns what you hear into a test to do.",
 				"ok": func(): return j != null and (j.get("sym", {}).size() > 0 or j.found.size() > 0)}
 			var kit := {"id": "kit", "text": "Take the compression tester in hand",
-				"how": "The red toolbox by the nose: %s, then take it. Tests only show up on parts with the right instrument in hand." % k.call("interact"),
+				"how": "The toolbox in the hangar: %s, then take it in hand. Tests only show up on parts with the right instrument in hand." % k.call("interact"),
 				"ok": func(): return j != null and (main.held == "tester" or _found_all(j))}
 			var test := {"id": "test", "text": "Prove it and make the call",
 				"how": "Open up the engine and run the tests the work order names. Then Make the call on the work order.",
@@ -996,7 +996,7 @@ func walk_pages(id: String) -> Array:
 					["CLOSE (ESC)", "Back to the plane."]]]]
 		"mailorder":
 			return [
-				["book_mast", "MAIL ORDER", "Anything in the book, from the hangar.", [
+				["book_mast", "MAIL ORDER", "Anything in the book, from the parts table.", [
 					["ARRIVES", "When you need it."],
 					["COSTS", "25% over shelf price."],
 					["USE IT", "When the town's shed doesn't have it."]]],
@@ -1004,7 +1004,7 @@ func walk_pages(id: String) -> Array:
 					["OWNED", "Tools you already have."]]],
 				["", "WHICH TOOL DOES WHAT", "Buy a tool when a job needs it.", _tool_guide()]]
 		"kit":
-			return [["sheet", "THE RED TOOLBOX", "Test instruments, by the nose of every plane.", [
+			return [["sheet", "THE HANGAR TOOLBOX", "Test instruments, in the hangar.", [
 				["TAKE ONE", "Its tests appear on the parts it fits."],
 				["ONE AT A TIME", "Take the one the work order asks for."]]]]
 		"work":
@@ -1014,7 +1014,7 @@ func walk_pages(id: String) -> Array:
 					["RIGHT", "Parts and materials it still needs."]]],
 				["work_roll", "YOUR TOOL ROLL", "Pick the tool for the piece.", [
 					["CHOOSE", "Mouse wheel, or 1-9."],
-					["GREYED", "Not owned yet, or still in the red toolbox."]]],
+					["GREYED", "Not owned yet, or still in the hangar toolbox."]]],
 				["work_scene", "DO THE WORK", "Hold the mouse on a piece.", [
 					["TAKE APART", "Loosen, remove, lift off."],
 					["STUCK?", "H shows every step you can do now."]]],
@@ -1044,7 +1044,7 @@ func walk_pages(id: String) -> Array:
 				["STALE GAS", "Drain it first."]]]]
 		"parts_table":
 			return [["sheet", "PARTS ON HAND", "Everything you carry, laid out.", [
-				["MORE", "PARTS shed, or mail order from the hangar."]]]]
+				["MORE", "PARTS shed, or mail order at the hangar parts table."]]]]
 	return []
 
 
@@ -1054,7 +1054,7 @@ func _tool_guide() -> Array:
 		["RATCHET", "Most bolts: plugs, wheels, starter, mags."],
 		["PLIERS", "Safety wire and cotter pins."],
 		["TORQUE", "The final turn on plugs and prop bolts."],
-		["INSTRUMENTS", "Tester, timing light, fabric tester: red toolbox."]]
+		["INSTRUMENTS", "Tester, timing light, fabric tester: hangar toolbox."]]
 
 
 ## Screen rectangle of what a walkthrough page points at (empty: nothing, the card sits centered).

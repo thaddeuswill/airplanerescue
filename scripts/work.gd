@@ -229,7 +229,7 @@ func _build_toolbar() -> void:
 
 
 ## A tool you can use here: your hands, a hand tool in your roll, or the one test instrument in
-## your hand (main.held). The instruments stay in the red toolbox by the plane until you take one.
+## your hand (main.held). The instruments stay in the hangar toolbox until you take one.
 func usable(t: String) -> bool:
 	if t == "hand":
 		return true
@@ -242,7 +242,7 @@ func usable(t: String) -> bool:
 func _where(t: String) -> String:
 	if not main.tools.has(t):
 		return "%s: not in your roll yet. Buy it at a parts counter or from the hangar catalog." % TOOLS[t]
-	return "%s: in the red toolbox by the plane. Go take it in hand." % TOOLS[t]
+	return "%s: in the hangar toolbox. Go and take it in hand there." % TOOLS[t]
 
 
 func _pick_tool(t: String) -> void:
@@ -444,7 +444,7 @@ func _out_of(e: Dictionary) -> String:
 	var item: String = e.get("uses", "")
 	if item == "" or main.inventory.get(item, 0) > 0:
 		return ""
-	return "Out of %s. Buy it at a parts shed, or mail-order it from the hangar TOOLS box." % item.to_lower()
+	return "Out of %s. Buy it at a parts shed, or mail-order it from the hangar parts table." % item.to_lower()
 
 
 func _unmet(e: Dictionary) -> String:
@@ -747,7 +747,7 @@ func _gui_input(ev: InputEvent) -> void:
 				main.sound.sfx("deny")
 			elif a.tool != tool:
 				note = ("Use the %s for that%s." % [TOOLS[a.tool],
-					"" if usable(a.tool) else (" (in the red toolbox by the plane)" if main.tools.has(a.tool) else " (not in your roll yet)")]) if main.guide("medium") else "Wrong tool for that."
+					"" if usable(a.tool) else (" (in the hangar toolbox)" if main.tools.has(a.tool) else " (not in your roll yet)")]) if main.guide("medium") else "Wrong tool for that."
 				main.sound.sfx("deny")
 			elif a.has("range"):
 				_pull(e, a)
@@ -1184,7 +1184,7 @@ func _draw_hover(e: Dictionary) -> void:
 	elif a.verb != "":
 		how = "%s  [%s%s]" % [_verb_text(e, a.verb), TOOLS[a.tool], ", click fast: keep the needle in the green" if a.has("range") else ", hold" if a.hold > 0 else ""]
 		if not usable(a.tool):
-			how += "  - " + ("take it from the red toolbox by the plane" if main.tools.has(a.tool) else "not in your roll yet")
+			how += "  - " + ("take it from the hangar toolbox" if main.tools.has(a.tool) else "not in your roll yet")
 			bad = true
 	elif not main.guide("medium"):
 		how = "Not yet." if st[e.id] != "done" and a.why != "" else "Nothing to do here."

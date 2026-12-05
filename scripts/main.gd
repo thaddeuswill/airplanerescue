@@ -3309,7 +3309,7 @@ func _process(delta: float) -> void:
 			"shop": _open_shop()
 			"radio": _open_radio()
 			"map": _open_travel()
-			"toolbox": _open_toolbox()
+			"toolbox": _open_kit()  # the hangar toolbox: your instruments, and the mail-order catalog from there
 			"kit": _open_kit()
 			"truck": _open_truck()
 			"parts_table": _open_parts_table()
@@ -5507,8 +5507,9 @@ func _open_parts_table() -> void:
 		if inventory[k] > 0:
 			rows.append(["%s  x%d" % [k, inventory[k]]])
 	if rows.is_empty():
-		rows.append(["Nothing yet. Buy parts at the PARTS shed, or mail-order tools and materials from the hangar."])
+		rows.append(["Nothing yet. Buy parts at the PARTS shed, or mail-order tools and materials below."])
 	rows.append(["At the plane, open the work scene and pick the new part up off the bench to fit it."])
+	rows.append(["Need a tool or supplies? Order them by mail (25% over shelf price).", "Mail order", func(): _open_toolbox(), true])
 	_open_panel("Parts on hand", rows)
 
 
@@ -5802,7 +5803,7 @@ func _price(id: String) -> int:
 
 # ---------- test instruments: one in hand at a time ----------
 
-## The test instruments. Hand tools ride in your roll; these live in the red toolbox by the plane,
+## The test instruments. Hand tools ride in your roll; these live in the hangar toolbox,
 ## and only the one in your hand works: its tests show up on the parts it fits, nothing else does.
 ## (docs/quick-specs/engine-bay-proposal-2026-11-14.md, tool-gating.)
 const INSTRUMENTS := ["tester", "timing", "punch"]
@@ -6044,7 +6045,7 @@ func _open_catalog(title: String, town: String, sections: Array, note := "") -> 
 	player.frozen = true
 
 
-## The hangar's TOOLS box: what you own, and a mail-order catalog for what you don't.
+## The mail-order catalog (opened from the hangar parts table): what you own, and a catalog for what you don't.
 const STATE := {"Wichita": "Kan.", "Omaha": "Neb.", "Dallas": "Tex.", "Chicago": "Ill.", "Billings": "Mont.", "Miami": "Fla.",
 	"New York": "N.Y.", "Seattle": "Wash.", "Portland": "Ore.", "Atlanta": "Ga.", "Nashville": "Tenn.", "Bangor": "Me.",
 	"Los Angeles": "Calif.", "Phoenix": "Ariz.", "Las Vegas": "Nev.", "Albuquerque": "N.M.", "Denver": "Colo.",
@@ -6057,7 +6058,7 @@ func _roll_note() -> String:
 
 func _open_toolbox() -> void:
 	tutorial.walk("mailorder")  # first time here: a walkthrough of this menu (tutorial.gd)
-	_open_catalog("Mail-order catalog", "Mail order from the hangar: 25% over shelf price, here when you need it",
+	_open_catalog("Mail-order catalog", "Mail order from the parts table: 25% over shelf price, here when you need it",
 		_supply_sections(SUPPLIES.keys(), true), _roll_note())
 
 
@@ -7049,13 +7050,7 @@ func _build_plane(job: Dictionary) -> void:
 		plane.rotation = Vector3(SIT_PITCH, PI / 2, 0)  # nose down the runway (-X), resting back on the tailwheel
 		plane.position = Vector3(0, MAIN_Z * sin(SIT_PITCH), 8)  # keeps the main tires on the ground
 	world.add_child(plane)
-	# Your red toolbox, set down on the ground by the nose wherever the plane sits. The test
-	# instruments live in it: you walk over and take one in hand (see _open_kit).
-	var level := Node3D.new()
-	level.rotation.x = -SIT_PITCH  # undo the sit pitch: the box stands on the ground, not tilted
-	plane.add_child(level)
-	model(level, "toolbox", Vector3(-1.9, 0, -1.6), 0.8, Vector3(0, PI / 2, 0), tmat("toolbox_red", Color.WHITE, 1.5))
-	interactable(level, Vector3(-1.9, 0.45, -1.6), Vector3(1.0, 0.9, 1.0), "kit")
+	# No toolbox by the plane (Thad, 2026-12-05): the test instruments are taken from the hangar toolbox (see _open_toolbox).
 	# FlightGear J-3 Cub (GPL, real scale: 10.65 m span). Model faces -X with wings along Z;
 	# turned so the nose is -Z. Plane origin = between the main tires on the ground.
 	# Probed parts (plane space): tyres x=Â±0.9 z=0, nose z=-1.33, cowl z -1.16..-0.69,

@@ -395,7 +395,7 @@ func actions(part: Dictionary) -> Array:
 			missing.append(a[0])
 	# Only the work you have the tools for (E1). Easy says, quietly, what would open more.
 	if missing.size() > 0 and main.guide("easy"):
-		var with: Array = missing.map(func(t): return ("the %s (red toolbox)" if main.tools.has(t) else "a %s (not in your roll yet)") % Work.TOOLS[t].to_lower())
+		var with: Array = missing.map(func(t): return ("the %s (hangar toolbox)" if main.tools.has(t) else "a %s (not in your roll yet)") % Work.TOOLS[t].to_lower())
 		out.append({"text": "More work here with " + " or ".join(with) + ".", "do": "", "ok": false, "hint": true})
 	return out
 

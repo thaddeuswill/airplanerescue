@@ -628,6 +628,8 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 - ~~**README controls are out of date** (says M for the manual; it's N).~~ Fixed 2026-12-04 (README now says N; the `manual.gd` line too). Acceptance: README matches
   the bindings.
 
+- ~~**T2. No red toolbox by the plane** (Thad, 2026-12-05).~~ Removed from the world. Test instruments are taken from the hangar toolbox; the mail-order catalog moved to the hangar parts table. Text in the lessons, manual, work scenes and README updated. Self-test tutorials 1-3 and regress --quick pass.
+
 ## Process items
 
 (None. Requests to change how we work go here and are decided between iterations.)

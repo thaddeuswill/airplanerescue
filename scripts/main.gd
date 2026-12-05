@@ -3283,6 +3283,7 @@ func _process(delta: float) -> void:
 	if ferry:
 		return  # the ferry flight drives its own prompt
 	prompt.text = ""
+	_fade_markers()
 	if panel:
 		cross.set_live(false)
 		_light_marker("")
@@ -5497,11 +5498,14 @@ func _rebuild_parts_table() -> void:
 			box(_parts_table, Vector3(0.34, 0.22, 0.26), Vector3(x, 0.11, z), tmat("workbench_top", Color(0.9, 0.75, 0.55), 2.0))
 		var l := Label3D.new()
 		l.text = ("%s x%d" % [k, inventory[k]]) if inventory[k] > 1 else k
-		l.font_size = 22
-		l.pixel_size = 0.004
+		l.font_size = 26
+		l.pixel_size = 0.0038
 		l.outline_size = 8
+		l.width = 140.0  # audit A2: a label is narrower than its slot (0.68 m), and long names wrap upward
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.position = Vector3(x, 0.42 + (i % 2) * 0.2, z)  # staggered so neighbors don't overlap
+		l.position = Vector3(x, 0.4 + (i % 2) * 0.3, z)  # staggered so neighbors don't overlap
 		_parts_table.add_child(l)
 
 
@@ -5547,7 +5551,8 @@ func _refresh_markers() -> void:
 			open = true  # the run-up still waits here
 		# "?" (not looked at yet) on Easy and Medium; "!" (written up, not fixed) on every difficulty:
 		# you wrote it up, so it's your own note, not a hint, and it stays until the job's done.
-		m.visible = open or (guide("medium") and not job.checked.has(z))
+		m.set_meta("shown", open or (guide("medium") and not job.checked.has(z)))
+		m.visible = m.get_meta("shown")
 		if open:
 			m.text = "!"
 			m.modulate = Color(1.0, 0.55, 0.15)
@@ -5590,6 +5595,18 @@ func _marker_sprite(sprite_name: String, stops: Array, pixel: float) -> Sprite3D
 
 
 const MARKER_REACH := 6.0  # meters
+const MARKER_SHOWN := 30.0  # meters: farther off the markers are screen-sized dots piled on a small plane (audit A5)
+
+
+## Hides the markers while the plane is too far away for them to tell the spots apart.
+func _fade_markers() -> void:
+	if not plane or not current_job:
+		return
+	var d: float = player.cam.global_position.distance_to(plane.global_position)
+	for z in ZONES:
+		var m: Label3D = plane.get_node_or_null("marker_" + z)
+		if m and m.has_meta("shown"):
+			m.visible = m.get_meta("shown") and d < MARKER_SHOWN
 var _lit_zone := ""
 
 

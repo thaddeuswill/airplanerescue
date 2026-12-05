@@ -3833,7 +3833,11 @@ func _update_hud() -> void:
 		and not is_instance_valid(_menu_cam) and not is_instance_valid(_loader)
 	var checking: bool = preflight.wanted()  # the checklist card draws itself (preflight.gd)
 	var has_lines: bool = _log_list.get_child_count() > 0 or _log_now.visible
-	_log.visible = has_lines and (checking or Time.get_ticks_msec() < _log_until)
+	_log.visible = has_lines and (checking or Time.get_ticks_msec() < _log_until) and not (panel is CatalogUI)
+	# Audit 2026-12-05: the log sat on top of the cash figure. With the cash showing it steps left of it.
+	var log_shift: float = -190.0 if cash_label.visible else 0.0
+	_log.offset_right = -16.0 + log_shift
+	_log.offset_left = -376.0 + log_shift
 	quest.visible = hud.visible
 	_tracker_box.visible = hud.visible  # the badge row: in the world only, never over a sheet, job or cockpit
 	if _tracker_name_t > 0.0:

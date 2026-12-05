@@ -3283,6 +3283,7 @@ func _process(delta: float) -> void:
 	if ferry:
 		return  # the ferry flight drives its own prompt
 	prompt.text = ""
+	_fade_markers()
 	if panel:
 		cross.set_live(false)
 		_light_marker("")
@@ -3833,7 +3834,11 @@ func _update_hud() -> void:
 		and not is_instance_valid(_menu_cam) and not is_instance_valid(_loader)
 	var checking: bool = preflight.wanted()  # the checklist card draws itself (preflight.gd)
 	var has_lines: bool = _log_list.get_child_count() > 0 or _log_now.visible
-	_log.visible = has_lines and (checking or Time.get_ticks_msec() < _log_until)
+	_log.visible = has_lines and (checking or Time.get_ticks_msec() < _log_until) and not (panel is CatalogUI)
+	# Audit 2026-12-05: the log sat on top of the cash figure. With the cash showing it steps left of it.
+	var log_shift: float = -190.0 if cash_label.visible else 0.0
+	_log.offset_right = -16.0 + log_shift
+	_log.offset_left = -376.0 + log_shift
 	quest.visible = hud.visible
 	_tracker_box.visible = hud.visible  # the badge row: in the world only, never over a sheet, job or cockpit
 	if _tracker_name_t > 0.0:
@@ -5493,11 +5498,14 @@ func _rebuild_parts_table() -> void:
 			box(_parts_table, Vector3(0.34, 0.22, 0.26), Vector3(x, 0.11, z), tmat("workbench_top", Color(0.9, 0.75, 0.55), 2.0))
 		var l := Label3D.new()
 		l.text = ("%s x%d" % [k, inventory[k]]) if inventory[k] > 1 else k
-		l.font_size = 22
-		l.pixel_size = 0.004
+		l.font_size = 26
+		l.pixel_size = 0.0038
 		l.outline_size = 8
+		l.width = 140.0  # audit A2: a label is narrower than its slot (0.68 m), and long names wrap upward
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.position = Vector3(x, 0.42 + (i % 2) * 0.2, z)  # staggered so neighbors don't overlap
+		l.position = Vector3(x, 0.4 + (i % 2) * 0.3, z)  # staggered so neighbors don't overlap
 		_parts_table.add_child(l)
 
 
@@ -5543,7 +5551,8 @@ func _refresh_markers() -> void:
 			open = true  # the run-up still waits here
 		# "?" (not looked at yet) on Easy and Medium; "!" (written up, not fixed) on every difficulty:
 		# you wrote it up, so it's your own note, not a hint, and it stays until the job's done.
-		m.visible = open or (guide("medium") and not job.checked.has(z))
+		m.set_meta("shown", open or (guide("medium") and not job.checked.has(z)))
+		m.visible = m.get_meta("shown")
 		if open:
 			m.text = "!"
 			m.modulate = Color(1.0, 0.55, 0.15)
@@ -5586,6 +5595,18 @@ func _marker_sprite(sprite_name: String, stops: Array, pixel: float) -> Sprite3D
 
 
 const MARKER_REACH := 6.0  # meters
+const MARKER_SHOWN := 30.0  # meters: farther off the markers are screen-sized dots piled on a small plane (audit A5)
+
+
+## Hides the markers while the plane is too far away for them to tell the spots apart.
+func _fade_markers() -> void:
+	if not plane or not current_job:
+		return
+	var d: float = player.cam.global_position.distance_to(plane.global_position)
+	for z in ZONES:
+		var m: Label3D = plane.get_node_or_null("marker_" + z)
+		if m and m.has_meta("shown"):
+			m.visible = m.get_meta("shown") and d < MARKER_SHOWN
 var _lit_zone := ""
 
 
@@ -7231,6 +7252,7 @@ func tmat(tex: String, tint := Color.WHITE, scale := 0.5) -> StandardMaterial3D:
 	var m: StandardMaterial3D = mat(tint)
 	m.albedo_texture = load("res://textures/%s.png" % tex)
 	m.uv1_triplanar = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC  # audit 2026-12-05: ground and runway stay sharp at a low angle
 	m.uv1_scale = Vector3.ONE * scale
 	if tex in METALS:  # worn metal: 0.42..0.6, with a real metallic response
 		m.roughness = 0.6

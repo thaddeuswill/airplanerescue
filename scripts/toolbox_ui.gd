@@ -10,13 +10,19 @@ const Catalog := preload("res://scripts/catalog.gd")
 const Work := preload("res://scripts/work.gd")
 const ORDER := ["drawer_hand_tools", "drawer_wrenches", "drawer_test_instruments", "drawer_shop_supplies"]
 const PIC := Vector2(1000, 600)
-const FRONT_H := 96.0  # the painted drawer front along the top of every picture
+const CHEST_PX := 1024.0  # the chest texture is square; these are its drawer fronts in its own pixels
+const CHEST_FACE_X := 28.0
+const CHEST_TOP := 100.0
+const CHEST_H := 198.0
+const CHEST_GAP := 14.0
+const SLIDE_TIME := 0.38  # seconds for a drawer to slide out or back in
 
 var main  # the game: tools, inventory, held, INSTRUMENTS, SUPPLIES
 var drawers := {}
 var drawer := ""  # the open drawer, or "" for the closed stack
 var message := ""
 var _view: Control
+var _tween: Tween
 
 
 func setup(game) -> void:
@@ -35,11 +41,14 @@ func _ready() -> void:
 	_rebuild()
 
 
-## Opens a drawer by name (used by the tests); "" shuts it.
-func open_drawer(name: String) -> void:
-	drawer = name
+## Opens a drawer by name ("" shuts it). With `animate` the drawer slides out of the chest, or back in.
+func open_drawer(name: String, animate := true) -> void:
 	message = ""
-	_rebuild()
+	if name == "" and drawer != "" and animate:
+		_slide_in()
+		return
+	drawer = name
+	_rebuild(animate and name != "")
 
 
 func _name(id: String) -> String:
@@ -56,9 +65,11 @@ func owned(id: String) -> bool:
 	return main.tools.has(id) if _is_tool(id) else int(main.inventory.get(id, 0)) > 0
 
 
-func _rebuild() -> void:
+func _rebuild(animate := false) -> void:
 	if not is_inside_tree():
 		return
+	if is_instance_valid(_tween):
+		_tween.kill()
 	if is_instance_valid(_view):
 		_view.queue_free()
 	_view = Control.new()
@@ -69,7 +80,7 @@ func _rebuild() -> void:
 	if drawer == "":
 		_build_closed(area)
 	else:
-		_build_open(area)
+		_build_open(area, animate)
 	Style.scale_text(_view)
 
 
@@ -88,49 +99,99 @@ func _heading(text: String, area: Vector2) -> void:
 	_view.add_child(close)
 
 
-## The closed toolbox: the four drawer fronts stacked, each one a button.
+## Where the chest picture sits on screen: a square, centred under the heading.
+func _chest_rect(area: Vector2) -> Rect2:
+	var side := maxf(120.0, minf(area.y - 140.0, area.x - 80.0))
+	return Rect2(Vector2((area.x - side) / 2.0, 62.0), Vector2(side, side))
+
+
+## One drawer front on the chest, in screen pixels.
+func _front_rect(chest: Rect2, i: int) -> Rect2:
+	var k := chest.size.x / CHEST_PX
+	return Rect2(chest.position + Vector2(CHEST_FACE_X, CHEST_TOP + i * (CHEST_H + CHEST_GAP)) * k, Vector2(CHEST_PX - 2.0 * CHEST_FACE_X, CHEST_H) * k)
+
+
+func _chest_picture(chest: Rect2) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = load("res://textures/toolbox/toolbox_drawers_texture.png")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.position = chest.position
+	pic.size = chest.size
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
+
+
+## The closed toolbox: the chest, with a button over each of the four drawer fronts.
 func _build_closed(area: Vector2) -> void:
 	_heading("THE HANGAR TOOLBOX", area)
-	var w := minf(area.x - 120.0, 880.0)
-	var h := w * FRONT_H / PIC.x
-	h = minf(h, (area.y - 150.0) / 4.0 - 14.0)
-	w = h * PIC.x / FRONT_H
-	var left := (area.x - w) / 2.0
-	var top := 70.0 + maxf(0.0, (area.y - 150.0 - 4.0 * (h + 14.0)) / 2.0)
+	var chest := _chest_rect(area)
+	_view.add_child(_chest_picture(chest))
 	for i in ORDER.size():
-		var name: String = ORDER[i]
-		var tex := load("res://textures/toolbox/%s.png" % name) as Texture2D
-		var front := AtlasTexture.new()
-		front.atlas = tex
-		front.region = Rect2(0, 0, PIC.x, FRONT_H)
-		var pic := TextureRect.new()
-		pic.texture = front
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_SCALE
-		pic.position = Vector2(left, top + i * (h + 14.0))
-		pic.size = Vector2(w, h)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_view.add_child(pic)
-		var b := _hotspot(Rect2(pic.position, pic.size))
-		b.tooltip_text = String(drawers[name].title)
-		b.pressed.connect(open_drawer.bind(name))
+		var b := _hotspot(_front_rect(chest, i))
+		b.tooltip_text = String(drawers[ORDER[i]].title)
+		b.pressed.connect(open_drawer.bind(ORDER[i]))
 		_view.add_child(b)
 	_footer("Click a drawer to pull it open.", area)
 
 
-## One drawer, pulled out: the picture with a button over every tool.
-func _build_open(area: Vector2) -> void:
-	_heading(String(drawers[drawer].title), area)
+## The drawer's picture, placed full-size.
+func _drawer_rect(area: Vector2) -> Rect2:
 	var s := minf((area.x - 60.0) / PIC.x, (area.y - 150.0) / PIC.y)
-	var origin := Vector2((area.x - PIC.x * s) / 2.0, 62.0)
+	return Rect2(Vector2((area.x - PIC.x * s) / 2.0, 62.0), PIC * s)
+
+
+## Where a drawer's picture starts from (and goes back to): its own front, same width, on the chest.
+func _drawer_home(area: Vector2) -> Rect2:
+	var front := _front_rect(_chest_rect(area), ORDER.find(drawer))
+	var k := front.size.x / PIC.x
+	return Rect2(front.position, PIC * k)
+
+
+func _drawer_picture() -> TextureRect:
 	var pic := TextureRect.new()
 	pic.texture = load("res://textures/toolbox/%s.png" % drawer)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_SCALE
-	pic.position = origin
-	pic.size = PIC * s
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
+
+
+## One drawer, pulled out: the picture with a button over every tool. With `animate` it first slides
+## out of its slot in the chest (the chest fades back as the drawer comes toward you).
+func _build_open(area: Vector2, animate: bool) -> void:
+	_heading(String(drawers[drawer].title), area)
+	var chest_pic := _chest_picture(_chest_rect(area))
+	_view.add_child(chest_pic)
+	var final := _drawer_rect(area)
+	var pic := _drawer_picture()
 	_view.add_child(pic)
+	if animate:
+		var home := _drawer_home(area)
+		pic.position = home.position
+		pic.size = home.size
+		pic.modulate.a = 0.0
+		chest_pic.modulate.a = 1.0
+		_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(pic, "position", final.position, SLIDE_TIME)
+		_tween.tween_property(pic, "size", final.size, SLIDE_TIME)
+		_tween.tween_property(pic, "modulate:a", 1.0, SLIDE_TIME * 0.5)
+		_tween.tween_property(chest_pic, "modulate:a", 0.0, SLIDE_TIME)
+		_tween.chain().tween_callback(_open_ready.bind(area))
+	else:
+		pic.position = final.position
+		pic.size = final.size
+		chest_pic.modulate.a = 0.0
+		_open_ready(area)
+
+
+## The tool buttons, tags and the way back: added once the drawer has finished sliding.
+func _open_ready(area: Vector2) -> void:
+	if drawer == "" or not is_instance_valid(_view):
+		return
+	var rect0 := _drawer_rect(area)
+	var s := rect0.size.x / PIC.x
+	var origin := rect0.position
 	for r in drawers[drawer].rects:
 		var id: String = r[0]
 		var rect := Rect2(origin + Vector2(r[1], r[2]) * s, Vector2(r[3], r[4]) * s)
@@ -162,6 +223,38 @@ func _build_open(area: Vector2) -> void:
 	back.pressed.connect(open_drawer.bind(""))
 	_view.add_child(back)
 	_footer(message if message != "" else "Click a tool. An instrument goes in your hand; click it again to put it back.", area, 270.0)
+	Style.scale_text(_view)
+
+
+## Slides the open drawer back into the chest, then shows the closed chest.
+func _slide_in() -> void:
+	var area := size if size.x >= 1 and size.y >= 1 else get_viewport_rect().size
+	if is_instance_valid(_tween):
+		_tween.kill()
+	if is_instance_valid(_view):
+		_view.queue_free()
+	_view = Control.new()
+	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_view)
+	_heading(String(drawers[drawer].title), area)
+	var chest_pic := _chest_picture(_chest_rect(area))
+	chest_pic.modulate.a = 0.0
+	_view.add_child(chest_pic)
+	var pic := _drawer_picture()
+	var final := _drawer_rect(area)
+	pic.position = final.position
+	pic.size = final.size
+	_view.add_child(pic)
+	var home := _drawer_home(area)
+	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_tween.tween_property(pic, "position", home.position, SLIDE_TIME)
+	_tween.tween_property(pic, "size", home.size, SLIDE_TIME)
+	_tween.tween_property(pic, "modulate:a", 0.0, SLIDE_TIME)
+	_tween.tween_property(chest_pic, "modulate:a", 1.0, SLIDE_TIME)
+	_tween.chain().tween_callback(func():
+		drawer = ""
+		_rebuild())
 
 
 func _footer(text: String, area: Vector2, left := 40.0) -> void:

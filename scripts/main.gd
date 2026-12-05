@@ -6767,6 +6767,25 @@ func _build_workbench(at: Vector3) -> void:
 	_icon3d("radio", set_at + Vector3(0, 0.6, 0))
 
 
+## The hangar toolbox: a red steel chest, plain on five sides, with the four-drawer face
+## (textures/toolbox/toolbox_drawers_texture.png, tools/draw_toolbox_texture.py) on the front, toward +Z.
+func _toolbox_chest(at: Vector3) -> void:
+	const SIZE := Vector3(0.9, 0.9, 0.55)
+	var body := box(world, SIZE, at + Vector3(0, SIZE.y / 2, 0), Color(0.58, 0.13, 0.1), true)
+	body.material_override = tmat("toolbox_red", Color(0.62, 0.7, 0.7), 1.5)  # worn paint on the plain sides
+	var face := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(SIZE.x, SIZE.y)
+	face.mesh = quad
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://textures/toolbox/toolbox_drawers_texture.png")
+	m.roughness = 0.5
+	m.metallic = 0.15
+	face.material_override = m
+	face.position = at + Vector3(0, SIZE.y / 2, SIZE.z / 2 + 0.003)
+	world.add_child(face)
+
+
 func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
 	# Quonset-hut model: open end faces +Z (the runway). Longest side is its depth;
 	# 15.8 m deep makes it 14 m wide and 7 m tall. Back wall sits near at.z - 7.2.
@@ -6777,7 +6796,7 @@ func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
 	const BACK := -7.0
 	box(world, Vector3(5, 2.4, 0.05), at + Vector3(-1.5, 2.0, BACK + 0.1), tmat("pegboard", Color.WHITE, 0.5))
 	decal(world, Vector2(4.2, 2.9), at + Vector3(0, 4.75, BACK + 0.08), "logo_ghost", Vector3.BACK)  # old paint above the pegboard
-	prop("toolbox", at + Vector3(-4.5, 0, BACK + 0.6), 1.1, tmat("toolbox_red", Color.WHITE, 1.5))  # drawers face +Z
+	_toolbox_chest(at + Vector3(-4.5, 0, BACK + 0.6))  # four drawers facing +Z; the old model has no UVs to carry a texture
 	interactable(world, at + Vector3(-4.5, 0.6, BACK + 1.0), Vector3(1.4, 1.2, 1.2), "toolbox")
 	_icon3d("toolbox", at + Vector3(-4.5, 1.7, BACK + 0.6))
 	_lamp(at + Vector3(-4.5, 2.6, BACK + 1.2))  # over the toolbox

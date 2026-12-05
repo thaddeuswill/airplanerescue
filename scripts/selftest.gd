@@ -2407,9 +2407,13 @@ func _toolbox_shots(prefix: String) -> void:
 	g.inventory["Cotter pin"] = 5
 	g._open_kit()
 	await _snap(prefix, "toolbox_0_closed", 0.5)
+	g.panel.open_drawer("drawer_wrenches")
+	await _snap(prefix, "toolbox_sliding_out", 0.17)  # part-way: the drawer is mid-slide
 	for dn in g.panel.drawers:
 		g.panel.open_drawer(dn)
-		await _snap(prefix, "toolbox_" + dn, 0.5)
+		await _snap(prefix, "toolbox_" + dn, 0.6)
+	g.panel.open_drawer("")
+	await _snap(prefix, "toolbox_sliding_in", 0.15)
 	g.panel.open_drawer("drawer_test_instruments")
 	g.panel._click("tester")
 	await _snap(prefix, "toolbox_tester_in_hand", 0.5)
@@ -2429,7 +2433,7 @@ func _press_shots(prefix: String, city: String, only := "") -> void:
 		["j_storm", "18.9", "rain", Vector3(-1.0, 0.1, 15.5), Vector3(-1.0, 1.4, 8)],
 		["k_night_rain", "22.5", "rain", Vector3(-4.0, 0.1, 12.5), Vector3(-1.0, 1.0, 8)],
 		["l_wheel", "17.8", "", Vector3(-0.2, 0.1, 10.8), Vector3(-0.4, 0.8, 8.2)],
-		["m_toolbox", "11.0", "", Vector3(-19.6, 1.0, -16.6), Vector3(-20.5, 0.55, -19.4)],
+		["m_toolbox", "11.0", "", Vector3(-20.1, 0.95, -18.0), Vector3(-20.5, 0.55, -19.4)],
 		["n_toolbox_wide", "11.0", "", Vector3(-17.0, 1.5, -14.5), Vector3(-20.5, 0.7, -19.4)],
 	]
 	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)

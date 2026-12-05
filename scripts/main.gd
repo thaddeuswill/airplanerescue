@@ -11,6 +11,7 @@ const Terrain := preload("res://scripts/terrain.gd")
 const Work := preload("res://scripts/work.gd")
 const CatalogUI := preload("res://scripts/catalog.gd")
 const RadioUI := preload("res://scripts/radio.gd")
+const ToolboxUI := preload("res://scripts/toolbox_ui.gd")
 const Gauge := preload("res://scripts/gauge.gd")
 const Updater := preload("res://scripts/updater.gd")
 const Chart := preload("res://scripts/chart.gd")
@@ -3321,7 +3322,7 @@ func _input(e: InputEvent) -> void:  # before the GUI, so Tab isn't eaten by foc
 		log_line("Noted in the playtest log.")
 	if is_instance_valid(_loader):  # the field is half built: no panels until it's done
 		return
-	if panel is CatalogUI or panel is RadioUI:  # full-screen sets: the pocket keys don't reach through them
+	if panel is CatalogUI or panel is RadioUI or panel is ToolboxUI:  # full-screen sets: the pocket keys don't reach through them
 		if panel is CatalogUI and e.is_action_pressed("wallet"):
 			panel.next_section(e.shift_pressed)
 			get_viewport().set_input_as_handled()
@@ -5812,23 +5813,27 @@ var held := ""  # the instrument in your hand ("" = none)
 
 func _open_kit() -> void:
 	tutorial.walk("kit")  # first time here: a walkthrough of this menu (tutorial.gd)
-	var rows := [["Your test instruments. Take one in hand; its tests show up on the parts it fits."]]
-	for t in INSTRUMENTS:
-		var name: String = SUPPLIES[t].name
-		if not tools.has(t):
-			rows.append(["%s: not in the box. Buy one at a parts counter or from the hangar catalog." % name])
-		elif held == t:
-			rows.append(["%s: in your hand." % name, "Put it back", func(): _hold(""), true])
-		else:
-			rows.append([name, "Take it", func(): _hold(t), true])
-	_open_panel("Toolbox", rows)
+	_close_panel()
+	var tb := ToolboxUI.new()
+	tb.setup(self)
+	tb.close_requested.connect(_close_panel)
+	ui.add_child(tb)
+	panel = tb
+	panel_closable = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player.frozen = true
 
 
-func _hold(t: String) -> void:
+## Put an instrument in your hand ("" puts it back). The toolbox screen stays open.
+func _take_in_hand(t: String) -> void:
 	held = t
 	sound.sfx("tray")
 	_say(("You've got the %s." % SUPPLIES[t].name.to_lower()) if t != "" else "Put it back in the box.")
 	_save_game()
+
+
+func _hold(t: String) -> void:
+	_take_in_hand(t)
 	_open_kit()
 
 

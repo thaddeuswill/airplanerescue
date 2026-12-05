@@ -2261,6 +2261,30 @@ func _scene_tests() -> bool:
 	ok = ok and g.held == "tester" and iw.usable("tester") and not iw.usable("timing")
 	g.held = ""
 	g._close_panel()
+	# The hangar toolbox screen: four drawers, every tool a button; an instrument toggles in your hand.
+	g.tools["timing"] = true
+	g._open_kit()
+	var tbx = g.panel
+	var tb_ok: bool = tbx.has_method("open_drawer") and tbx.drawers.size() == 4
+	for dn in tbx.drawers:
+		tbx.open_drawer(dn)
+		for r in tbx.drawers[dn].rects:
+			tb_ok = tb_ok and (g.SUPPLIES.has(r[0]) or Work.TOOLS.has(r[0])) and r[3] > 20 and r[4] > 20
+			tbx._click(r[0])  # every tool answers a click with a line of text
+			tb_ok = tb_ok and tbx.message != ""
+	g.held = ""
+	tbx._click("timing")
+	tb_ok = tb_ok and g.held == "timing"
+	tbx._click("timing")
+	tb_ok = tb_ok and g.held == ""
+	g.tools.erase("punch")
+	tbx._click("punch")
+	tb_ok = tb_ok and g.held == "" and tbx.message.contains("not in the box")
+	if not tb_ok:
+		print("TOOLBOX SCREEN: drawers or clicks failed")
+	ok = ok and tb_ok
+	g.held = ""
+	g._close_panel()
 	# Easy: the boss won't let you start what you know isn't ready, and nothing breaks.
 	g.difficulty = "easy"
 	var ej: Dictionary = fake.call(["pre_oil"])

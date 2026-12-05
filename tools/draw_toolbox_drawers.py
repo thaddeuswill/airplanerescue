@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the four hangar-toolbox drawers as 2D scene art: one PNG per drawer, every tool laid
 in a foam tray. Quiet: prints one summary line. Usage: tools/draw_toolbox_drawers.py [outdir]
-Default outdir: dist/toolbox. Size 1000x600 to match the work scenes (they are 1000 px wide)."""
+Default outdir: textures/toolbox; data/toolbox_drawers.json holds each tool's clickable rectangle. Size 1000x600 to match the work scenes (they are 1000 px wide)."""
+import json
 import math
 import random
 import sys
@@ -381,43 +382,51 @@ def silhouette_of(lay, grow=7):
     return a.point(lambda v: 255 if v > 16 else 0)
 
 
-def build(title, tools_list):
+def build(title, items):
+    """items: [(id, layer)]. Returns the picture and the clickable rectangles [id, x, y, w, h] in 1000x600 pixels."""
+    tools_list = [t for _, t in items]
     pockets = [silhouette_of(t) for t in tools_list]
     base = drawer_base(title, [lambda cd, p=p: cd.bitmap((0, 0), p.convert("1"), fill=255) for p in pockets])
     for t in tools_list:
         base.alpha_composite(tool_shadow(t, (4, 6), 5, 190))
         base.alpha_composite(t)
-    # gentle vignette so the eye stays on the tools
     vg = Image.new("L", base.size, 0)
     ImageDraw.Draw(vg).ellipse([-200 * S, 60 * S, (W + 200) * S, (H + 260) * S], fill=255)
     vg = vg.filter(ImageFilter.GaussianBlur(120 * S))
     dark = Image.new("RGBA", base.size, (0, 0, 0, 90))
     base.paste(dark, (0, 0), vg.point(lambda v: 255 - v))
-    return base.resize((W, H), Image.LANCZOS).convert("RGB")
+    rects = []
+    for ident, t in items:
+        x0, y0, x1, y1 = t.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+        x0, y0, x1, y1 = max(x0 // S, 0), max(y0 // S, 96), min(x1 // S + 1, W), min(y1 // S + 1, H)
+        rects.append([ident, x0, y0, x1 - x0, y1 - y0])
+    return base.resize((W, H), Image.LANCZOS).convert("RGB"), rects
 
 
 def drawers():
-    d1 = ("HAND TOOLS", [screwdriver(270, 470, -5), pliers(540, 250, -7), rag(840, 450, 14)])
-    d2 = ("WRENCHES", [ratchet(115, 245, 16), torque(110, 480, -6),
-                       socket(620, 200, 52), socket(745, 200, 46), socket(855, 200, 40),
-                       socket(640, 360, 34), socket(740, 360, 30), socket(825, 360, 26), socket(900, 360, 22)])
-    d3 = ("TEST INSTRUMENTS", [compression_tester(190, 270), timing_light(580, 250), fabric_tester(430, 490, -4)])
-    d4 = ("SHOP SUPPLIES", [safety_wire_spool(130, 230), cotter_pins(300, 190), dope_tin(560, 230),
-                            can(260, 420, 62, 150, (210, 60, 40), "PENETRANT", (40, 70, 140), -12, True),
-                            can(480, 440, 58, 130, (230, 190, 60), "AV OIL", (30, 30, 34), 6),
-                            can(700, 430, 48, 110, (200, 202, 208), "BRAKE FLUID", (190, 40, 30), -8),
-                            gasket_pack(830, 250)])
+    d1 = ("HAND TOOLS", [("screwdriver", screwdriver(270, 470, -5)), ("pliers", pliers(540, 250, -7)), ("rag", rag(840, 450, 14))])
+    d2 = ("WRENCHES", [("ratchet", ratchet(115, 245, 16)), ("torque", torque(110, 480, -6)),
+                       ("ratchet", socket(620, 200, 52)), ("ratchet", socket(745, 200, 46)), ("ratchet", socket(855, 200, 40)),
+                       ("ratchet", socket(640, 360, 34)), ("ratchet", socket(740, 360, 30)), ("ratchet", socket(825, 360, 26)), ("ratchet", socket(900, 360, 22))])
+    d3 = ("TEST INSTRUMENTS", [("tester", compression_tester(190, 270)), ("timing", timing_light(580, 250)), ("punch", fabric_tester(430, 490, -4))])
+    d4 = ("SHOP SUPPLIES", [("Safety wire", safety_wire_spool(130, 230)), ("Cotter pin", cotter_pins(300, 190)), ("Dope", dope_tin(560, 230)),
+                            ("Penetrant", can(260, 420, 62, 150, (210, 60, 40), "PENETRANT", (40, 70, 140), -12, True)),
+                            ("Aviation oil", can(480, 440, 58, 130, (230, 190, 60), "AV OIL", (30, 30, 34), 6)),
+                            ("Brake fluid", can(700, 430, 48, 110, (200, 202, 208), "BRAKE FLUID", (190, 40, 30), -8)),
+                            ("Gasket", gasket_pack(830, 250))])
     return {"drawer_hand_tools": d1, "drawer_wrenches": d2, "drawer_test_instruments": d3, "drawer_shop_supplies": d4}
 
 
 def main():
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "toolbox"
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "textures" / "toolbox"
     out.mkdir(parents=True, exist_ok=True)
-    n = 0
-    for name, (title, ts) in drawers().items():
-        build(title, ts).save(out / f"{name}.png")
-        n += 1
-    print(f"draw_toolbox_drawers: {n} drawers written to {out}")
+    data = {}
+    for name, (title, items) in drawers().items():
+        img, rects = build(title, items)
+        img.save(out / f"{name}.png")
+        data[name] = {"title": title, "rects": rects}
+    (ROOT / "data" / "toolbox_drawers.json").write_text(json.dumps(data, indent=1))
+    print(f"draw_toolbox_drawers: {len(data)} drawers written to {out} and data/toolbox_drawers.json")
 
 
 if __name__ == "__main__":

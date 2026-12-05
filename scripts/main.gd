@@ -6771,7 +6771,8 @@ func _build_workbench(at: Vector3) -> void:
 ## (textures/toolbox/toolbox_drawers_texture.png, tools/draw_toolbox_texture.py) on the front, toward +Z.
 func _toolbox_chest(at: Vector3) -> void:
 	const SIZE := Vector3(0.9, 0.9, 0.55)
-	var body := box(world, SIZE, at + Vector3(0, SIZE.y / 2, 0), Color(0.58, 0.13, 0.1), true)
+	const LIFT := 0.2  # the chest rides on casters
+	var body := box(world, SIZE, at + Vector3(0, LIFT + SIZE.y / 2, 0), Color(0.58, 0.13, 0.1), true)
 	body.material_override = tmat("toolbox_red", Color(0.62, 0.7, 0.7), 1.5)  # worn paint on the plain sides
 	var face := MeshInstance3D.new()
 	var quad := QuadMesh.new()
@@ -6779,11 +6780,44 @@ func _toolbox_chest(at: Vector3) -> void:
 	face.mesh = quad
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://textures/toolbox/toolbox_drawers_texture.png")
-	m.roughness = 0.5
+	m.roughness = 1.0  # the roughness map (tools/draw_toolbox_texture.py) sets it per pixel: chrome shiny, rubber dull
+	m.roughness_texture = load("res://textures/toolbox/toolbox_drawers_roughness.png")
 	m.metallic = 0.15
 	face.material_override = m
-	face.position = at + Vector3(0, SIZE.y / 2, SIZE.z / 2 + 0.003)
+	face.position = at + Vector3(0, LIFT + SIZE.y / 2, SIZE.z / 2 + 0.003)
 	world.add_child(face)
+	var rubber := mat(Color(0.08, 0.08, 0.09))
+	var chrome := mat(Color(0.78, 0.8, 0.84))
+	chrome.metallic = 0.8
+	chrome.roughness = 0.3
+	var fork_mat := mat(Color(0.5, 0.52, 0.56))
+	for sx in [-0.36, 0.36]:  # four casters: a fork under each corner and a rubber wheel with a chrome hub
+		for sz in [-0.18, 0.18]:
+			var c := at + Vector3(sx, 0, sz)
+			var fork := box(world, Vector3(0.08, 0.09, 0.1), c + Vector3(0, LIFT - 0.045, 0), Color.WHITE)
+			fork.material_override = fork_mat
+			var wheel := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.1
+			cm.bottom_radius = 0.1
+			cm.height = 0.07
+			cm.radial_segments = 16
+			wheel.mesh = cm
+			wheel.material_override = rubber
+			wheel.rotation.z = PI / 2.0  # axle along X, so it rolls toward you
+			wheel.position = c + Vector3(0, 0.1, 0)
+			world.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hm := CylinderMesh.new()
+			hm.top_radius = 0.045
+			hm.bottom_radius = 0.045
+			hm.height = 0.078
+			hm.radial_segments = 12
+			hub.mesh = hm
+			hub.material_override = chrome
+			hub.rotation.z = PI / 2.0
+			hub.position = wheel.position
+			world.add_child(hub)
 
 
 func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
@@ -6800,7 +6834,6 @@ func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
 	interactable(world, at + Vector3(-4.5, 0.6, BACK + 1.0), Vector3(1.4, 1.2, 1.2), "toolbox")
 	_icon3d("toolbox", at + Vector3(-4.5, 1.7, BACK + 0.6))
 	_lamp(at + Vector3(-4.5, 2.6, BACK + 1.2))  # over the toolbox
-	decal(world, Vector2(0.62, 0.44), at + Vector3(-4.03, 0.75, BACK + 0.6), "logo_decal", Vector3.RIGHT)
 	var drum_paint := [Color(0.45, 0.6, 0.85), Color(0.8, 0.35, 0.3), Color(0.5, 0.6, 0.45)]
 	for p in [Vector3(8.3, 0, -4), Vector3(9.0, 0, -3.2), Vector3(8.4, 0, -2.4), Vector3(-5.0, 0, 3)]:
 		prop("barrel_a", at + p, 0.9, tmat("galvanized_metal", drum_paint[r.randi() % 3], 2.0), r.randf() * TAU)

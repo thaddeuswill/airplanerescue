@@ -463,3 +463,11 @@ func _process(delta: float) -> void:
 			s += _crank_sample()
 		_pb.push_frame(Vector2(s, s))
 	_notes = _notes.filter(func(n): return n[4] - n[0] < n[2])
+
+
+## Let go of every stream on the way out, so the engine isn't left holding playbacks at exit.
+func shutdown() -> void:
+	for n in find_children("*", "AudioStreamPlayer", true, false) + [self]:
+		var pl := n as AudioStreamPlayer
+		pl.stop()
+		pl.stream = null

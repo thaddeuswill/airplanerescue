@@ -5314,6 +5314,11 @@ func _leave_cockpit() -> void:
 	_load_field(location, current_job)
 
 
+func _exit_tree() -> void:
+	if sound != null and is_instance_valid(sound):
+		sound.shutdown()
+
+
 func _quit_game() -> void:
 	if "--monkey" in OS.get_cmdline_user_args():  # the monkey test keeps running past a quit button
 		_quit_to_title()

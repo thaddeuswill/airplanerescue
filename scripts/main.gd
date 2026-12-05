@@ -7235,6 +7235,7 @@ func tmat(tex: String, tint := Color.WHITE, scale := 0.5) -> StandardMaterial3D:
 	var m: StandardMaterial3D = mat(tint)
 	m.albedo_texture = load("res://textures/%s.png" % tex)
 	m.uv1_triplanar = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC  # audit 2026-12-05: ground and runway stay sharp at a low angle
 	m.uv1_scale = Vector3.ONE * scale
 	if tex in METALS:  # worn metal: 0.42..0.6, with a real metallic response
 		m.roughness = 0.6

@@ -630,6 +630,8 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 - ~~**T2. No red toolbox by the plane** (Thad, 2026-12-05).~~ Removed from the world. Test instruments are taken from the hangar toolbox; the mail-order catalog moved to the hangar parts table. Text in the lessons, manual, work scenes and README updated. Self-test tutorials 1-3 and regress --quick pass.
 
+- **A1-A5. Fixes from the 2026-12-05 visual audit** (`docs/AUDIT_2026-12-05.md`; player-test fixes, allowed under the freeze). A1 `carb_heat_cable` scene has no art (flat placeholder). A2 supply labels over the hangar parts table overlap and are tiny. A3 runway split by a vertical light/dark edge in the strip view (check real GPU). A4 hangar floor banding and hard shadow patch (check real GPU, Low preset). A5 "?" markers pile into one blob from the strip view. Acceptance: each frame re-shot and clean; self-test passes.
+
 ## Process items
 
 (None. Requests to change how we work go here and are decided between iterations.)

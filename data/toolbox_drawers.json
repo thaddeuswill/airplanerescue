@@ -1,0 +1,176 @@
+{
+ "drawer_hand_tools": {
+  "title": "HAND TOOLS",
+  "rects": [
+   [
+    "screwdriver",
+    66,
+    416,
+    471,
+    91
+   ],
+   [
+    "pliers",
+    294,
+    184,
+    406,
+    120
+   ],
+   [
+    "rag",
+    716,
+    345,
+    243,
+    210
+   ]
+  ]
+ },
+ "drawer_wrenches": {
+  "title": "WRENCHES",
+  "rects": [
+   [
+    "ratchet",
+    63,
+    132,
+    386,
+    173
+   ],
+   [
+    "torque",
+    90,
+    456,
+    459,
+    104
+   ],
+   [
+    "ratchet",
+    568,
+    148,
+    105,
+    105
+   ],
+   [
+    "ratchet",
+    699,
+    154,
+    93,
+    93
+   ],
+   [
+    "ratchet",
+    815,
+    160,
+    81,
+    81
+   ],
+   [
+    "ratchet",
+    606,
+    326,
+    69,
+    69
+   ],
+   [
+    "ratchet",
+    710,
+    330,
+    61,
+    61
+   ],
+   [
+    "ratchet",
+    799,
+    334,
+    53,
+    53
+   ],
+   [
+    "ratchet",
+    878,
+    338,
+    45,
+    45
+   ]
+  ]
+ },
+ "drawer_test_instruments": {
+  "title": "TEST INSTRUMENTS",
+  "rects": [
+   [
+    "tester",
+    46,
+    184,
+    368,
+    189
+   ],
+   [
+    "timing",
+    460,
+    211,
+    324,
+    242
+   ],
+   [
+    "punch",
+    364,
+    447,
+    396,
+    95
+   ]
+  ]
+ },
+ "drawer_shop_supplies": {
+  "title": "SHOP SUPPLIES",
+  "rects": [
+   [
+    "Safety wire",
+    66,
+    166,
+    215,
+    136
+   ],
+   [
+    "Cotter pin",
+    230,
+    150,
+    234,
+    90
+   ],
+   [
+    "Dope",
+    498,
+    168,
+    125,
+    125
+   ],
+   [
+    "Penetrant",
+    182,
+    375,
+    191,
+    90
+   ],
+   [
+    "Aviation oil",
+    413,
+    405,
+    157,
+    70
+   ],
+   [
+    "Brake fluid",
+    643,
+    399,
+    133,
+    62
+   ],
+   [
+    "Gasket",
+    750,
+    198,
+    161,
+    105
+   ]
+  ]
+ }
+}

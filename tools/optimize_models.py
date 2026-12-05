@@ -10,6 +10,9 @@ onto it (plain decimation scrambles Meshy's fragmented UVs). Exports
 import bpy, sys, os, re, glob
 import numpy as np
 from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from quiet import Report  # per-model lines go to logs/optimize_models_<date>.txt
+REPORT = Report("optimize_models")
 
 args = sys.argv[sys.argv.index("--") + 1:]
 src, dst = args[0], args[1]
@@ -72,8 +75,8 @@ for name, f in sorted(files.items()):
         out = os.path.join(dst, name + ".glb")
         bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="JPEG",
                                   export_jpeg_quality=85)
-        print(f"OPT {name}: {before:,} tris kept, textures <= {size}px, "
-              f"{os.path.getsize(f) / 1e6:.1f} MB -> {os.path.getsize(out) / 1e6:.1f} MB", flush=True)
+        REPORT.item(f"OPT {name}: {before:,} tris kept, textures <= {size}px, "
+              f"{os.path.getsize(f) / 1e6:.1f} MB -> {os.path.getsize(out) / 1e6:.1f} MB")
         continue
 
     low = high.copy(); low.data = high.data.copy(); low.name = name
@@ -160,8 +163,8 @@ for name, f in sorted(files.items()):
     out = os.path.join(dst, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="JPEG",
                               export_jpeg_quality=85)
-    print(f"OPT {name}: {before:,} -> {after:,} tris, baked={textured}, "
-          f"{os.path.getsize(f) / 1e6:.1f} MB -> {os.path.getsize(out) / 1e6:.1f} MB", flush=True)
+    REPORT.item(f"OPT {name}: {before:,} -> {after:,} tris, baked={textured}, "
+          f"{os.path.getsize(f) / 1e6:.1f} MB -> {os.path.getsize(out) / 1e6:.1f} MB")
 
     if preview:
         sc = bpy.context.scene
@@ -178,3 +181,4 @@ for name, f in sorted(files.items()):
         sc.render.resolution_x = sc.render.resolution_y = 420
         sc.render.filepath = os.path.join(preview, name + ".png")
         bpy.ops.render.render(write_still=True)
+REPORT.done("optimize_models")

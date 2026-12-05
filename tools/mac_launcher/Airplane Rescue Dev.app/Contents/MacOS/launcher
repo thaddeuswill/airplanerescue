@@ -1,0 +1,37 @@
+#!/bin/bash
+# Airplane Rescue (dev launcher): keeps ONE copy of the game source + Godot under
+# ~/Library/Application Support/AirplaneRescue, updates it on every launch, then plays.
+REPO="https://github.com/thaddeuswill/airplanerescue.git"
+GODOT_URL="https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip"
+BASE="$HOME/Library/Application Support/AirplaneRescue"
+LOG="$BASE/launcher.log"
+mkdir -p "$BASE"
+# Which branch to play: write a branch name into branch.txt in this folder to switch.
+BRANCH="$(cat "$BASE/branch.txt" 2>/dev/null)"
+[ -n "$BRANCH" ] || BRANCH="claude/festive-knuth-cgbha7"
+note() { osascript -e "display notification \"$1\" with title \"Airplane Rescue\"" >/dev/null 2>&1; }
+fail() { osascript -e "display dialog \"$1\" buttons {\"OK\"} with icon stop with title \"Airplane Rescue\"" >/dev/null 2>&1; exit 1; }
+{
+  echo "== $(date)"
+  if ! command -v git >/dev/null || ! git --version >/dev/null 2>&1; then
+    fail "Git is needed once. macOS will offer to install the Command Line Tools: accept, then open this app again."
+  fi
+  if [ ! -d "$BASE/game/.git" ]; then
+    note "First run: downloading the game (a few minutes)..."
+    git clone --depth 1 --branch "$BRANCH" "$REPO" "$BASE/game" || fail "Couldn't download the game. Check your internet. Log: $LOG"
+  else
+    git -C "$BASE/game" fetch --depth 1 origin "$BRANCH" && git -C "$BASE/game" reset --hard FETCH_HEAD || echo "update failed, playing what you have"
+  fi
+  if [ ! -x "$BASE/Godot.app/Contents/MacOS/Godot" ]; then
+    note "First run: downloading Godot..."
+    curl -fL -o "$BASE/godot.zip" "$GODOT_URL" && unzip -qo "$BASE/godot.zip" -d "$BASE" && rm -f "$BASE/godot.zip" \
+      || fail "Couldn't download Godot. Log: $LOG"
+    xattr -dr com.apple.quarantine "$BASE/Godot.app" 2>/dev/null
+  fi
+  # A fresh clone has no imported textures/models yet; this builds them (slow once, quick after).
+  if [ ! -d "$BASE/game/.godot/imported" ]; then note "First run: preparing textures and models (a few minutes)..."; fi
+  "$BASE/Godot.app/Contents/MacOS/Godot" --headless --path "$BASE/game" --import || echo "import reported errors"
+  "$BASE/Godot.app/Contents/MacOS/Godot" --headless --path "$BASE/game" --import || true
+} >>"$LOG" 2>&1
+[ -x "$BASE/Godot.app/Contents/MacOS/Godot" ] && [ -d "$BASE/game" ] || fail "Setup didn't finish. See $LOG"
+exec "$BASE/Godot.app/Contents/MacOS/Godot" --path "$BASE/game" >>"$LOG" 2>&1

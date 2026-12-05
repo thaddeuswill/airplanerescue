@@ -4,3 +4,4 @@ build/
 dist/
 _downloads/
 logs/
+__pycache__/

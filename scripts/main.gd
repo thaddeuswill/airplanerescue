@@ -6848,6 +6848,10 @@ func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
 	# The model's floor is uneven triangles the player's capsule could wedge into: walk on a flat slab instead.
 	var slab := box(world, Vector3(13.6, 0.12, 15.2), at + Vector3(0, 0.06, -0.2), Color.WHITE, true)
 	slab.visible = false
+	# The model's own floor texture has painted-in banding and a hard triangle (audit A4): lay concrete over it.
+	var floor_mat := tmat("concrete_oily", Color(0.88, 0.86, 0.82), 0.3)
+	floor_mat.roughness = 0.95
+	box(world, Vector3(13.4, 0.03, 15.0), at + Vector3(0, 0.10, -0.2), floor_mat)  # top at 0.115, just over the model floor (0.07-0.1)
 	const BACK := -7.0
 	box(world, Vector3(5, 2.4, 0.05), at + Vector3(-1.5, 2.0, BACK + 0.1), tmat("pegboard", Color.WHITE, 0.5))
 	decal(world, Vector2(4.2, 2.9), at + Vector3(0, 4.75, BACK + 0.08), "logo_ghost", Vector3.BACK)  # old paint above the pegboard

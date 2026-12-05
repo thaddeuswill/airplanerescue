@@ -222,6 +222,11 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0)
 			return
 	for a in args:
+		if a.begins_with("--toolbox-shots="):  # the hangar toolbox screen as the game draws it: closed, then each drawer
+			await _toolbox_shots(a.trim_prefix("--toolbox-shots="))
+			get_tree().quit(0)
+			return
+	for a in args:
 		if a.begins_with("--press-shots="):  # cinematic stills for store pages: no UI, low angles, set hours and weather
 			var spec := a.trim_prefix("--press-shots=").split(":")  # prefix[:city]
 			await _press_shots(spec[0], spec[1] if spec.size() > 1 else "Billings", spec[2] if spec.size() > 2 else "")
@@ -2393,6 +2398,23 @@ func _world_shots(prefix: String, cities: Array) -> void:
 
 ## Cinematic stills for the store page. Hides every 2D layer (HUD, prompts, markers) and flies the
 ## camera low around the plane at chosen hours and weathers. Run at 1920x1080. Screenshots only; no game change.
+func _toolbox_shots(prefix: String) -> void:
+	g.tools["tester"] = true
+	g.tools["timing"] = true
+	g.tools["ratchet"] = true
+	g.inventory["Gasket"] = 4
+	g.inventory["Safety wire"] = 5
+	g.inventory["Cotter pin"] = 5
+	g._open_kit()
+	await _snap(prefix, "toolbox_0_closed", 0.5)
+	for dn in g.panel.drawers:
+		g.panel.open_drawer(dn)
+		await _snap(prefix, "toolbox_" + dn, 0.5)
+	g.panel.open_drawer("drawer_test_instruments")
+	g.panel._click("tester")
+	await _snap(prefix, "toolbox_tester_in_hand", 0.5)
+
+
 func _press_shots(prefix: String, city: String, only := "") -> void:
 	var shots := [
 		["a_golden_hero", "17.8", "", Vector3(-1.5, 0.1, 13.5), Vector3(-1.8, 1.2, 8)],

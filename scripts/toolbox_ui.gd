@@ -135,13 +135,8 @@ func _build_open(area: Vector2) -> void:
 		var id: String = r[0]
 		var rect := Rect2(origin + Vector2(r[1], r[2]) * s, Vector2(r[3], r[4]) * s)
 		var have := owned(id)
-		if not have:
-			var dim := ColorRect.new()  # not owned: greyed out
-			dim.color = Color(0.1, 0.11, 0.13, 0.58)
-			dim.position = rect.position
-			dim.size = rect.size
-			dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_view.add_child(dim)
+		if not have and _is_tool(id):
+			_tag(rect, "NOT OWNED", Color("8A2A22"), Catalog.CREAM, 92.0)
 		if main.held == id:
 			var ring := Panel.new()
 			ring.position = rect.position - Vector2(3, 3)
@@ -178,13 +173,13 @@ func _footer(text: String, area: Vector2, left := 40.0) -> void:
 	_view.add_child(l)
 
 
-func _tag(rect: Rect2, text: String, bg: Color, fg: Color) -> void:
+func _tag(rect: Rect2, text: String, bg: Color, fg: Color, width := 56.0) -> void:
 	var l := Style.label(text, "title", Style.SIZE_SM, 800)
 	l.add_theme_color_override("font_color", fg)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Catalog._flat(bg, 4))
 	p.add_child(l)
-	p.position = Vector2(rect.end.x - 56, rect.end.y - 24)
+	p.position = Vector2(rect.end.x - width, rect.end.y - 24)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.add_child(p)
 

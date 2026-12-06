@@ -68,6 +68,27 @@ func height(x: float, z: float) -> float:
 	return h
 
 
+## The height of the ground mesh itself at x, z: the same two triangles per cell that build() makes, so a prop seated with this
+## touches the rendered surface. height() is the smooth field the mesh samples every CELL; between samples they differ.
+func surface_height(x: float, z: float) -> float:
+	var n := int(SIZE / CELL)
+	var fx := (x + SIZE / 2) / CELL
+	var fz := (z + SIZE / 2) / CELL
+	var i := clampi(int(floorf(fx)), 0, n - 1)
+	var j := clampi(int(floorf(fz)), 0, n - 1)
+	var u := fx - i
+	var v := fz - j
+	var x0 := -SIZE / 2 + i * CELL
+	var z0 := -SIZE / 2 + j * CELL
+	var h00 := height(x0, z0)
+	var h10 := height(x0 + CELL, z0)
+	var h01 := height(x0, z0 + CELL)
+	if u + v <= 1.0:
+		return h00 + (h10 - h00) * u + (h01 - h00) * v
+	var h11 := height(x0 + CELL, z0 + CELL)
+	return h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
+
+
 ## 0..1 tree density: groves and open clearings rather than an even sprinkle.
 func grove(x: float, z: float) -> float:
 	return smoothstep(-0.1, 0.45, groves.get_noise_2d(x, z))

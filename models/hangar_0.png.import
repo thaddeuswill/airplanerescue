@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://h7tsw8baencp"
-path="res://.godot/imported/hangar_0.png-369744d6198d2ddb6312268d065199d3.ctex"
+path.bptc="res://.godot/imported/hangar_0.png-369744d6198d2ddb6312268d065199d3.bptc.ctex"
+path.astc="res://.godot/imported/hangar_0.png-369744d6198d2ddb6312268d065199d3.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "db9ff118222e96662dd8aabd3bee1b5d"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://models/hangar_0.png"
-dest_files=["res://.godot/imported/hangar_0.png-369744d6198d2ddb6312268d065199d3.ctex"]
+dest_files=["res://.godot/imported/hangar_0.png-369744d6198d2ddb6312268d065199d3.bptc.ctex", "res://.godot/imported/hangar_0.png-369744d6198d2ddb6312268d065199d3.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

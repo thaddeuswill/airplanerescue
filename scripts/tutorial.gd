@@ -543,6 +543,8 @@ func start_tour() -> void:
 
 
 func _tour_next() -> void:
+	if not is_instance_valid(_tour):  # a second press on the last page, before the tour card is freed
+		return
 	main.sound.sfx("click")
 	_tour_i += 1
 	if _tour_i >= _tour_pages().size():
@@ -605,6 +607,8 @@ func _tour_layout() -> void:
 
 
 func _draw_tour() -> void:
+	if not is_instance_valid(_tour) or _tour_i >= _tour_pages().size():  # one last redraw after the tour ended
+		return
 	var t := _target()
 	var dim := Color(0, 0, 0, 0.55)
 	if t.size == Vector2.ZERO:

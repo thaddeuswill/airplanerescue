@@ -1315,6 +1315,16 @@ func _edge_tests() -> bool:
 	# 0. Update version compare: numeric per part, missing parts are 0.
 	var ok: bool = Updater.newer("1.10.0", "1.9.3") and Updater.newer("0.9.1", "0.9") \
 		and not Updater.newer("0.9.0", "0.9.0") and not Updater.newer("0.8.9", "0.9.0")
+	# 0a. The tour's last page: a second NEXT before the card is freed, and a redraw after the tour ended,
+	#     must do nothing (the monkey bot found both raising script errors, 2026-12-06).
+	var tut_before = g.tut.duplicate(true)
+	g.tut.tour = false
+	g.tutorial.start_tour()
+	for _i in g.tutorial._tour_pages().size() + 1:
+		g.tutorial._tour_next()
+	g.tutorial._draw_tour()
+	ok = ok and not is_instance_valid(g.tutorial._tour)
+	g.tut = tut_before
 	# 0b. Release check: offers a newer release's setup from this repo; ignores older ones and
 	#     anything not hosted on the repo's own release downloads.
 	var up = Updater.new()

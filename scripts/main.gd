@@ -38,8 +38,8 @@ const CITIES := {
 }
 # grass/wheat: how many grass cards to scatter
 const REGIONS := {
-	"plains": {"tex": "ground_grass", "ground": Color(0.45, 0.62, 0.3), "prop": "tree", "count": 800, "grass": 14000, "wheat": 4000},
-	"forest": {"tex": "ground_forest", "ground": Color(0.28, 0.45, 0.22), "prop": "pine", "count": 2000, "grass": 9000, "wheat": 0},
+	"plains": {"tex": "ground_grass", "ground": Color(0.45, 0.62, 0.3), "prop": "tree", "count": 1800, "grass": 14000, "wheat": 4000},
+	"forest": {"tex": "ground_forest", "ground": Color(0.28, 0.45, 0.22), "prop": "pine", "count": 3500, "grass": 9000, "wheat": 0},
 	"desert": {"tex": "dirt_red", "ground": Color(0.82, 0.68, 0.45), "prop": "cactus", "count": 400, "grass": 1500, "wheat": 0},
 	"snow": {"tex": "ground_snow", "ground": Color(0.92, 0.94, 0.97), "prop": "snowpine", "count": 1000, "grass": 0, "wheat": 0},
 }
@@ -180,7 +180,7 @@ const WHY := {
 }
 # Southeast and Midwest: fields cut out of solid woods.
 const THICK_WOODS := ["Atlanta", "Nashville", "Miami", "Wichita", "Omaha", "Chicago", "Fargo", "Minneapolis"]
-const HERO_TREES := 150  # full-detail trees around a field in the woods
+const HERO_TREES := 250  # full-detail trees around a field in the woods
 const WOODS_TREES := 80000  # 100x the plains count. Canopies already touch at this density, so it's also the cap
 # How you find each fault. Seen on the walk-around (clue = what you notice at that spot), or only
 # heard/felt on the run-up from the cockpit. magneto and spark_plugs are here for saves made
@@ -6946,14 +6946,15 @@ func _scatter(region: Dictionary, r: RandomNumberGenerator) -> void:
 		var h := r.randf_range(3.0, 6.0)
 		match region.prop:
 			"tree":
-				var kind: String = TREE_SPLIT.keys()[r.randi() % TREE_SPLIT.size()]
-				var tree := prop(kind, pos, r.randf_range(5.5, 9.0), null, r.randf() * TAU, "trunk")
+				var kind: String = TREE_KINDS[r.randi() % TREE_KINDS.size()]
+				var tree := prop(kind, pos, r.randf_range(7.3, 18.0), null, r.randf() * TAU, "trunk")
 				tree.set_meta("tree", true)
-				_paint_tree(tree, TREE_SPLIT[kind], Color.WHITE.darkened(r.randf() * 0.25))
 				_near_only(tree, 240.0 if thick else 420.0)
-			"pine":  # shortcut: code-built cones until a plain (snowless) pine model exists
-				cones.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * h), pos))
-				_trunk(pos)
+			"pine":  # Quaternius pines near the field; the code-built cones (`_woods`) fill the distance
+				var pine_kind: String = PINE_KINDS[r.randi() % PINE_KINDS.size()]
+				var plain_pine := prop(pine_kind, pos, r.randf_range(7.4, 25.0), null, r.randf() * TAU, "trunk")
+				plain_pine.set_meta("tree", true)
+				_near_only(plain_pine, 240.0 if thick else 420.0)
 			"snowpine":
 				var pine := prop("tree_pine_snow_a", pos, r.randf_range(6.0, 11.0), null, r.randf() * TAU, "trunk")
 				pine.set_meta("tree", true)
@@ -7030,7 +7031,7 @@ func _woods(region: Dictionary, r: RandomNumberGenerator) -> void:
 		var key := Vector2i(floori(pos.x / 100.0), floori(pos.z / 100.0))
 		if not blocks.has(key):
 			blocks[key] = []
-		blocks[key].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(5.0, 9.0)), pos))
+		blocks[key].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(10.0, 18.0)), pos))
 		placed += 1
 	var conifer: bool = region.prop != "tree"
 	var look := tmat("foliage", Color.WHITE)
@@ -7334,46 +7335,9 @@ func prop(name: String, at: Vector3, size: float, look: Material, yaw := 0.0, co
 	return m
 
 
-const TREE_SPLIT := {"tree_broadleaf_a": 0.33, "tree_broadleaf_b": 0.12, "tree_broadleaf_c": 0.42}  # trunk share of height
-var _tree_shader: Shader
-
-## The tree models come untextured as one mesh: bark below `split` of the height, leaves above.
-func _paint_tree(m: Node3D, split: float, tint: Color) -> void:
-	if not _tree_shader:
-		_tree_shader = Shader.new()
-		_tree_shader.code = """
-shader_type spatial;
-uniform sampler2D bark : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_enable;
-uniform float y0;
-uniform float h = 1.0;
-uniform float split = 0.3;
-uniform vec3 tint = vec3(1.0);
-varying vec3 lp;
-void vertex() {
-	lp = VERTEX;
-	float s = smoothstep(split, 1.0, (VERTEX.y - y0) / h);  // canopy sways, trunk stays put
-	vec3 w = MODEL_MATRIX[3].xyz;
-	VERTEX.xz += vec2(sin(TIME * 1.1 + w.x * 0.3), cos(TIME * 0.9 + w.z * 0.3)) * 0.012 * h * s;
-}
-void fragment() {
-	float t = (lp.y - y0) / h;
-	vec3 b = texture(bark, vec2(lp.x + lp.z, lp.y) * 6.0).rgb;
-	vec3 l = texture(leaves, (lp.xz + lp.y) * 5.0).rgb * tint;
-	ALBEDO = mix(b, l, smoothstep(split - 0.03, split + 0.03, t));
-	ROUGHNESS = 0.9;
-}"""
-	var bounds: AABB = m.get_meta("bounds")
-	var sm := ShaderMaterial.new()
-	sm.shader = _tree_shader
-	sm.set_shader_parameter("bark", load("res://textures/bark.png"))
-	sm.set_shader_parameter("leaves", load("res://textures/foliage.png"))
-	sm.set_shader_parameter("y0", bounds.position.y)
-	sm.set_shader_parameter("h", bounds.size.y)
-	sm.set_shader_parameter("split", split)
-	sm.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = sm
+## The broadleaf and pine models are the Quaternius Stylized Nature MegaKit (CC0): they carry their own bark and leaf materials.
+const TREE_KINDS: Array[String] = ["tree_broadleaf_a", "tree_broadleaf_b", "tree_broadleaf_c"]
+const PINE_KINDS: Array[String] = ["tree_pine_a", "tree_pine_b"]
 
 
 ## Scatter `count` crossed-quad cards of textures/<tex>.png (grass, wheat) as one MultiMesh.

@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3vjjmicxmsnb"
-path="res://.godot/imported/decal_fuel_stain.png-d1ceb28579f2dda4ad42be95e1e01748.ctex"
+path.bptc="res://.godot/imported/decal_fuel_stain.png-d1ceb28579f2dda4ad42be95e1e01748.bptc.ctex"
+path.astc="res://.godot/imported/decal_fuel_stain.png-d1ceb28579f2dda4ad42be95e1e01748.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/decal_fuel_stain.png"
-dest_files=["res://.godot/imported/decal_fuel_stain.png-d1ceb28579f2dda4ad42be95e1e01748.ctex"]
+dest_files=["res://.godot/imported/decal_fuel_stain.png-d1ceb28579f2dda4ad42be95e1e01748.bptc.ctex", "res://.godot/imported/decal_fuel_stain.png-d1ceb28579f2dda4ad42be95e1e01748.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

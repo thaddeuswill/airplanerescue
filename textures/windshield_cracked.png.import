@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmafen6l1p034"
-path="res://.godot/imported/windshield_cracked.png-2b3dee75a8174b7bc567390ce2189c67.ctex"
+path.bptc="res://.godot/imported/windshield_cracked.png-2b3dee75a8174b7bc567390ce2189c67.bptc.ctex"
+path.astc="res://.godot/imported/windshield_cracked.png-2b3dee75a8174b7bc567390ce2189c67.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/windshield_cracked.png"
-dest_files=["res://.godot/imported/windshield_cracked.png-2b3dee75a8174b7bc567390ce2189c67.ctex"]
+dest_files=["res://.godot/imported/windshield_cracked.png-2b3dee75a8174b7bc567390ce2189c67.bptc.ctex", "res://.godot/imported/windshield_cracked.png-2b3dee75a8174b7bc567390ce2189c67.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

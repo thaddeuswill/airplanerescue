@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://be4tsqtmlodxv"
-path="res://.godot/imported/trim_metal.png-91bf1c717b6bcf3ac2914f4e59e5d634.ctex"
+path.bptc="res://.godot/imported/trim_metal.png-91bf1c717b6bcf3ac2914f4e59e5d634.bptc.ctex"
+path.astc="res://.godot/imported/trim_metal.png-91bf1c717b6bcf3ac2914f4e59e5d634.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/trim_metal.png"
-dest_files=["res://.godot/imported/trim_metal.png-91bf1c717b6bcf3ac2914f4e59e5d634.ctex"]
+dest_files=["res://.godot/imported/trim_metal.png-91bf1c717b6bcf3ac2914f4e59e5d634.bptc.ctex", "res://.godot/imported/trim_metal.png-91bf1c717b6bcf3ac2914f4e59e5d634.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

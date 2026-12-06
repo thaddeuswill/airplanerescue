@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bn8nyhhmoghx7"
-path="res://.godot/imported/barn_boards.png-b16d5ca1a5d21795704ee3edc1d0654e.ctex"
+path.bptc="res://.godot/imported/barn_boards.png-b16d5ca1a5d21795704ee3edc1d0654e.bptc.ctex"
+path.astc="res://.godot/imported/barn_boards.png-b16d5ca1a5d21795704ee3edc1d0654e.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/barn_boards.png"
-dest_files=["res://.godot/imported/barn_boards.png-b16d5ca1a5d21795704ee3edc1d0654e.ctex"]
+dest_files=["res://.godot/imported/barn_boards.png-b16d5ca1a5d21795704ee3edc1d0654e.bptc.ctex", "res://.godot/imported/barn_boards.png-b16d5ca1a5d21795704ee3edc1d0654e.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

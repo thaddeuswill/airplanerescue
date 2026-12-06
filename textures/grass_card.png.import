@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxg0am0gowq56"
-path="res://.godot/imported/grass_card.png-8f7a312eba6e5f01b30c809ae091a67a.ctex"
+path.bptc="res://.godot/imported/grass_card.png-8f7a312eba6e5f01b30c809ae091a67a.bptc.ctex"
+path.astc="res://.godot/imported/grass_card.png-8f7a312eba6e5f01b30c809ae091a67a.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/grass_card.png"
-dest_files=["res://.godot/imported/grass_card.png-8f7a312eba6e5f01b30c809ae091a67a.ctex"]
+dest_files=["res://.godot/imported/grass_card.png-8f7a312eba6e5f01b30c809ae091a67a.bptc.ctex", "res://.godot/imported/grass_card.png-8f7a312eba6e5f01b30c809ae091a67a.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

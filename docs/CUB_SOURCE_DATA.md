@@ -10,7 +10,9 @@ Anything not listed here is still missing; see the end.
 | Wing chord (constant) | 5 ft 3 in (63 in) | both; Piper J3-50 skeleton drawing |
 | Wing area incl. ailerons | 178.5 sq ft; aspect ratio 6.96 | both |
 | Airfoil | USA-35B; coordinates in `reference/private/usa35b_lednicer.dat` (UIUC). Max thickness 11.6% at 30% chord (checked); the sheet's stated camber does not match its own points (computed 3.2% at 30%) | Piper manuals; UIUC database |
-| Wing root incidence | 2 deg (owner's manual p.11); the J3-50 drawing legend appears to read 2-1/2 deg but the scan is too blurry to trust | owner's manual |
+| Wing root incidence | 2 deg on the J3C-65 (owner's manual p.11). The 1939 J3-50 skeleton drawing says 2-1/2 deg at the wing root (read from the high-resolution scan). Different model and year; use 2 deg for our J3C-65 | owner's manual; J3-50 drawing |
+| Dihedral (design) | 45 minutes (0 deg 45') on the front spar, 1 deg on the rear spar. The legend reads 45' with the minute mark, which also agrees with the Trainer manual's 2-3/8 in string check (about 0.65 deg over the semispan) | J3-50 drawing legend; service manual p.3 |
+| Semispan | 211-1/4 in (17 ft 7-1/4 in), so span 422-1/2 in = 35 ft 2-1/2 in, exactly the manual figure | J3-50 drawing |
 | Dihedral check | string tip to tip over the front spar: 2-3/8 in vertical at the front edge of the center section (later models); 4-1/4 in measured from the fuselage front-spar fitting (earlier models) | Service manual p.3 |
 | Washout | rear spar "dihedral" set with a 3/8 in spacer on a 30 in level at the rib by the aileron's outer end. Derived angle about 0.7 deg (atan 0.375/30); not stated in degrees by Piper | Service manual p.3 |
 | Overall length | 22 ft 4-1/2 in with engine (J3C-65); 22 ft 2-3/4 in (Cub Trainer J3, 1941) | owner's manual p.11; service manual p.vi |
@@ -18,7 +20,7 @@ Anything not listed here is still missing; see the end.
 | Wheel tread | 71 in static; tires 8.00 x 4; tailwheel 2.00 x 6 | both |
 | Wing leading edge to axle centerline | 2-1/2 in | both |
 | Axle centerline to tail post | 15 ft 7-1/2 in | both |
-| Stabilizer | span 9 ft 6 in (half 57 in); area 15.1 sq ft (two sides; 14.65 in the Trainer manual) | owner's manual; J3-50 drawing |
+| Stabilizer | span 9 ft 6 in (half 57 in; J3-50 drawing also gives 18-5/8 in and 26-13/16 in plan dimensions on the stabilizer/elevator, which I have not assigned to a part); area 15.1 sq ft (two sides; 14.65 in the Trainer manual) | owner's manual; J3-50 drawing |
 | Elevator area | 11.7 sq ft (Trainer manual 10.64) | both |
 | Fin / rudder | fin 4.7 sq ft (Trainer 4.02); rudder 6.55 sq ft, 4 ft 5-7/8 in high | both |
 | Ailerons | chord 13-1/4 in; span 8 ft 6-1/8 in; 9.6 sq ft each | both |
@@ -35,3 +37,12 @@ Fuselage cross-sections by station; cowl outline; wing tip, stabilizer and rudde
 and angles; gear leg geometry; ground attitude angle (the game uses 0.197 rad from the current model, not a manual).
 The Cub Trainer manual's assembly drawings (pp.21-29) and the Piper J3-50 skeleton drawing show these outlines but
 carry no readable dimensions at the scan quality we have. A higher-resolution scan of the J3-50 drawing would help.
+
+## J3-50 skeleton drawing (Piper, P.B. Jr., 3-8-39): what the high-resolution copy added
+Plan view: wing chord 63 in; aileron 13-1/2 in chord and 102-1/8 in long (the span dimension appears to include the
+aileron only, matching 8 ft 6-1/8 in); stabilizer half-span 57 in. Side view: overall length 22 ft 4-1/2 in; the tail
+shows 20-1/2 in and 30 in vertical dimensions (not yet assigned to the fin, stabilizer or rudder); the bottom line reads
+76 in and 13 in (probably the propeller diameter and its ground clearance; unconfirmed); a 14 degree angle is marked at
+the main gear (what it measures is unconfirmed). Front view: tread 71 in. The drawing is dated 1939 and is for the
+J3-50, so the engine installation and cowl differ from our C85-12. The fuselage tube-frame outline in the side and plan
+views is usable as a shape reference once scaled to the sourced length and span.

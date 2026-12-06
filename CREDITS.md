@@ -22,8 +22,14 @@ Rendered by `tools/prep_audio.py`, no recording: straw. Wind, engine, birds and 
 - Poly Haven (polyhaven.com): sky (Kloppenheim 06, Pure Sky), Concrete Floor Worn 001, Weathered Brown Planks, Wood Planks Grey, Red Brick
 - ambientCG (ambientcg.com): Gravel023, Gravel025, Ground109, PaintedMetal012, PaintedMetal004, CorrugatedSteel007A, CorrugatedSteel009, Leather038, PaintedWood003, PaintedWood009C
 
-## AI-generated content
-Disclosed in `docs/PROVENANCE.md`: the 3D models other than the Cub (Meshy, paid plan), the work-scene, catalog and manual art, and part icons and the remaining textures (Claude Design). Code is written with Claude Code. Procedural art is drawn by the scripts in `tools/`.
+## AI-generated content (store disclosure wording)
+Pre-generated, made during development and shipped as files:
+- 2D art: the work-scene, catalog and manual pictures, the icons and the remaining textures were generated with Claude Design, then reviewed and placed by hand.
+- 3D models: the props, parts, buildings and vehicle (barrels, crates, trees, cacti, hangar, parts shed, fuel truck, repair parts) were generated with Meshy on a paid plan, then decimated and reviewed by hand.
+- Code: written with Claude Code, reviewed and checked by deterministic headless tests.
+- Procedural art drawn by the scripts in `tools/`.
+
+Nothing is generated while the game runs: no runtime AI, no language models, no AI dialogue, voice or audio. The Piper J-3 Cub model is human-made (FlightGear J3Cub, GPLv3) and is being replaced before the paid release. Full table: `docs/PROVENANCE.md`; store answers: `docs/STORE_DISCLOSURE.md`.
 
 ## Fonts
 - Yellowtail by Astigmatic, Apache License 2.0 (`fonts/LICENSE-Yellowtail.txt`)

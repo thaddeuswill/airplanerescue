@@ -1,4 +1,4 @@
-# Asset provenance (answered by Thad 2026-12-06; remaining NEEDs listed at the end)
+# Asset provenance (confirmed by Thad 2026-12-06; commercial rights confirmed for every AI-made group; open items at the end)
 
 Purpose: Steam's AI-content survey, the itch page, `CREDITS.md` and clean IP records. Sources named in the Evidence
 column are files in this repo. Nothing here is guessed; unknowns say NEED.
@@ -6,8 +6,8 @@ column are files in this repo. Nothing here is guessed; unknowns say NEED.
 | Asset group | Where | Origin | Evidence | Open |
 |---|---|---|---|---|
 | Piper J-3 Cub model | `models/plane_cub.glb` | Human-made, third party: FlightGear J3Cub (Don Lavelle, David Megginson, Jim Wilson), **GPLv3** | `CREDITS.md`, `DEV_NOTES.md` | **Decision: replace the Cub before a paid release** (GPLv3). Until it is replaced the download must carry the GPL text and the model source in `models_raw/j3cub_fg/`. Backlog R2 |
-| Part, building, vehicle, prop, tree and cactus models | `models/*.glb` | AI-generated (Meshy), decimated by `tools/optimize_models.py` | `MODELS.md`, `README.md`, `DEV_NOTES.md` | Paid Meshy plan (Thad): commercial use cleared. Keep the plan receipt/date with the records. Open: any Kenney/Quaternius models in `models/` |
-| Work-scene art (317 images), catalog and manual figures | `textures/work/`, `textures/manual/`, `textures/catalog/` | AI-made with Claude Design only (Thad) | `DEV_NOTES.md`, `ART_PROMPTS.md` | none |
+| Part, building, vehicle, prop, tree and cactus models | `models/*.glb` | AI-generated (Meshy), decimated by `tools/optimize_models.py` | `MODELS.md`, `README.md`, `DEV_NOTES.md` | Paid Meshy plan (Thad): private, customer-owned, commercial rights confirmed. Keep the plan receipt/date with the records. Open: any Kenney/Quaternius models in `models/` |
+| Work-scene art (317 images), catalog and manual figures | `textures/work/`, `textures/manual/`, `textures/catalog/` | AI-made with Claude Design only, reviewed and integrated by hand (Thad); commercial rights confirmed | `DEV_NOTES.md`, `ART_PROMPTS.md` | none |
 | Carb heat scene art | `textures/work/carb_heat_*.png` | Procedural (script) | `tools/draw_carb_heat.py` | none; code written with Claude |
 | Toolbox drawer art, 3D toolbox texture and roughness | `textures/toolbox/` | Procedural (script) | `tools/draw_toolbox_*.py` | none |
 | Tiling and PBR textures | `textures/*.png` | CC0, Poly Haven and ambientCG (round 2); earlier 256 px set | `CREDITS.txt` | Textures not in `CREDITS.txt` (round-1 set, `plane_body`, `ground_grass`, `runway_asphalt`, `ghost_signs`, logo art, night sky, part icons): AI-made with the same tool (Thad) |
@@ -18,7 +18,8 @@ column are files in this repo. Nothing here is guessed; unknowns say NEED.
 | Synthesized sounds | `scripts/sound.gd` | Procedural | code | none |
 | Fonts | `fonts/` | Open licenses | `CREDITS.md` | none |
 | Game text (radio, owners, squawks, job text) | `data/`, `scripts/` | Partly AI-assisted | `DEV_NOTES.md` ("Thad may rewrite") | NEED: how much Thad rewrote by hand |
-| Game code | `scripts/` | AI-assisted (Claude Code), directed and reviewed by Thad | git history | Steam does not count code tools; say it anyway on the page |
+| Game code | `scripts/` | AI-assisted (Claude Code), reviewed and tested by deterministic headless tests | git history | Steam does not count code tools; say it anyway on the page |
+| Runtime AI | none | No LLM, NPC dialogue, generated voice or generated audio in the shipped game | code | none |
 | Mechanical values | `JOBS_ATA.md`, `data/c85_*.json` | FAA and Continental documents, paraphrased | `CLAUDE.md` | none |
 
 ## Still open

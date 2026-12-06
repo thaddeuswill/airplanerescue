@@ -7102,6 +7102,10 @@ func _woods(region: Dictionary, r: RandomNumberGenerator) -> void:
 		var pos := Vector3(r.randf_range(-400, 400), 0, r.randf_range(-400, 400))
 		if _kept_clear(pos) or pos.length() < 45 or absf(pos.z - 14) < 18 or terrain.in_water(pos.x, pos.z) or terrain.slope(pos.x, pos.z) > 0.45:
 			continue
+		if terrain.has_biome:  # inside the valley the map decides: crowns only over woodland and ridge, never on meadow, road or the glidepath
+			var bc: int = terrain.biome_class(pos.x, pos.z)
+			if bc != Terrain.Biome.NONE and (bc == Terrain.Biome.MEADOW or bc == Terrain.Biome.ROAD or bc == Terrain.Biome.EXCLUSION or terrain.biome_clear(pos.x, pos.z) < 0.5 or terrain.near_road(pos.x, pos.z, 6.0)):
+				continue
 		pos.y = terrain.height(pos.x, pos.z) - 0.1
 		var key := Vector2i(floori(pos.x / 100.0), floori(pos.z / 100.0))
 		if not blocks.has(key):

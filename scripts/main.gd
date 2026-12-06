@@ -6960,9 +6960,11 @@ func _scatter(region: Dictionary, r: RandomNumberGenerator) -> void:
 				var roll := r.randf()
 				if roll < 0.7:  # tall saguaros, one or two arms
 					var kind := "cactus_a" if roll < 0.4 else "cactus_b"
-					prop(kind, pos, r.randf_range(3.0, 6.0), null, r.randf() * TAU, "trunk").set_meta("tree", true)
+					var saguaro := prop(kind, pos, r.randf_range(3.0, 6.0), null, r.randf() * TAU, "trunk")
+					saguaro.set_meta("tree", true)
+					_near_only(saguaro, 320.0)  # audit M6: 13k triangles each, 400 of them; far ones are specks
 				else:  # low barrel-cactus clump
-					prop("cactus_c", pos, r.randf_range(1.0, 1.8), null, r.randf() * TAU)
+					_near_only(prop("cactus_c", pos, r.randf_range(1.0, 1.8), null, r.randf() * TAU), 160.0)
 				if r.randf() < 0.5:
 					var s := r.randf_range(0.6, 1.4)
 					_crag(Vector3(pos.x + 3, terrain.height(pos.x + 3, pos.z + 2) - 0.2, pos.z + 2), s, s * 1.1, Color(0.95, 0.75, 0.6), r)
@@ -7005,6 +7007,8 @@ func _scatter(region: Dictionary, r: RandomNumberGenerator) -> void:
 func _near_only(m: Node3D, reach: float) -> void:
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = reach
+		mi.visibility_range_end_margin = reach * 0.08  # fades out instead of popping
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 ## The woods behind the hero trees: low-poly crowns in 100 m blocks, so off-screen blocks cost

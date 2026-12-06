@@ -18,6 +18,13 @@ All audio below is CC0 (public domain) from OpenGameArt.org. `tools/prep_audio.p
 
 Rendered by `tools/prep_audio.py`, no recording: straw. Wind, engine, birds and small cues are synthesized in `scripts/sound.gd`.
 
+## Textures and sky (CC0)
+- Poly Haven (polyhaven.com): sky (Kloppenheim 06, Pure Sky), Concrete Floor Worn 001, Weathered Brown Planks, Wood Planks Grey, Red Brick
+- ambientCG (ambientcg.com): Gravel023, Gravel025, Ground109, PaintedMetal012, PaintedMetal004, CorrugatedSteel007A, CorrugatedSteel009, Leather038, PaintedWood003, PaintedWood009C
+
+## AI-generated content
+Disclosed in `docs/PROVENANCE.md`: the 3D models other than the Cub (Meshy, paid plan), the work-scene, catalog and manual art, and part icons and the remaining textures (Claude Design). Code is written with Claude Code. Procedural art is drawn by the scripts in `tools/`.
+
 ## Fonts
 - Yellowtail by Astigmatic, Apache License 2.0 (`fonts/LICENSE-Yellowtail.txt`)
 - Big Shoulders Display, SIL Open Font License (`fonts/OFL-BigShouldersDisplay.txt`)

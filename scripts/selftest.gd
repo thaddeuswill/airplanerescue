@@ -1351,10 +1351,10 @@ func _edge_tests() -> bool:
 	up.available.connect(func(v, _n): offered.append(v))
 	var release = func(tag: String, url: String) -> PackedByteArray:
 		return JSON.stringify({"tag_name": tag, "body": "", "assets": [{"name": url.get_file(), "browser_download_url": url}]}).to_utf8_buffer()
-	var good: String = Updater.ASSET_PREFIX + "v9.9.9/AirplaneRescue-9.9.9-setup.exe"
+	var good: String = Updater.ASSET_PREFIX + "v9.9.9/AirplaneRescue-9.9.9" + Updater.asset_suffix()
 	up._on_latest(HTTPRequest.RESULT_SUCCESS, 200, [], release.call("v9.9.9", good))
 	up._on_latest(HTTPRequest.RESULT_SUCCESS, 200, [], release.call("v0.0.1", good.replace("9.9.9", "0.0.1")))
-	up._on_latest(HTTPRequest.RESULT_SUCCESS, 200, [], release.call("v9.9.9", "https://evil.example/AirplaneRescue-9.9.9-setup.exe"))
+	up._on_latest(HTTPRequest.RESULT_SUCCESS, 200, [], release.call("v9.9.9", "https://evil.example/AirplaneRescue-9.9.9" + Updater.asset_suffix()))
 	up._on_latest(HTTPRequest.RESULT_SUCCESS, 404, [], PackedByteArray())
 	ok = ok and offered == ["9.9.9"] and up.setup_url == good
 	up.queue_free()

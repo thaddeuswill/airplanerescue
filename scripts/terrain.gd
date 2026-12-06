@@ -15,6 +15,7 @@ const SHAPES := {
 	"snow": {"near": 8.0, "far": 150.0, "ridged": true, "mesa": false, "top": "ground_snow", "top_h": 18.0, "pond": false},
 }
 const WATER_Y := -0.6
+const GROUND_LAYER := 1 << 9  # physics layer 10: the ground mesh only (it is also on layer 1)
 
 var shape: Dictionary
 var noise := FastNoiseLite.new()
@@ -24,10 +25,80 @@ var groves := FastNoiseLite.new()
 ## dirt, 1 = gravel. At most 10. The shader blends them over the grass, so the apron and the paths look walked on.
 var patches: Array = []
 var pond := Vector3.INF  # x, z, radius of a small pond, or INF for none
+var region := ""
+## The valley biome map (tools/generate_biome_map.py): data/biome_data.png holds the ground height (cm in R,G) and the distance to the
+## meadow/woodland boundary (B, x0.1 m); data/biome_map.png holds the class colours. Plains and forest fields use it inside +/-200 m.
+const BIOME_HALF := 200.0
+const BIOME_N := 512
+const BIOME_PX := BIOME_HALF * 2.0 / BIOME_N
+enum Biome { EXCLUSION, ROAD, MEADOW, WOODLAND, RIDGE, NONE = -1 }
+static var _bh := PackedFloat32Array()
+static var _be := PackedFloat32Array()
+static var _bc := PackedByteArray()
+static var _bimg: Image
+var has_biome := false
 
 
-func _init(region: String, seed_value: int) -> void:
-	shape = SHAPES[region]
+static func _load_biome() -> void:
+	if not _bh.is_empty():
+		return
+	var d := (load("res://data/biome_data.png") as Texture2D).get_image()
+	var c := (load("res://data/biome_map.png") as Texture2D).get_image()
+	_bimg = c
+	_bh.resize(BIOME_N * BIOME_N)
+	_be.resize(BIOME_N * BIOME_N)
+	_bc.resize(BIOME_N * BIOME_N)
+	var cols := [Color8(0, 0, 0), Color8(0xC8, 0xA9, 0x7E), Color8(0xE5, 0xC1, 0x58), Color8(0x2D, 0x6A, 0x4F), Color8(0x1B, 0x3B, 0x2B)]
+	for y in BIOME_N:
+		for x in BIOME_N:
+			var p := d.get_pixel(x, y)
+			_bh[y * BIOME_N + x] = (roundf(p.r * 255.0) * 256.0 + roundf(p.g * 255.0)) / 100.0
+			_be[y * BIOME_N + x] = roundf(p.b * 255.0) / 10.0
+			var q := c.get_pixel(x, y)
+			var best := 0
+			var bd := 9.0
+			for k in 5:
+				var dd: float = absf(q.r - cols[k].r) + absf(q.g - cols[k].g) + absf(q.b - cols[k].b)
+				if dd < bd:
+					bd = dd
+					best = k
+			_bc[y * BIOME_N + x] = best
+
+
+func _bsample(arr: PackedFloat32Array, x: float, z: float) -> float:
+	var fx := clampf((x + BIOME_HALF) / BIOME_PX - 0.5, 0.0, BIOME_N - 1.001)
+	var fz := clampf((z + BIOME_HALF) / BIOME_PX - 0.5, 0.0, BIOME_N - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var v := fz - j
+	var a := arr[j * BIOME_N + i]
+	var b := arr[j * BIOME_N + i + 1]
+	var c := arr[(j + 1) * BIOME_N + i]
+	var e := arr[(j + 1) * BIOME_N + i + 1]
+	return lerpf(lerpf(a, b, u), lerpf(c, e, u), v)
+
+
+## The biome class at x, z (Biome.NONE outside the +/-200 m map or on a field without one).
+func biome_class(x: float, z: float) -> int:
+	if not has_biome or absf(x) >= BIOME_HALF or absf(z) >= BIOME_HALF:
+		return Biome.NONE
+	return _bc[int((z + BIOME_HALF) / BIOME_PX) * BIOME_N + int((x + BIOME_HALF) / BIOME_PX)]
+
+
+## Metres to the nearest meadow/woodland boundary (0 where there is none).
+func biome_edge(x: float, z: float) -> float:
+	if not has_biome or absf(x) >= BIOME_HALF or absf(z) >= BIOME_HALF:
+		return 99.0
+	return _be[int((z + BIOME_HALF) / BIOME_PX) * BIOME_N + int((x + BIOME_HALF) / BIOME_PX)]
+
+
+func _init(region_name: String, seed_value: int) -> void:
+	shape = SHAPES[region_name]
+	region = region_name
+	has_biome = region_name == "plains" or region_name == "forest"
+	if has_biome:
+		_load_biome()
 	noise.seed = seed_value
 	noise.frequency = 0.0045
 	noise.fractal_octaves = 5
@@ -62,6 +133,10 @@ func height(x: float, z: float) -> float:
 			var s := t * 4.0
 			t = (floorf(s) + smoothstep(0.75, 1.0, s - floorf(s))) / 4.0
 		h = (t * amp + detail.get_noise_2d(x, z) * 1.2) * m
+	if has_biome:  # inside the valley the map is the ground; it eases back into the field's own hills over the last 35 m
+		var edge_w := 1.0 - smoothstep(BIOME_HALF - 35.0, BIOME_HALF, maxf(absf(x), absf(z)))
+		if edge_w > 0.0:
+			h = lerpf(h, _bsample(_bh, x, z), edge_w)
 	if pond != Vector3.INF:
 		var d := Vector2(x - pond.x, z - pond.y).length()
 		h = lerpf(h, -2.5, 1.0 - smoothstep(pond.z * 0.55, pond.z, d))
@@ -126,6 +201,9 @@ func build(parent: Node3D, ground_tex: String) -> void:
 	mi.mesh = mesh
 	parent.add_child(mi)
 	mi.create_trimesh_collision()
+	for c in mi.get_children():
+		if c is StaticBody3D:
+			(c as StaticBody3D).collision_layer |= GROUND_LAYER  # so a ray can test the ground alone (--landscape-check)
 	if pond != Vector3.INF:
 		var w := MeshInstance3D.new()
 		var disc := CylinderMesh.new()
@@ -165,6 +243,10 @@ func _material(ground_tex: String) -> ShaderMaterial:
 	sm.set_shader_parameter("seg", segs)
 	sm.set_shader_parameter("info", infos)
 	sm.set_shader_parameter("n_patches", mini(patches.size(), 10))
+	sm.set_shader_parameter("biome_on", has_biome)
+	if has_biome:
+		sm.set_shader_parameter("biome", load("res://data/biome_map.png"))
+		sm.set_shader_parameter("wheat", load("res://textures/ground_wheat.png"))
 	var vary := NoiseTexture2D.new()
 	vary.seamless = true
 	vary.noise = FastNoiseLite.new()
@@ -220,6 +302,9 @@ uniform sampler2D vary : repeat_enable;
 uniform sampler2D dirt : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D gravel : source_color, filter_linear_mipmap, repeat_enable;
 uniform float top_height = 1000.0;
+uniform sampler2D biome : source_color, filter_linear, repeat_disable;  // class colours of the valley map
+uniform sampler2D wheat : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool biome_on = false;
 uniform vec4 seg[10];   // worn ground: x1, z1, x2, z2 of a line (a blob when both ends match)
 uniform vec4 info[10];  // radius, kind (0 packed dirt, 1 gravel), 0, 0
 uniform int n_patches = 0;
@@ -264,6 +349,21 @@ void fragment() {
 	float holes = smoothstep(0.30, 0.62, texture(vary, wp.xz * 0.11).r + texture(vary, wp.xz * 0.4).r * 0.35);
 	c = mix(c, dv, clamp(wear, 0.0, 1.0) * mix(0.35, 0.8, holes));
 	c = mix(c, gv, clamp(gr, 0.0, 1.0) * mix(0.55, 0.9, holes));
+	if (biome_on) {
+		vec2 buv = (wp.xz + 200.0) / 400.0;
+		float inside = step(0.0, buv.x) * step(buv.x, 1.0) * step(0.0, buv.y) * step(buv.y, 1.0);
+		vec3 bc = texture(biome, clamp(buv, 0.0, 1.0)).rgb;
+		float w_road = exp(-dot(bc - vec3(0.784, 0.663, 0.494), bc - vec3(0.784, 0.663, 0.494)) * 60.0);
+		float w_mead = exp(-dot(bc - vec3(0.898, 0.757, 0.345), bc - vec3(0.898, 0.757, 0.345)) * 60.0);
+		float w_wood = exp(-dot(bc - vec3(0.176, 0.416, 0.31), bc - vec3(0.176, 0.416, 0.31)) * 60.0);
+		float w_ridge = exp(-dot(bc - vec3(0.106, 0.231, 0.169), bc - vec3(0.106, 0.231, 0.169)) * 60.0);
+		vec3 wh = mix(texture(wheat, wp.xz * 0.17).rgb, texture(wheat, wp.xz * 0.029).rgb, 0.4);
+		c = mix(c, wh * vec3(1.0, 0.97, 0.88), w_mead * inside * 0.38 * (1.0 - smoothstep(0.25, 0.5, slope)));  // pasture goes to straw
+		c *= mix(vec3(1.0), vec3(0.78, 0.9, 0.74), w_wood * inside);   // woodland floor: darker, greener
+		c *= mix(vec3(1.0), vec3(0.62, 0.72, 0.62), w_ridge * inside); // back ridge: dark needle litter
+		vec3 rd = mix(texture(gravel, wp.xz * 0.28).rgb, vec3(0.64, 0.55, 0.42), 0.35) * 0.95;
+		c = mix(c, rd, clamp(w_road * inside * (0.85 + edge * 0.2), 0.0, 0.92));  // the access road
+	}
 	ALBEDO = c;
 	ROUGHNESS = mix(0.78, 1.0, v) - hi * 0.15;  // patchy: packed dirt a touch glossier, snow/wheat tops smoother
 }

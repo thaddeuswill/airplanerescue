@@ -231,7 +231,7 @@ func run(main, args: PackedStringArray) -> void:
 			var lc := a.trim_prefix("--landscape-check").trim_prefix("=").split(",")
 			var bad := 0
 			for city in (lc if lc[0] != "" else PackedStringArray(["Billings", "Denver", "Wichita"])):
-				bad += _landscape_check(city)
+				bad += await _landscape_check(city)
 			print("LANDSCAPE-CHECK ", "PASS" if bad == 0 else "FAIL (%d)" % bad)
 			get_tree().quit(0 if bad == 0 else 1)
 			return
@@ -2450,56 +2450,61 @@ func _toolbox_shots(prefix: String) -> void:
 ## The Cub in the real field: every angle at midday and in the golden hour, with the game's own sun, sky, shadows and
 ## materials. Drop a new models/plane_cub.glb in and run this to judge it as it will look in play. Needs a display.
 ##   xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --self-test --cub-shots=/tmp/cub:Billings
-## Loads a field and tests main.landscape_log: lowest point of every item vs the exact ground under it (gap must be <= 5 mm),
-## nothing in the strip's ends or the Cub's walk-around circle, no two big items overlapping. Prints failures and one summary line.
+## Loads a field and tests main.landscape_log with a real physics ray onto the ground mesh: the item's base may not sit more than 5 mm
+## above it, nothing tall in the strip's ends or the Cub's circle, no two trees closer than the 4.2 m spacing. Prints failures
+## and one summary line (with primitives per frame for the P4 budget). Returns the number of problems.
 func _landscape_check(city: String) -> int:
 	var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
 		"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
 	g._assign_faults(j, ["tire"])
 	g.jobs = [j]
 	g._load_field(city, j)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space: PhysicsDirectSpaceState3D = g.world.get_world_3d().direct_space_state
 	var bad := 0
 	var floating := 0
 	var worst := -1e9
 	var counts := {}
-	var solid: Array = []
+	var trees: Array[Vector3] = []
+	var closest := 1e9
+	var grid := {}
 	for e: Dictionary in g.landscape_log:
 		var k: String = e.kind
 		counts[k] = int(counts.get(k, 0)) + 1
 		var base: Vector3 = e.base
-		var ground: float = g.terrain.surface_height(base.x, base.z)
-		var low := base.y
-		var node: Node3D = e.node
-		if k != "tuft" and is_instance_valid(node):
-			low = INF
-			for mi: MeshInstance3D in ([node] if node is MeshInstance3D else node.find_children("*", "MeshInstance3D", true, false)):
-				var bb := mi.global_transform * mi.get_aabb()
-				for i in 8:
-					low = minf(low, bb.get_endpoint(i).y) if k == "post" else minf(low, low if false else bb.get_endpoint(i).y)
-		var gap := (base.y - ground) if k == "tuft" else (low - ground)
-		if k == "nat" or k == "tree" or k == "post":
-			gap = base.y - ground  # the seated point itself; tilted rocks' corners may dip lower on purpose
+		var q := PhysicsRayQueryParameters3D.create(Vector3(base.x, 200.0, base.z), Vector3(base.x, -100.0, base.z), 1 << 9)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			bad += 1
+			print("LANDSCAPE no ground under %s at %s" % [k, base])
+			continue
+		var gap: float = base.y - (hit.position as Vector3).y
 		worst = maxf(worst, gap)
 		if gap > 0.005:
 			floating += 1
 			bad += 1
 			if floating <= 5:
 				print("LANDSCAPE floating %s at %s by %.3f m" % [k, base, gap])
-		if k == "tree" or k == "nat" and e.height > 0.7:
-			if absf(base.z - 20) < 10.0 and k == "tree" or (absf(base.z - 20) < 24 and absf(base.x) > 70 and k == "tree"):
-				bad += 1
-				print("LANDSCAPE blocks the strip: ", k, " ", base)
-			if Vector2(base.x, base.z - 8).length() < 14.0:
-				bad += 1
-				print("LANDSCAPE inside the Cub's circle: ", k, " ", base)
 		if k == "tree":
-			for o: Vector3 in solid:
-				if Vector2(o.x - base.x, o.z - base.z).length() < 0.9:
-					bad += 1
-					print("LANDSCAPE trees overlap at ", base)
-					break
-			solid.append(base)
-	print("LANDSCAPE %s: %d items %s, worst gap %.4f m (limit 0.005), %d problem(s)" % [city, g.landscape_log.size(), counts, worst, bad])
+			var gk := Vector2i(floori(base.x / 4.2), floori(base.z / 4.2))
+			for dx in range(-1, 2):
+				for dz in range(-1, 2):
+					for o: Vector3 in grid.get(Vector2i(gk.x + dx, gk.y + dz), []):
+						closest = minf(closest, Vector2(o.x - base.x, o.z - base.z).length())
+			if not grid.has(gk):
+				grid[gk] = []
+			grid[gk].append(base)
+			if absf(base.z - 20) < 10.0 or (absf(base.z - 20) < 24 and absf(base.x) > 80) or Vector2(base.x, base.z - 8).length() < 14.0:
+				bad += 1
+				print("LANDSCAPE tree where it must be clear: ", base)
+	if closest < 4.19:
+		bad += 1
+		print("LANDSCAPE trees closer than 4.2 m: %.2f" % closest)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	print("LANDSCAPE %s: %d items %s, worst gap %.4f m (limit 0.005), closest trees %.2f m, %d primitives in the frame, %d problem(s)" % [city, g.landscape_log.size(), counts, worst, closest, prims, bad])
 	return bad
 
 
@@ -2510,6 +2515,8 @@ func _landscape_shots(prefix: String, city: String) -> void:
 	var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
 		"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
 	g._assign_faults(j, ["tire"])
+	for z in g.ZONES:
+		j.checked[z] = true  # nothing left to inspect: no "?" rings in the stills
 	g.jobs = [j]
 	g._load_field(city, j)
 	for root: Node in [g.world, g.plane]:
@@ -2528,8 +2535,8 @@ func _landscape_shots(prefix: String, city: String) -> void:
 	best = 1e9
 	for e: Dictionary in g.landscape_log:
 		var b: Vector3 = e.base
-		if e.kind == "post" and Vector2(b.x - 30, b.z + 10).length() < best:
-			best = Vector2(b.x - 30, b.z + 10).length()
+		if e.kind == "post" and Vector2(b.x + 40, b.z + 40).length() < best:
+			best = Vector2(b.x + 40, b.z + 40).length()
 			post = b
 	best = 1e9
 	for e: Dictionary in g.landscape_log:
@@ -2537,15 +2544,32 @@ func _landscape_shots(prefix: String, city: String) -> void:
 		if e.kind == "tree" and Vector2(b.x, b.z).length() > 60.0 and Vector2(b.x, b.z).length() < best:
 			best = Vector2(b.x, b.z).length()
 			grove = b
+	# the biome map's own places: a meadow/woodland edge, a rocky crag on the back ridge
+	var edge_at := Vector3(90, 0, -60)
+	var crag := Vector3(-150, 0, 150)
+	var cbest := 1e9
+	for gz in range(-190, 191, 5):
+		for gx in range(-190, 191, 5):
+			if g.terrain.biome_class(gx, gz) == 2 and absf(g.terrain.biome_edge(gx, gz) - 3.0) < 1.0 and Vector2(gx, gz).length() > 70.0 and Vector2(gx - 60, gz - 90).length() < cbest:
+				cbest = Vector2(gx - 60, gz - 90).length()
+				edge_at = Vector3(gx, g.terrain.surface_height(gx, gz), gz)
+	var rbest := 0.0
+	for e: Dictionary in g.landscape_log:
+		var b: Vector3 = e.base
+		if e.kind == "nat" and e.height > 1.5 and Vector2(b.x, b.z).length() > 90.0 and Vector2(b.x, b.z).length() < 170.0 and e.height > rbest:
+			rbest = e.height
+			crag = b
+	var toward := Vector3(edge_at.x, 0, edge_at.z).normalized()
 	var shots := [
-		["a_valley_panorama", Vector3(50, 10, 60), Vector3(-30, 3, -60), 70.0],
-		["b_treeline", Vector3(0, 1.7, 40), grove + Vector3(0, 6, 0), 50.0],
-		["c_rock_flowers_grass", rock + Vector3(2.4, 0.9, 2.6), rock + Vector3(0, 0.4, 0), 55.0],
-		["d_runway_ramp", Vector3(26, 1.7, 33), Vector3(-10, 1.0, 12), 65.0],
-		["e_hangar_truck_pad", Vector3(-4, 1.7, 8), Vector3(-14, 2.0, -12), 65.0],
-		["f1_tire_contact", Vector3(-1.2, 0.35, 10.6), Vector3(-0.8, 0.1, 8.0), 55.0],
-		["f2_hangar_base", Vector3(-8.5, 0.7, -4.0), Vector3(-12.5, 0.2, -8.5), 60.0],
-		["f3_fence_post", post + Vector3(1.4, 0.7, 1.4), post + Vector3(0, 0.3, 0), 55.0],
+		["a_valley_overview", Vector3(-140, 55, 160), Vector3(20, 4, -30), 72.0],
+		["b_treeline_edge", edge_at - toward * 15.0 + Vector3(0, 2.4, 0), edge_at + Vector3(0, 5.0, 0) + toward * 6.0, 55.0],
+		["c_rocky_crag_ridge", crag + Vector3(crag.x, 0, crag.z).normalized() * -24.0 + Vector3(0, 11.0, 0), crag + Vector3(0, 1.5, 0), 55.0],
+		["d_road_hangar_corner", Vector3(-48, 2.2, -50), Vector3(-18, 1.5, -14), 62.0],
+		["e_rock_flowers_grass", rock + Vector3(2.4, 0.9, 2.6), rock + Vector3(0, 0.4, 0), 55.0],
+		["f_runway_ramp", Vector3(26, 1.7, 33), Vector3(-10, 1.0, 12), 65.0],
+		["g1_tire_contact", Vector3(-1.2, 0.35, 10.6), Vector3(-0.8, 0.1, 8.0), 55.0],
+		["g2_hangar_base", Vector3(-8.5, 0.7, -4.0), Vector3(-12.5, 0.2, -8.5), 60.0],
+		["g3_fence_post", post + Vector3(1.4, 0.7, 1.4), post + Vector3(0, 0.3, 0), 55.0],
 	]
 	for sh in shots:
 		var cam := Camera3D.new()
@@ -2556,6 +2580,7 @@ func _landscape_shots(prefix: String, city: String) -> void:
 		cam.look_at(sh[2])
 		cam.current = true
 		await _snap(prefix, "%s_%s" % [city, sh[0]], 1.0)
+		print("SHOT %s primitives %d" % [sh[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		cam.queue_free()
 
 

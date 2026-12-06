@@ -1,0 +1,471 @@
+extends RefCounted
+## Places the valley's trees, bushes, rocks, flowers, grass, fence and poles from the biome map (data/biome_map.png and
+## data/biome_data.png, made by tools/generate_biome_map.py), and seats every one on the exact ground mesh with
+## Terrain.surface_height (Y = ground - sink). Everything but the fence and poles is GPU-instanced in 100 m chunks, so each chunk
+## draws or hides on its own. Every item is listed in main.landscape_log for the grounding check (--landscape-check).
+##
+## The rules (Thad, 2026-12-06): mature trees at least 4.2 m apart (Poisson disk); 2-4 saplings and shrubs round each, 2-4.5 m out;
+## within 8 m of the woodland/meadow edge trees step down to 0.65-0.9 scale, pines give way to warm deciduous trees and bushes,
+## flowers and tall grass thicken; 0-15 degrees anything, 15-28 pines, scrub and gravel only, over 28 no trees, half-buried rocks.
+
+const CHUNK := 100.0
+const MAX_TREES := 1250   # 14k triangles each: this is the budget, not a target
+const MAX_SAPLINGS := 220
+const MIN_SPACING := 4.2
+const Biome := preload("res://scripts/terrain.gd").Biome
+
+var m: Node            # main.gd
+var t                  # terrain.gd
+var r: RandomNumberGenerator
+var _info_cache := {}
+var _groups := {}      # key -> {mesh, mat, reach, shadow, chunks: {Vector2i: Array[Transform3D]}}
+var _tinted := {}
+var _flower_shader: Shader
+var _road: Array[Vector2] = []
+var _trees: Array[Vector3] = []
+var _saplings := 0
+
+
+func _init(main: Node, rng: RandomNumberGenerator) -> void:
+	m = main
+	t = main.terrain
+	r = rng
+
+
+func run() -> void:
+	_load_road()
+	_place_trees()
+	_place_rocks()
+	_place_flowers_and_grass()
+	_road_furniture()
+	_flush()
+
+
+# ---------- helpers ----------
+
+func _slope_deg(x: float, z: float) -> float:
+	return rad_to_deg(acos(clampf(1.0 - t.slope(x, z), 0.0, 1.0)))
+
+
+func _normal(x: float, z: float) -> Vector3:
+	return Vector3(t.surface_height(x - 1, z) - t.surface_height(x + 1, z), 2.0, t.surface_height(x, z - 1) - t.surface_height(x, z + 1)).normalized()
+
+
+func _open(x: float, z: float, pad := 0.0) -> bool:
+	## ground a tall thing may stand on: inside the map, not exclusion or road (nor within `pad` m of either), not water
+	for o in ([Vector2.ZERO] if pad <= 0.0 else [Vector2.ZERO, Vector2(pad, 0), Vector2(-pad, 0), Vector2(0, pad), Vector2(0, -pad)]):
+		var c: int = t.biome_class(x + o.x, z + o.y)
+		if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD:
+			return false
+	return not t.in_water(x, z)
+
+
+func _info(name: String) -> Dictionary:
+	if _info_cache.has(name):
+		return _info_cache[name]
+	var inst: Node3D = load("res://models/%s.glb" % name).instantiate()
+	var mi: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
+	var x0: Transform3D = inst.global_transform.affine_inverse() * mi.global_transform
+	var bb: AABB = x0 * mi.get_aabb()
+	var d := {"mesh": mi.mesh, "x0": x0, "foot": Vector3(bb.get_center().x, bb.position.y, bb.get_center().z), "h": bb.size.y, "w": maxf(bb.size.x, bb.size.z)}
+	inst.free()
+	_info_cache[name] = d
+	return d
+
+
+## A copy of the model's mesh whose leaf surfaces carry this colour.
+func _tint_mesh(name: String, col_idx: int, col: Color) -> Mesh:
+	var key := "%s#%d" % [name, col_idx]
+	if _tinted.has(key):
+		return _tinted[key]
+	var mesh: Mesh = (_info(name).mesh as Mesh).duplicate()
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as BaseMaterial3D
+		if mat and mat.albedo_texture and (mat.resource_name.contains("Leaf") or mat.resource_name.contains("Leaves")):
+			mesh.surface_set_material(s, m._leaf_mat(mat.albedo_texture, col))
+	_tinted[key] = mesh
+	return mesh
+
+
+## Queues one instance: standing on the ground at x, z, `height` m tall, `sink` m below the surface along `up`.
+func _put(kind: String, name: String, x: float, z: float, height: float, sink: float, yaw: float, up := Vector3.UP, col_idx := -1, col := Color.WHITE, reach := 250.0, shadow := true, mat: Material = null, mat_key := "") -> void:
+	var inf := _info(name)
+	var s: float = height / inf.h
+	var gy: float = t.surface_height(x, z)
+	var base := Vector3(x, gy, z) - up * sink
+	var b := Basis(Vector3.UP, yaw)
+	if up != Vector3.UP:
+		b = Basis(Quaternion(Vector3.UP, up)) * b
+	b = b.scaled(Vector3.ONE * s)
+	var xf := Transform3D(b, base - b * inf.foot) * (inf.x0 as Transform3D)
+	var key := "%s#%d#%s" % [name, col_idx, mat_key]
+	if not _groups.has(key):
+		_groups[key] = {"mesh": _tint_mesh(name, col_idx, col) if col_idx >= 0 else inf.mesh, "mat": mat, "reach": reach, "shadow": shadow, "chunks": {}}
+	var ck := Vector2i(floori((x + 200.0) / CHUNK), floori((z + 200.0) / CHUNK))
+	var chunks: Dictionary = _groups[key].chunks
+	if not chunks.has(ck):
+		chunks[ck] = []
+	chunks[ck].append(xf)
+	m._log_land(kind, base, inf.w * s * 0.5, height)
+
+
+func _flush() -> void:
+	for key in _groups:
+		var g: Dictionary = _groups[key]
+		for ck: Vector2i in g.chunks:
+			var xfs: Array = g.chunks[ck]
+			var centre := Vector3(-200.0 + (ck.x + 0.5) * CHUNK, 0.0, -200.0 + (ck.y + 0.5) * CHUNK)
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = g.mesh
+			mm.instance_count = xfs.size()
+			for i in xfs.size():
+				var xf: Transform3D = xfs[i]
+				xf.origin -= centre
+				mm.set_instance_transform(i, xf)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.position = centre
+			mmi.material_override = g.mat
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if g.shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = g.reach
+			mmi.visibility_range_end_margin = g.reach * 0.1
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			mmi.set_meta("kit", true)
+			m.world.add_child(mmi)
+	_groups.clear()
+
+
+# ---------- trees ----------
+
+func _place_trees() -> void:
+	var cell := {}
+	var tries := 0
+	while _trees.size() < MAX_TREES and tries < 90000:
+		tries += 1
+		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
+		var cls: int = t.biome_class(p.x, p.z)
+		if cls != Biome.WOODLAND and cls != Biome.RIDGE:
+			continue
+		if not _open(p.x, p.z, 5.0):
+			continue
+		var deg := _slope_deg(p.x, p.z)
+		if deg > 28.0:
+			continue
+		var prob: float = 0.7 if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)
+		if r.randf() > prob:
+			continue
+		if not _spaced(cell, p):
+			continue
+		_add_tree(p, cls, deg, cell)
+	# open meadow: solitary hero pines and oaks, one or two per 50 m of ground
+	var heroes: Array[Vector3] = []
+	var want := 38
+	tries = 0
+	while heroes.size() < want and tries < 20000:
+		tries += 1
+		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
+		if t.biome_class(p.x, p.z) != Biome.MEADOW or not _open(p.x, p.z, 6.0) or _slope_deg(p.x, p.z) > 15.0 or Vector2(p.x, p.z - 8).length() < 22.0:
+			continue
+		var near := false
+		for h in heroes:
+			if Vector2(h.x - p.x, h.z - p.z).length() < 25.0:
+				near = true
+				break
+		if near or not _spaced(cell, p):
+			continue
+		heroes.append(p)
+		_add_tree(p, Biome.MEADOW, 0.0, cell)
+
+
+func _spaced(cell: Dictionary, p: Vector3) -> bool:
+	var ci := Vector2i(floori(p.x / MIN_SPACING), floori(p.z / MIN_SPACING))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for o: Vector3 in cell.get(Vector2i(ci.x + dx, ci.y + dz), []):
+				if Vector2(o.x - p.x, o.z - p.z).length() < MIN_SPACING:
+					return false
+	return true
+
+
+func _add_tree(p: Vector3, cls: int, deg: float, cell: Dictionary) -> void:
+	var ci := Vector2i(floori(p.x / MIN_SPACING), floori(p.z / MIN_SPACING))
+	if not cell.has(ci):
+		cell[ci] = []
+	cell[ci].append(p)
+	_trees.append(p)
+	var edge: float = t.biome_edge(p.x, p.z)
+	var near_edge := edge < 8.0 and cls != Biome.RIDGE
+	var feather := lerpf(r.randf_range(0.65, 0.9), 1.0, clampf(edge / 8.0, 0.0, 1.0)) if near_edge else 1.0
+	var pine_share := 1.0 if cls == Biome.RIDGE else (0.1 if near_edge else (0.35 if cls == Biome.WOODLAND else 0.5))
+	var pine := deg > 15.0 or r.randf() < pine_share
+	var h: float
+	var col_idx: int
+	var colors: Array = m.PINE_COLORS if pine else m.LEAF_COLORS
+	col_idx = r.randi() % colors.size()
+	var name: String
+	if pine:
+		name = ["tree_pine_a", "tree_pine_b"][r.randi() % 2]
+		h = r.randf_range(10.0, 15.0) * feather
+	else:
+		name = ["tree_broadleaf_a", "tree_broadleaf_b", "tree_broadleaf_c"][r.randi() % 3]
+		h = r.randf_range(7.0, 12.0) * feather
+	var yaw := r.randf() * TAU
+	_put("tree", name, p.x, p.z, h, 0.15, yaw, Vector3.UP, col_idx, colors[col_idx], 300.0)
+	if p.length() < 150.0:
+		m._trunk(Vector3(p.x, t.surface_height(p.x, p.z), p.z))
+	# saplings and shrubs round the parent: a full, grounded silhouette
+	for k in r.randi_range(2, 4):
+		var a := r.randf() * TAU
+		var d := r.randf_range(2.0, 4.5)
+		var q := p + Vector3(cos(a) * d, 0, sin(a) * d)
+		if not _open(q.x, q.z) or _slope_deg(q.x, q.z) > 28.0:
+			continue
+		if r.randf() < 0.16 and _saplings < MAX_SAPLINGS:
+			_saplings += 1
+			_put("sapling", name, q.x, q.z, h * r.randf_range(0.45, 0.75), 0.1, r.randf() * TAU, Vector3.UP, col_idx, colors[col_idx], 200.0)
+		else:
+			var bc := [m.LEAF_COLORS[0], m.LEAF_COLORS[1], m.LEAF_COLORS[4], m.PINE_COLORS[1]]
+			var bi := r.randi() % bc.size()
+			_put("bush", ["nat_bush_a", "nat_bush_b"][r.randi() % 2], q.x, q.z, 4.5 * r.randf_range(0.45, 0.75), 0.05, r.randf() * TAU, Vector3.UP, bi, bc[bi], 170.0, false)
+	if near_edge:  # the edge thickens with scrub
+		for k in 2:
+			var a := r.randf() * TAU
+			var q := p + Vector3(cos(a), 0, sin(a)) * r.randf_range(1.5, 3.5)
+			if _open(q.x, q.z) and _slope_deg(q.x, q.z) <= 28.0:
+				var bi := r.randi() % 3
+				_put("bush", "nat_bush_a", q.x, q.z, 4.5 * r.randf_range(0.45, 0.7), 0.05, r.randf() * TAU, Vector3.UP, bi, [m.LEAF_COLORS[0], m.LEAF_COLORS[1], m.LEAF_COLORS[4]][bi], 170.0, false)
+
+
+# ---------- rocks ----------
+
+func _place_rocks() -> void:
+	var names := ["nat_rock_a", "nat_rock_b", "nat_rock_c"]
+	var placed := 0
+	var bases: Array[Vector3] = []
+	# cliff outcrops wherever the ground is steeper than 28 degrees: half buried, leaning with the slope, ringed with grass
+	for gz in range(-196, 197, 7):
+		for gx in range(-196, 197, 7):
+			if placed >= 420:
+				break
+			var x: float = gx + r.randf_range(-3.0, 3.0)
+			var z: float = gz + r.randf_range(-3.0, 3.0)
+			var c: int = t.biome_class(x, z)
+			if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD or t.in_water(x, z):
+				continue
+			if _slope_deg(x, z) <= 28.0 or r.randf() > 0.5:
+				continue
+			_rock_cluster(x, z, r.randf_range(1.6, 3.6), names, true)
+			bases.append(Vector3(x, 0, z))
+			placed += 1
+	# a few boulders in the meadow and at the foot of the hills
+	var tries := 0
+	var boulders := 0
+	while boulders < 26 and tries < 6000:
+		tries += 1
+		var x := r.randf_range(-190.0, 190.0)
+		var z := r.randf_range(-190.0, 190.0)
+		var c: int = t.biome_class(x, z)
+		if (c != Biome.MEADOW and c != Biome.WOODLAND) or not _open(x, z, 4.0) or Vector2(x, z - 8).length() < 18.0:
+			continue
+		_rock_cluster(x, z, r.randf_range(0.8, 1.8), names, false)
+		bases.append(Vector3(x, 0, z))
+		boulders += 1
+	_drift_centres = bases
+
+
+var _drift_centres: Array[Vector3] = []
+var _tufts_short: Array = []
+var _tufts_tall: Array = []
+
+
+func _rock_cluster(x: float, z: float, size: float, names: Array, cliff: bool) -> void:
+	var up := _normal(x, z).slerp(Vector3.UP, 0.3).normalized()
+	_put("nat", names[r.randi() % 3], x, z, size, r.randf_range(0.25, 0.4) * size, r.randf() * TAU, up, -1, Color.WHITE, 260.0)
+	for k in r.randi_range(2, 4):
+		var a := r.randf() * TAU
+		var q := Vector2(x, z) + Vector2(cos(a), sin(a)) * r.randf_range(1.0, size * 0.9 + 1.0)
+		if t.biome_class(q.x, q.y) == Biome.EXCLUSION or t.biome_class(q.x, q.y) == Biome.ROAD:
+			continue
+		var up2 := _normal(q.x, q.y).slerp(Vector3.UP, 0.3).normalized()
+		_put("nat", ["nat_pebble_a", "nat_pebble_b", "nat_rock_a"][r.randi() % 3], q.x, q.y, r.randf_range(0.2, 0.5), r.randf_range(0.25, 0.4) * 0.35, r.randf() * TAU, up2, -1, Color.WHITE, 160.0)
+	for k in 9:  # grass tufts ringing the base
+		var a := r.randf() * TAU
+		var q := Vector2(x, z) + Vector2(cos(a), sin(a)) * (size * 0.5 + r.randf_range(0.3, 1.1))
+		_tuft(q, r.randf() < 0.55)
+
+
+func _tuft(q: Vector2, short: bool) -> void:
+	var c: int = t.biome_class(q.x, q.y)
+	if c == Biome.NONE or c == Biome.EXCLUSION or t.in_water(q.x, q.y):
+		return
+	(_tufts_short if short else _tufts_tall).append(q)
+
+
+# ---------- flowers and grass ----------
+
+func _place_flowers_and_grass() -> void:
+	var tries := 0
+	var centres := _drift_centres.duplicate()
+	var meadow_drifts := 0
+	while meadow_drifts < 40 and tries < 5000:
+		tries += 1
+		var p := Vector3(r.randf_range(-190.0, 190.0), 0, r.randf_range(-190.0, 190.0))
+		var c: int = t.biome_class(p.x, p.z)
+		if c != Biome.MEADOW or not _open(p.x, p.z, 3.0) or Vector2(p.x, p.z - 8).length() < 17.0 or _slope_deg(p.x, p.z) > 20.0:
+			continue
+		if t.biome_edge(p.x, p.z) < 8.0 or r.randf() < 0.4:  # the meadow's edge and sunny slopes bloom most
+			centres.append(p)
+			meadow_drifts += 1
+	for c: Vector3 in centres:
+		var mode := r.randi() % 3  # golden yellow, white daisy, lavender
+		var rad := r.randf_range(1.5, 4.0)
+		for k in r.randi_range(25, 60):
+			var a := r.randf() * TAU
+			var q := Vector2(c.x, c.z) + Vector2(cos(a), sin(a)) * sqrt(r.randf()) * rad
+			if not _open(q.x, q.y) or _slope_deg(q.x, q.y) > 28.0:
+				continue
+			_put("tuft", "nat_flower_yellow", q.x, q.y, r.randf_range(0.35, 0.75), 0.02, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 110.0, false, _flower_mat(mode), "f%d" % mode)
+	# ditch grass and wheat along the road, thick grass on the meadow edge, a fringe at the buildings
+	for i in _road.size():
+		var a := _road[i]
+		var b := _road[mini(i + 1, _road.size() - 1)]
+		var dir := (b - a).normalized() if a != b else Vector2.RIGHT
+		var nrm := Vector2(-dir.y, dir.x)
+		for side in [-1.0, 1.0]:
+			for k in 3:
+				var q: Vector2 = a + nrm * side * r.randf_range(2.6, 4.8) + dir * r.randf_range(0.0, 2.0)
+				_tuft(q, r.randf() < 0.4)
+	tries = 0
+	var edge_tufts := 0
+	while edge_tufts < 700 and tries < 15000:
+		tries += 1
+		var q := Vector2(r.randf_range(-190.0, 190.0), r.randf_range(-190.0, 190.0))
+		if t.biome_class(q.x, q.y) != Biome.MEADOW or t.biome_edge(q.x, q.y) > 8.0 or _slope_deg(q.x, q.y) > 28.0:
+			continue
+		_tuft(q, r.randf() < 0.3)
+		edge_tufts += 1
+	for rect: Rect2 in [Rect2(-22.3, -22.3, 12.6, 16.6), Rect2(11.0, -9.6, 6.0, 3.2)]:
+		for k in int((rect.size.x + rect.size.y) * 4.0):
+			var s := r.randf() * (rect.size.x + rect.size.y) * 2.0
+			var q: Vector2
+			if s < rect.size.x:
+				q = rect.position + Vector2(s, 0)
+			elif s < rect.size.x + rect.size.y:
+				q = rect.position + Vector2(rect.size.x, s - rect.size.x)
+			elif s < rect.size.x * 2 + rect.size.y:
+				q = rect.position + Vector2(rect.size.x - (s - rect.size.x - rect.size.y), rect.size.y)
+			else:
+				q = rect.position + Vector2(0, rect.size.y - (s - rect.size.x * 2 - rect.size.y))
+			if rect.position.x < 0 and q.y > rect.position.y + rect.size.y - 1.0:
+				continue  # the hangar's open front faces the apron
+			q += Vector2(r.randf_range(-0.5, 0.5), r.randf_range(-0.5, 0.5))
+			(_tufts_short if r.randf() < 0.6 else _tufts_tall).append(q)
+	for q: Vector2 in _tufts_short:
+		_put("tuft", "nat_grass_short", q.x, q.y, r.randf_range(0.2, 0.3), 0.03, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 90.0, false)
+	for q: Vector2 in _tufts_tall:
+		_put("tuft", "nat_grass_tall", q.x, q.y, r.randf_range(0.3, 0.45), 0.03, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 90.0, false)
+
+
+func _flower_mat(mode: int) -> ShaderMaterial:
+	if not _flower_shader:
+		_flower_shader = Shader.new()
+		_flower_shader.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform int mode = 0;  // 0 golden yellow as made, 1 white daisy, 2 lavender
+void fragment() {
+	vec4 t = texture(tex, UV);
+	if (t.a < 0.5) discard;
+	vec3 c = t.rgb;
+	float petal = step(c.g * 0.9, c.r);   // petals are warm; stems and leaves are green
+	if (mode == 1) c = mix(c, vec3(0.96, 0.95, 0.9) * (0.78 + 0.3 * dot(c, vec3(0.33))), petal);
+	if (mode == 2) c = mix(c, vec3(0.6, 0.45, 0.9) * (0.55 + 0.7 * c.r), petal);
+	ALBEDO = c;
+	ROUGHNESS = 0.8;
+}"""
+	var mt := ShaderMaterial.new()
+	mt.shader = _flower_shader
+	var src := (_info("nat_flower_yellow").mesh as Mesh).surface_get_material(0) as BaseMaterial3D
+	mt.set_shader_parameter("tex", src.albedo_texture)
+	mt.set_shader_parameter("mode", mode)
+	return mt
+
+
+# ---------- the access road: fence posts, rails and utility poles ----------
+
+func _load_road() -> void:
+	var f := FileAccess.open("res://data/biome_road.json", FileAccess.READ)
+	if not f:
+		return
+	for p in JSON.parse_string(f.get_as_text()):
+		_road.append(Vector2(p[0], p[1]))
+
+
+func _road_furniture() -> void:
+	if _road.size() < 3:
+		return
+	var wood: Material = m.tmat("wood_planks", Color(0.62, 0.55, 0.47), 1.5)
+	var pole_mat: Material = m.tmat("bark", Color(0.42, 0.34, 0.26))
+	for side in [-1.0, 1.0]:
+		var prev := Vector3.INF
+		var dist := 0.0
+		for i in _road.size():
+			var a := _road[i]
+			var dir := (_road[mini(i + 1, _road.size() - 1)] - _road[maxi(i - 1, 0)]).normalized()
+			var q: Vector2 = a + Vector2(-dir.y, dir.x) * side * 3.9
+			if i > 0:
+				dist += _road[i].distance_to(_road[i - 1])
+			if t.biome_class(q.x, q.y) == Biome.EXCLUSION or t.biome_class(q.x, q.y) == Biome.NONE or q.length() > 195.0:
+				prev = Vector3.INF
+				continue
+			if i % 2 != 0:
+				continue
+			var gy: float = t.surface_height(q.x, q.y)
+			var post: MeshInstance3D = m.box(m.world, Vector3(0.12, 1.15 + 0.12, 0.12), Vector3(q.x, gy - 0.12 + (1.15 + 0.12) / 2.0, q.y), wood)
+			post.rotation.y = r.randf_range(-0.2, 0.2)
+			m._log_land("post", Vector3(q.x, gy - 0.12, q.y), 0.1, 1.15)
+			var top := Vector3(q.x, gy + 1.15, q.y)
+			if prev != Vector3.INF and prev.distance_to(top) < 9.0:
+				for rh in [0.5, 0.95]:
+					var p0 := Vector3(prev.x, prev.y - 1.15 + rh, prev.z)
+					var p1 := Vector3(top.x, top.y - 1.15 + rh, top.z)
+					var rail: MeshInstance3D = m.box(m.world, Vector3(0.05, 0.1, p0.distance_to(p1)), (p0 + p1) / 2.0, wood)
+					rail.basis = Basis.looking_at((p1 - p0).normalized(), Vector3.UP)
+			prev = top
+	# wooden utility poles every ~45 m on the uphill side, a crossarm and three wires
+	var last := Vector3.INF
+	var acc := 0.0
+	for i in range(1, _road.size()):
+		acc += _road[i].distance_to(_road[i - 1])
+		if acc < 45.0:
+			continue
+		acc = 0.0
+		var dir := (_road[mini(i + 1, _road.size() - 1)] - _road[i - 1]).normalized()
+		var q: Vector2 = _road[i] + Vector2(-dir.y, dir.x) * 5.6
+		if t.biome_class(q.x, q.y) == Biome.EXCLUSION or t.biome_class(q.x, q.y) == Biome.NONE or q.length() > 195.0:
+			continue
+		var gy: float = t.surface_height(q.x, q.y)
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.1
+		cm.bottom_radius = 0.14
+		cm.height = 8.4
+		cm.radial_segments = 8
+		cm.material = pole_mat
+		var pole := MeshInstance3D.new()
+		pole.mesh = cm
+		pole.position = Vector3(q.x, gy - 0.4 + cm.height / 2.0, q.y)
+		m.world.add_child(pole)
+		m._log_land("post", Vector3(q.x, gy - 0.4, q.y), 0.14, 8.0)
+		var arm: MeshInstance3D = m.box(m.world, Vector3(1.7, 0.1, 0.1), Vector3(q.x, gy + 7.5, q.y), pole_mat)
+		arm.rotation.y = atan2(-dir.y, dir.x) + PI / 2.0
+		var tip := Vector3(q.x, gy + 7.5, q.y)
+		if last != Vector3.INF:
+			for off in [-0.75, 0.0, 0.75]:
+				var o: Vector3 = Vector3(-dir.y, 0, dir.x) * off
+				var p0: Vector3 = last + o
+				var p1: Vector3 = tip + o
+				var wire: MeshInstance3D = m.box(m.world, Vector3(0.02, 0.02, p0.distance_to(p1)), (p0 + p1) / 2.0 - Vector3(0, 0.3, 0), Color(0.12, 0.12, 0.12))
+				wire.basis = Basis.looking_at((p1 - p0).normalized(), Vector3.UP)
+		last = tip

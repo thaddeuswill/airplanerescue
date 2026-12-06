@@ -4824,7 +4824,7 @@ const RESOLUTIONS := ["1280x720", "1366x768", "1600x900", "1920x1080", "2560x144
 const SETTINGS_PATH := "user://settings.cfg"
 const CREDITS := [
 	["Game\nthaddeuswill. Built with Godot Engine 4.7 (MIT license)."],
-	["Plane model: Piper J-3 Cub for FlightGear\nDon Lavelle (model), David Megginson and Jim Wilson, GPLv3. Converted for this game. Source: github.com/wlbragg/J3Cub, and models_raw/j3cub_fg in this game's repository."],
+	["Plane model: Piper J-3 Cub\nGenerated for this game from published Piper, FAA and Continental dimensions (tools/build_cub.py). Original geometry."],
 	["Fonts: Big Shoulders Display and Courier Prime (SIL Open Font License), Yellowtail (Apache 2.0), DejaVu Serif Condensed (Bitstream Vera license)\nThe full license texts ship with the game: in the licenses folder on Windows, inside the game data (fonts/) on Mac."],
 	["Music: One Step at a Time, La Da Da Guitar\nFrom OpenGameArt.org, CC0 (public domain)."],
 	["Music: Apple Cider\nFrom OpenGameArt.org, CC0 (public domain)."],
@@ -4833,6 +4833,8 @@ const CREDITS := [
 	["Mechanical Sounds, by Brian MacIntosh\nFrom OpenGameArt.org, CC0 (public domain)."],
 	["Room tone: The Shop, by LEGIT Audio\nFrom OpenGameArt.org, CC0 (public domain)."],
 	["202 More Sound Effects, 100 CC0 SFX #2\nFrom OpenGameArt.org, CC0 (public domain)."],
+	["Textures and sky\nPoly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 (public domain)."],
+	["Made with AI tools\nThe 3D models other than the Cub (Meshy), the work-scene, catalog and manual pictures, the icons and some textures (Claude Design), and some of the game's text were made or drafted with AI tools. The code was written with Claude Code. Repair values come from FAA and Continental documents."],
 ]
 
 
@@ -7137,7 +7139,7 @@ func _build_plane(job: Dictionary) -> void:
 		plane.position = Vector3(0, MAIN_Z * sin(SIT_PITCH), 8)  # keeps the main tires on the ground
 	world.add_child(plane)
 	# No toolbox by the plane (Thad, 2026-12-05): the test instruments are taken from the hangar toolbox (see _open_toolbox).
-	# FlightGear J-3 Cub (GPL, real scale: 10.65 m span). Model faces -X with wings along Z;
+	# Procedural J-3 Cub (tools/build_cub.py, real scale: 10.65 m span). Model faces -X with wings along Z;
 	# turned so the nose is -Z. Plane origin = between the main tires on the ground.
 	# Probed parts (plane space): tyres x=Â±0.9 z=0, nose z=-1.33, cowl z -1.16..-0.69,
 	# windshield y 1.37..1.96 z -0.53..0.09, wing yâ‰ˆ1.95, rudder hinge z=4.44, tailwheel z=5.2.
@@ -7212,7 +7214,7 @@ func _part_visual(id: String, ok: bool) -> Node3D:
 		"magneto":
 			model(n, "magneto_ok" if ok else "magneto_broken", Vector3(0.4, 1.3, -0.72), 0.25, Vector3(0, PI / 2, 0))
 		"control_cables":  # slack cables let the rudder flop hard over
-			_hinge("rudder", Vector3(4.47, 0, 0), Vector3.UP, 0.0 if ok else 0.6)
+			_hinge("rudder", Vector3(4.789, 0, 0), Vector3.UP, 0.0 if ok else 0.6)
 		"avionics":  # antenna mast snapped over at its base
 			_hinge("antenna_elt", Vector3(0.44, 0.17, 0.38), Vector3.RIGHT, 0.0 if ok else 1.4)
 		"propeller":

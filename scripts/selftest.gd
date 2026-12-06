@@ -227,6 +227,11 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0)
 			return
 	for a in args:
+		if a.begins_with("--cub-shots="):  # the Cub (models/plane_cub.glb) in the real field, real sun, sky and shadows, from fixed angles
+			var cspec := a.trim_prefix("--cub-shots=").split(":")  # prefix[:city[:view]]
+			await _cub_shots(cspec[0], cspec[1] if cspec.size() > 1 else "Billings", cspec[2] if cspec.size() > 2 else "")
+			get_tree().quit(0)
+			return
 		if a.begins_with("--press-shots="):  # cinematic stills for store pages: no UI, low angles, set hours and weather
 			var spec := a.trim_prefix("--press-shots=").split(":")  # prefix[:city]
 			await _press_shots(spec[0], spec[1] if spec.size() > 1 else "Billings", spec[2] if spec.size() > 2 else "")
@@ -1315,6 +1320,16 @@ func _edge_tests() -> bool:
 	# 0. Update version compare: numeric per part, missing parts are 0.
 	var ok: bool = Updater.newer("1.10.0", "1.9.3") and Updater.newer("0.9.1", "0.9") \
 		and not Updater.newer("0.9.0", "0.9.0") and not Updater.newer("0.8.9", "0.9.0")
+	# 0a. The tour's last page: a second NEXT before the card is freed, and a redraw after the tour ended,
+	#     must do nothing (the monkey bot found both raising script errors, 2026-12-06).
+	var tut_before = g.tut.duplicate(true)
+	g.tut.tour = false
+	g.tutorial.start_tour()
+	for _i in g.tutorial._tour_pages().size() + 1:
+		g.tutorial._tour_next()
+	g.tutorial._draw_tour()
+	ok = ok and not is_instance_valid(g.tutorial._tour)
+	g.tut = tut_before
 	# 0b. Release check: offers a newer release's setup from this repo; ignores older ones and
 	#     anything not hosted on the repo's own release downloads.
 	var up = Updater.new()
@@ -2417,6 +2432,50 @@ func _toolbox_shots(prefix: String) -> void:
 	g.panel.open_drawer("drawer_test_instruments")
 	g.panel._click("tester")
 	await _snap(prefix, "toolbox_tester_in_hand", 0.5)
+
+
+## The Cub in the real field: every angle at midday and in the golden hour, with the game's own sun, sky, shadows and
+## materials. Drop a new models/plane_cub.glb in and run this to judge it as it will look in play. Needs a display.
+##   xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --self-test --cub-shots=/tmp/cub:Billings
+func _cub_shots(prefix: String, city: String, only := "") -> void:
+	var views := {  # name: [camera offset, look-at offset], both from the middle of the Cub's body; the plane faces -X
+		"front34": [Vector3(-6.0, 0.7, -4.5), Vector3(0, 0.0, 0)],
+		"side": [Vector3(0.5, 0.2, 9.0), Vector3(0.5, 0.0, 0)],
+		"rear34": [Vector3(7.0, 1.0, 5.0), Vector3(0, 0.0, 0)],
+		"nose": [Vector3(-3.6, -0.5, 2.2), Vector3(-1.5, -0.2, 0)],
+		"wheel": [Vector3(-1.0, -1.0, 2.6), Vector3(-0.2, -1.1, 0.6)],
+		"tail": [Vector3(6.6, 0.0, 2.2), Vector3(4.2, 0.0, 0)],
+		"wingtip": [Vector3(1.5, 1.8, 7.6), Vector3(0.5, 0.4, 4.4)],
+	}
+	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)
+	for tod in ["11.0", "17.8"]:
+		g.force_tod = tod
+		var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+			"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+		g._assign_faults(j, ["tire"])
+		g.jobs = [j]
+		g._load_field(city, j)
+		for n in g.plane.find_children("*", "Node3D", true, false):  # the "?" markers, the red toolbox and the chocks are not the Cub
+			if not is_instance_valid(n) or not n.has_meta("kind"):
+				continue
+			if n.get_meta("kind") == "marker" or n.get_meta("kind") == "chock":
+				n.visible = false
+			elif n.get_meta("kind") == "kit":
+				n.get_parent().visible = false
+		for n in g.world.find_children("*", "Node3D", true, false):
+			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") in ["marker", "kit"]:
+				n.visible = false
+		var c: Vector3 = g.cub.global_position
+		for v in views:
+			if only != "" and v != only:
+				continue
+			var cam_at: Vector3 = c + views[v][0]
+			g.player.position = Vector3(cam_at.x, 0.1, cam_at.z)
+			g.player.velocity = Vector3.ZERO
+			g.player.cam.position.y = cam_at.y - 0.1
+			g.player.cam.look_at(c + views[v][1])
+			await _snap(prefix, "%s_%s_%s" % [city, tod.replace(".", "h"), v], 1.0)
+	g.force_tod = ""
 
 
 func _press_shots(prefix: String, city: String, only := "") -> void:

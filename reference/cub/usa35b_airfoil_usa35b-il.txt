@@ -1,0 +1,213 @@
+                                                              This site uses cookies. See the privacy policy for more information.
+
+        Airfoil Tools      1
+                                                                                                                              You have 0 airfoils loaded.
+                                                                                                                              Your Reynold number range is 50,000 to 1,000,000. (set)
+                                                                                                                                        1
+
+
+
+
+        Search 1638 airfoils                    Post                                                                                                                     Search
+
+                                    Continue to                                                                                                       Continue to
+USA-35B AIRFOIL       (usa35b-il)
+          Extension for Mac (Free                                                                                                                     Extension for Mac (Free
+
+
+             Only
+USA-35B AIRFOIL    2 Steps airfoil
+                - USA-35B                                                                                                                         Only 2 Steps
+                                     Click                                                                                                              Click
+1
+
+
+
+
+                                                                                               Click
+                         Continue to download
+                                "Continue to                                                    "Continue to download"                                   "Continue to
+                         Extension for Mac (Free)                                              Add Browse Aware
+2
+
+
+
+                                     Add Browse A                                                                                                       Add Browse A
+
+
+
+
+    Details                                              Dat file                        Parser
+    (usa35b-il) USA-35B AIRFOIL                                                          No parser warnings                    Send to airfoil plotter
+    USA-35B airfoil                                      USA-35B AIRFOIL                                                       Add to comparison
+    Max thickness 11.6% at 30% chord.                          17.0      17.0                                                  Lednicer format dat file
+    Max camber 4.1% at 40% chord                                                                                               Selig format dat file
+    Source UIUC Airfoil Coordinates Database              0.0000000 0.0000000
+    Source dat file                                       0.0125000 0.0239000
+    The dat file is in Lednicer format                    0.0250000 0.0335000
+                                                          0.0500000 0.0476000
+                                                          0.0750000 0.0589000
+
+                                                                                           1
+
+
+
+
+              Similar airfoils
+                           2
+
+
+
+
+                                                                                                     Continue to d                      2
+
+
+
+
+              GOE 479 AIRFOIL                            Preview           Details
+                                                                                                     Extension for Mac (Free)
+              CLARK Z AIRFOIL                            Preview           Details
+              GOE 593 AIRFOIL                            Preview           Details
+              Rhode St. Genese 32                        Preview           Details                      Only 2 Steps
+              NACA 4412                                  Preview           Details
+              GOE 623 AIRFOIL                            Preview           Details
+              Davis AIRFOIL
+              CLARK W AIRFOIL
+                                                         Preview
+                                                         Preview
+                                                                           Details
+                                                                           Details
+                                                                                                                Click
+              N-10                                       Preview           Details
+              GOE 693 AIRFOIL                            Preview           Details                               "Continue to dow
+                                                                                           2
+
+
+
+
+Polars for USA-35B AIRFOIL (usa35b-il)
+          Plot       Airfoil           Reynolds #          Ncrit      Max Cl/Cd                Description        Source
+                     usa35b-il                  50,000            9   24.6 at α=9.75°          Mach=0 Ncrit=9     Xfoil prediction          Details
+
+                     usa35b-il                  50,000            5   36.2 at α=6.25°          Mach=0 Ncrit=5     Xfoil prediction          Details
+
+                     usa35b-il                 100,000            9   53.3 at α=6.75°          Mach=0 Ncrit=9     Xfoil prediction          Details
+
+                     usa35b-il                 100,000            5   56.7 at α=5.25°          Mach=0 Ncrit=5     Xfoil prediction          Details
+
+                     usa35b-il                 200,000            9   76.8 at α=5.25°          Mach=0 Ncrit=9     Xfoil prediction          Details
+
+                     usa35b-il                 200,000            5   75.2 at α=4.5°           Mach=0 Ncrit=5     Xfoil prediction          Details
+
+                     usa35b-il                 500,000            9   106 at α=3.75°           Mach=0 Ncrit=9     Xfoil prediction          Details
+
+                     usa35b-il                 500,000            5   97 at α=4°               Mach=0 Ncrit=5     Xfoil prediction          Details
+
+                     usa35b-il             1,000,000              9   125.6 at α=3.25°         Mach=0 Ncrit=9     Xfoil prediction          Details
+
+                     usa35b-il             1,000,000              5   113.1 at α=3.25°         Mach=0 Ncrit=5     Xfoil prediction          Details
+    1
+
+
+
+
+           Update plots                Reynolds number calculator
+
+
+
+           Set Reynolds number and Ncrit range
+                                                                             Continue to
+                                                                                      Low
+                                                                                          download
+                                                                                                 High
+              Update Range                                Reynolds NumberExtension for Mac50,000
+                                                                                            (Free)                        1,000,000
+
+                                                          NCrit                                  7                        9
+                                                                             Click
+    2
+                             Cl v Cd                                                Cl v Alpha
+2.00                                                           2.00
+
+
+
+
+1.50                                                           1.50
+
+
+
+
+1.00                                                           1.00
+
+
+
+
+0.50                                                           0.50
+
+
+
+
+0.00                                                           0.00
+
+
+
+
+-0.50                                                       -0.50
+     0.00 0.02 0.04 0.06 0.08 0.10 0.12 0.14 0.16 0.18 0.20     -15.0     -10.0   -5.0   0.0   5.0   10.0   15.0   20.0
+
+
+                     Cl/Cd v Alpha                                                 Cd v Alpha
+140                                                            0.20
+
+                                                               0.18
+120
+                                                               0.16
+100
+                                                               0.14
+ 80
+                                                               0.12
+
+ 60                                                            0.10
+
+                                                               0.08
+ 40
+                                                               0.06
+ 20
+                                                               0.04
+  0
+                                                               0.02
+
+-20                                                            0.00
+  -15.0     -10.0    -5.0     0.0   5.0   10.0   15.0   20.0      -15.0   -10.0   -5.0   0.0   5.0   10.0   15.0   20.0
+
+
+                      Cm v Alpha
+0.04
+
+
+0.02
+
+
+0.00
+
+
+-0.02
+
+
+-0.04
+
+
+-0.06
+
+
+-0.08
+
+
+-0.10
+
+
+-0.12
+    -15.0    -10.0    -5.0    0.0   5.0   10.0   15.0   20.0
+                   Copyright © 2026 All Rights Reserved.
+No content or images on this web site should be reproduced without permission.
+

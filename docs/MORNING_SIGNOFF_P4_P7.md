@@ -45,9 +45,9 @@ comfortable fixed level. Write each item as OK, click, gap, loud or quiet.
 |---|---|---|---|---|
 | 1 | Hangar room tone | `sounds/amb/room.wav` (hum, CC0 "The Shop") | Stand in the hangar and work in a scene; room tone rises to -8 dB in work scenes | Listen through 3 loops (about a minute): no click at the join |
 | 2 | Engine drone and wind (cruise) | `sound.gd` `_bake_cruise`, an 8 s baked loop with a 0.5 s crossfade | Take off, climb out, hold cruise for 30 s | No repeating beat every 8 s, no click, throttle changes smooth |
-| 3 | Start-up crank | `sfx/crank.wav` looped by `sound.loop("crank")` | Hold the start key (Space) in the cockpit | Loop is steady while held; clean stop on release |
-| 4 | Ground wind, crickets, cicadas, rain (synthesized) | `sound.gd` `_ambient_sample` | Stand outside at dusk, in rain, in a field | Rain gusts are not a short repeat; crickets do not click |
-| 5 | Held tool loops (ratchet, rag, sweep, pump, spray) | `sfx/ratchet.wav`, `rag.wav`, `sweep.wav`, `pump.wav`, `spray.wav` through `tools` clips | Hold a tool on a fastener or surface in any work scene | Repeat is not obvious; no click between takes |
+| 3 | Start-up crank | `sfx/crank.wav` looped by `sound.loop("crank")` (ferry.gd) and by the prop-turning scene | Hold the start key (Space) in the cockpit; hold the prop-turn task in the work scene | Loop is steady while held; clean stop on release |
+| 4 | Ground wind, crickets, cicadas, rain (synthesized) | `sound.gd` `_weather_sample` | Stand outside at dusk, in rain, in a field | Rain gusts are not a short repeat; crickets do not click |
+| 5 | Held tool and piece loops | `sfx/ratchet.wav`, `screw.wav`, `torque_turn.wav`, `wire.wav`, `rag.wav`, plus `scrape`, `rustle`, `sweep`, `pump`, `liquid`, `spray`, `crank` (`work.gd` TOOL_HOLD and PIECE_HOLD) | Hold each tool on a fastener, and hold the pump, sump, soak and nest-clearing pieces in the scenes that use them | Repeat is not obvious; no click between takes |
 | 6 | Music: One Step at a Time | `sounds/music/one_step_at_a_time.wav` (26 MB, backlog M9) | Title menu and the world | End to start of the track is clean; level vs the other two |
 | 7 | Music: La Da Da Guitar | `sounds/music/la_da_da_guitar.mp3` | Wait for it to come up | Clean track change |
 | 8 | Music: Apple Cider | `sounds/music/apple_cider.ogg` | Same | Clean track change |

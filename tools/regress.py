@@ -4,7 +4,8 @@ python3 tools/regress.py [--godot PATH] [--quick]
 
 Set: plain x3, easy, hard, all-faults, lessons 1-3, text-fit (--quick: plain x2, all-faults, lesson 2).
 Each run gets its own user:// folder. Full output of every run goes to logs/regress_<name>_<date>.txt.
-Godot is found from --godot, $GODOT, or `godot` on the PATH.
+Visual diff: `--baseline` stores fixed frames, `--compare` shoots them again and fails on a real change
+(tools/visual_regress.py; needs xvfb-run, run it alone). Godot is found from --godot, $GODOT, or `godot` on the PATH.
 """
 import datetime, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -35,6 +36,9 @@ def run(godot: str, name: str, flags: list) -> tuple:
 
 def main() -> int:
     args = sys.argv[1:]
+    if "--compare" in args or "--baseline" in args:  # screenshot image-diff, apart from the headless set
+        flags = [a for a in args if a in ("--baseline",)] + (sys.argv[sys.argv.index("--godot"):sys.argv.index("--godot") + 2] if "--godot" in args else [])
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "visual_regress.py")] + flags).returncode
     godot = args[args.index("--godot") + 1] if "--godot" in args else os.environ.get("GODOT") or shutil.which("godot")
     if not godot:
         print("no Godot: pass --godot PATH or set $GODOT")

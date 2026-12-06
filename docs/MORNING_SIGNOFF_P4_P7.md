@@ -73,3 +73,26 @@ a new "P7" heading.
 ## When you finish
 - Results go in a short note in `docs/OVERNIGHT_REPORT_2026-12-06.md` or a new file; failures become backlog items.
 - Two things this feeds: M9 (convert the 26 MB music track to Ogg once you have heard it) and P4's frame budget for 1.0.
+
+### P7 addendum: M9 music file (audited 2026-12-06)
+Source `sounds/music/one_step_at_a_time.wav`: 44,100 Hz, 16-bit, stereo, 154.5 s, 26,615 KB. It is **not**
+overwritten. Referenced once, `scripts/sound.gd:17` (`MUSIC`, gain -0.6 dB).
+
+What actually ships: Godot imports the wav with `compress/mode=2` (QOA) to a ~5.5 MB `.sample`
+(`.godot/imported/`), not the 26 MB source. So M9 saves about 2.3 MB at most, not 24 MB. It still matters for repo
+size and clone time.
+
+Candidates (not committed; built locally in the gitignored `dist/audio_candidates/`):
+```bash
+ffmpeg -i sounds/music/one_step_at_a_time.wav -c:a libvorbis -q:a 5 dist/audio_candidates/one_step_at_a_time_q5.ogg   # 3.16 MB
+ffmpeg -i sounds/music/one_step_at_a_time.wav -c:a libvorbis -q:a 7 dist/audio_candidates/one_step_at_a_time_q7.ogg   # 4.25 MB
+```
+Loudness (EBU R128, integrated): wav -13.7 LUFS; q5 ogg -13.6; `la_da_da_guitar.mp3` -12.2; `apple_cider.ogg` -14.8.
+The other two tracks are already mp3/ogg, so ogg fits the project. To A/B: play the wav and q5 back to back on
+closed headphones (cymbals, reverb tail, the loop seam at 2:34). If q5 is clean, copy it next to the wav, change the
+path in `sound.gd` `MUSIC`, delete the wav in a separate commit, and set the `.ogg.import` to defaults (Vorbis, loop
+off; `sound.gd` handles looping). If you hear artifacts, use q7. Loudness already matches, so no gain change.
+
+### Before v1.0: Meshy receipt
+Drop your Meshy receipt or invoice ID and plan start date into `docs/PROVENANCE.md` (the blank line at the bottom).
+Steam and itch ask you to stand behind the AI-made models; the receipt is the record of the paid plan.

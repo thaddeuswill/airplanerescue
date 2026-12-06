@@ -638,7 +638,7 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 - **R2. BLOCKING RELEASE: replace the J-3 Cub model** (Thad, 2026-12-06). `models/plane_cub.glb` is the FlightGear J3Cub under GPLv3: do not ship it in the paid build. The replacement must be commercially cleared and match the existing scene scale, pivots (hinges for ailerons, rudder, elevator, flaps), the named removable parts the code swaps (`tire_ok/broken`, `brakes`, `propeller`, magneto, battery and the Continental C-85-12 sub-parts), and the J-3 / C85-12 settled decision. Candidates: own model, a commission, or Meshy on the paid plan. Thad picks the source; not started. `tools/verify_assets.py --strict` fails while the GPL files are present.
 
-- **M9. Music track `sounds/music/one_step_at_a_time.wav` is 26 MB uncompressed** (found by `tools/verify_assets.py`, 2026-12-06). Re-encoding to Ogg would cut about 24 MB from the download. It changes audio files and `sound.gd`'s path list, so it waits for Thad's listening pass (P7). Not done.
+- **M9. Music track `sounds/music/one_step_at_a_time.wav` is 26 MB uncompressed** (found by `tools/verify_assets.py`, 2026-12-06). Corrected 2026-12-06: Godot ships a ~5.5 MB imported `.sample`, not the 26 MB wav, so an Ogg (q5, 3.2 MB) saves about 2.3 MB of download and 23 MB of repo size. Candidates and A/B steps: `docs/MORNING_SIGNOFF_P4_P7.md`. It changes audio files and `sound.gd`'s path list, so it waits for Thad's listening pass (P7). Not done.
 
 ## Process items
 

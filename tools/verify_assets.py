@@ -132,7 +132,8 @@ def main() -> int:
             by_type[ext] += os.path.getsize(f)
             hashes[hashlib.sha256(open(f, "rb").read()).hexdigest()].append(rel)
             if ext in ("wav", "ogg", "mp3") and os.path.getsize(f) > BIG_AUDIO_MB * 2 ** 20:
-                warns.append("%s: %.1f MB audio file" % (rel, os.path.getsize(f) / 2 ** 20))
+                note = " (imports to a smaller sample: Godot ships the .sample, not this file)" if ext == "wav" and "compress/mode=2" in open(f + ".import", errors="ignore").read() else ""
+                warns.append("%s: %.1f MB audio file%s" % (rel, os.path.getsize(f) / 2 ** 20, note))
     dupes = [v for v in hashes.values() if len(v) > 1]
     for d in dupes:
         if all(x.startswith(("textures/work/", "textures/manual/")) for x in d):

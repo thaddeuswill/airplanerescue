@@ -19,10 +19,13 @@ column are files in this repo. Nothing here is guessed; unknowns say NEED.
 | Fonts | `fonts/` | Open licenses | `CREDITS.md` | none |
 | Game text (radio, owners, squawks, job text) | `data/`, `scripts/` | Partly AI-assisted | `DEV_NOTES.md` ("Thad may rewrite") | NEED: how much Thad rewrote by hand |
 | Game code | `scripts/` | AI-assisted (Claude Code), reviewed and tested by deterministic headless tests | git history | Steam does not count code tools; say it anyway on the page |
+| Shaders | `shaders/*.gdshader` | AI-assisted code (Claude Code), same as the scripts | git history | none |
+| Walk-around spot art | `textures/bay/` (13 images) | Not recorded. Most likely Claude Design like the work-scene art | none in the repo | NEED: Thad to confirm the tool |
 | Runtime AI | none | No LLM, NPC dialogue, generated voice or generated audio in the shipped game | code | none |
 | Mechanical values | `JOBS_ATA.md`, `data/c85_*.json` | FAA and Continental documents, paraphrased | `CLAUDE.md` | none |
 
 ## Still open
+- `textures/bay/` (13 walk-around images): origin not recorded; confirm it is Claude Design.
 - Kenney and Quaternius: `CREDITS.txt` lists them, but no model in `models/` is confirmed to come from them.
 - Game text: how much of the radio, owner and job text Thad rewrote by hand.
 - Meshy plan receipt and date for the records.

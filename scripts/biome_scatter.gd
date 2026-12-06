@@ -57,7 +57,7 @@ func _open(x: float, z: float, pad := 0.0) -> bool:
 		var c: int = t.biome_class(x + o.x, z + o.y)
 		if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD:
 			return false
-	return not t.in_water(x, z)
+	return not t.in_water(x, z) and t.biome_clear(x, z) > 0.3
 
 
 func _info(name: String) -> Dictionary:
@@ -152,7 +152,7 @@ func _place_trees() -> void:
 		var deg := _slope_deg(p.x, p.z)
 		if deg > 28.0:
 			continue
-		var prob: float = 0.7 if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)
+		var prob: float = (0.7 if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)) * t.biome_clear(p.x, p.z)
 		if r.randf() > prob:
 			continue
 		if not _spaced(cell, p):
@@ -165,7 +165,7 @@ func _place_trees() -> void:
 	while heroes.size() < want and tries < 20000:
 		tries += 1
 		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
-		if t.biome_class(p.x, p.z) != Biome.MEADOW or not _open(p.x, p.z, 6.0) or _slope_deg(p.x, p.z) > 15.0 or Vector2(p.x, p.z - 8).length() < 22.0:
+		if t.biome_class(p.x, p.z) != Biome.MEADOW or not _open(p.x, p.z, 6.0) or _slope_deg(p.x, p.z) > 15.0 or Vector2(p.x, p.z - m.PARK_Z).length() < 22.0:
 			continue
 		var near := false
 		for h in heroes:
@@ -266,7 +266,7 @@ func _place_rocks() -> void:
 		var x := r.randf_range(-190.0, 190.0)
 		var z := r.randf_range(-190.0, 190.0)
 		var c: int = t.biome_class(x, z)
-		if (c != Biome.MEADOW and c != Biome.WOODLAND) or not _open(x, z, 4.0) or Vector2(x, z - 8).length() < 18.0:
+		if (c != Biome.MEADOW and c != Biome.WOODLAND) or not _open(x, z, 4.0) or Vector2(x, z - m.PARK_Z).length() < 18.0:
 			continue
 		_rock_cluster(x, z, r.randf_range(0.8, 1.8), names, false)
 		bases.append(Vector3(x, 0, z))
@@ -312,7 +312,7 @@ func _place_flowers_and_grass() -> void:
 		tries += 1
 		var p := Vector3(r.randf_range(-190.0, 190.0), 0, r.randf_range(-190.0, 190.0))
 		var c: int = t.biome_class(p.x, p.z)
-		if c != Biome.MEADOW or not _open(p.x, p.z, 3.0) or Vector2(p.x, p.z - 8).length() < 17.0 or _slope_deg(p.x, p.z) > 20.0:
+		if c != Biome.MEADOW or not _open(p.x, p.z, 3.0) or Vector2(p.x, p.z - m.PARK_Z).length() < 17.0 or _slope_deg(p.x, p.z) > 20.0:
 			continue
 		if t.biome_edge(p.x, p.z) < 8.0 or r.randf() < 0.4:  # the meadow's edge and sunny slopes bloom most
 			centres.append(p)

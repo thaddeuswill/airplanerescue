@@ -770,7 +770,7 @@ func run(main, args: PackedStringArray) -> void:
 		g._close_panel()
 		await _snap(shot, "in_hangar")
 	g._move_plane("apron")
-	ok = ok and g.plane.position.distance_to(Vector3(0, 0, 8)) < 0.5
+	ok = ok and g.plane.position.distance_to(Vector3(0, 0, g.PARK_Z)) < 0.5
 	if shot != "":  # the logo in the world: painted on the hangar wall, stuck on the toolbox
 		g._close_panel()
 		g.player.position = Vector3(-16, 0.1, -12)
@@ -2495,7 +2495,7 @@ func _landscape_check(city: String) -> int:
 			if not grid.has(gk):
 				grid[gk] = []
 			grid[gk].append(base)
-			if absf(base.z - 20) < 10.0 or (absf(base.z - 20) < 24 and absf(base.x) > 80) or Vector2(base.x, base.z - 8).length() < 14.0:
+			if absf(base.z - 20) < 10.0 or (absf(base.z - 20) < 14.0 and absf(base.x) > 80) or Vector2(base.x, base.z - g.PARK_Z).length() < 14.0:
 				bad += 1
 				print("LANDSCAPE tree where it must be clear: ", base)
 	if closest < 4.19:
@@ -2567,7 +2567,7 @@ func _landscape_shots(prefix: String, city: String) -> void:
 		["d_road_hangar_corner", Vector3(-48, 2.2, -50), Vector3(-18, 1.5, -14), 62.0],
 		["e_rock_flowers_grass", rock + Vector3(2.4, 0.9, 2.6), rock + Vector3(0, 0.4, 0), 55.0],
 		["f_runway_ramp", Vector3(26, 1.7, 33), Vector3(-10, 1.0, 12), 65.0],
-		["g1_tire_contact", Vector3(-1.2, 0.35, 10.6), Vector3(-0.8, 0.1, 8.0), 55.0],
+		["g1_tire_contact", Vector3(-1.2, 0.35, -1.4), Vector3(-0.8, 0.1, -4.0), 55.0],
 		["g2_hangar_base", Vector3(-8.5, 0.7, -4.0), Vector3(-12.5, 0.2, -8.5), 60.0],
 		["g3_fence_post", post + Vector3(1.4, 0.7, 1.4), post + Vector3(0, 0.3, 0), 55.0],
 	]
@@ -2627,18 +2627,18 @@ func _cub_shots(prefix: String, city: String, only := "") -> void:
 
 func _press_shots(prefix: String, city: String, only := "") -> void:
 	var shots := [
-		["a_golden_hero", "17.8", "", Vector3(-1.5, 0.1, 13.5), Vector3(-1.8, 1.2, 8)],
-		["b_nose", "17.6", "", Vector3(-4.6, 0.1, 10.4), Vector3(-3.0, 1.0, 8)],
-		["c_dusk_wide", "19.3", "", Vector3(5.0, 0.1, 14.0), Vector3(0, 1.1, 8)],
+		["a_golden_hero", "17.8", "", Vector3(-1.5, 0.1, 1.5), Vector3(-1.8, 1.2, -4)],
+		["b_nose", "17.6", "", Vector3(-4.6, 0.1, -1.6), Vector3(-3.0, 1.0, -4)],
+		["c_dusk_wide", "19.3", "", Vector3(5.0, 0.1, 2), Vector3(0, 1.1, -4)],
 		["d_hangar", "11.0", "", Vector3(-15.0, 0.1, -1.5), Vector3(-16.0, 1.3, -6.5)],
-		["e_night", "22.0", "", Vector3(-3.0, 0.1, 13.0), Vector3(0, 1.0, 8)],
-		["f_rain", "11.0", "rain", Vector3(4.0, 0.1, 13.0), Vector3(0, 1.1, 8)],
-		["g_fog", "6.6", "fog", Vector3(-1.0, 0.1, 15.0), Vector3(-1.0, 1.0, 8)],
-		["h_mist", "5.8", "mist", Vector3(-6.0, 0.1, 14.0), Vector3(0, 1.0, 8)],
-		["i_threshold", "17.9", "", Vector3(-16.0, 0.1, -5.5), Vector3(-5.0, 1.3, 7.0)],
-		["j_storm", "18.9", "rain", Vector3(-1.0, 0.1, 15.5), Vector3(-1.0, 1.4, 8)],
-		["k_night_rain", "22.5", "rain", Vector3(-4.0, 0.1, 12.5), Vector3(-1.0, 1.0, 8)],
-		["l_wheel", "17.8", "", Vector3(-0.2, 0.1, 10.8), Vector3(-0.4, 0.8, 8.2)],
+		["e_night", "22.0", "", Vector3(-3.0, 0.1, 1), Vector3(0, 1.0, -4)],
+		["f_rain", "11.0", "rain", Vector3(4.0, 0.1, 1), Vector3(0, 1.1, -4)],
+		["g_fog", "6.6", "fog", Vector3(-1.0, 0.1, 3), Vector3(-1.0, 1.0, -4)],
+		["h_mist", "5.8", "mist", Vector3(-6.0, 0.1, 2), Vector3(0, 1.0, -4)],
+		["i_threshold", "17.9", "", Vector3(-16.0, 0.1, -5.5), Vector3(-5.0, 1.3, -5)],
+		["j_storm", "18.9", "rain", Vector3(-1.0, 0.1, 3.5), Vector3(-1.0, 1.4, -4)],
+		["k_night_rain", "22.5", "rain", Vector3(-4.0, 0.1, 0.5), Vector3(-1.0, 1.0, -4)],
+		["l_wheel", "17.8", "", Vector3(-0.2, 0.1, -1.2), Vector3(-0.4, 0.8, -3.8)],
 		["m_toolbox", "11.0", "", Vector3(-20.0, 0.5, -17.9), Vector3(-20.5, 0.4, -19.4)],
 		["n_toolbox_wide", "11.0", "", Vector3(-17.0, 1.5, -14.5), Vector3(-20.5, 0.7, -19.4)],
 	]

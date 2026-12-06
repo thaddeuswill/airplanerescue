@@ -182,12 +182,13 @@ const WHY := {
 ## Worn ground on the flat pad (terrain.gd shader): bare dirt where the plane sits and people walk, gravel on the aprons.
 ## [line from x1,z1 to x2,z2 as a Vector4, Vector4(width in m, kind 0 dirt / 1 gravel)]. The strip's gravel shoulders are in the shader.
 const FIELD_PATCHES := [
-	[Vector4(-2.0, 8.0, 3.0, 8.0), Vector4(11.0, 0, 0, 0)],   # under and around the parked Cub
+	[Vector4(-2.0, PARK_Z, 3.0, PARK_Z), Vector4(11.0, 0, 0, 0)],   # under and around the parked Cub
 	[Vector4(-16.0, -5.0, -16.0, -5.0), Vector4(12.0, 1, 0, 0)],  # in front of the hangar door
 	[Vector4(-8.0, -1.0, -8.0, -1.0), Vector4(7.0, 0, 0, 0)],  # under the fuel truck
 	[Vector4(14.0, -6.5, 14.0, -6.5), Vector4(7.0, 1, 0, 0)],  # the parts shed
-	[Vector4(-13.0, -4.0, -3.0, 6.0), Vector4(1.6, 0, 0, 0)],   # worn path hangar to plane
-	[Vector4(3.0, 10.0, 8.0, 14.0), Vector4(1.6, 0, 0, 0)],    # plane to the strip
+	[Vector4(-13.0, -4.0, -3.0, PARK_Z + 2.0), Vector4(1.6, 0, 0, 0)],   # worn path hangar to plane
+	[Vector4(-29.0, -16.0, -16.0, -6.0), Vector4(3.5, 1, 0, 0)],  # gravel from the access road's turnaround to the hangar door
+	[Vector4(3.0, PARK_Z + 3.0, 8.0, 12.0), Vector4(1.6, 0, 0, 0)],    # plane to the strip, across the taxi gap
 ]
 const THICK_WOODS := ["Atlanta", "Nashville", "Miami", "Wichita", "Omaha", "Chicago", "Fargo", "Minneapolis"]
 const HERO_TREES := 250  # full-detail trees around a field in the woods
@@ -6732,11 +6733,11 @@ func _load_field(city: String, job) -> void:
 	_scatter_litter(r)
 	var probe := ReflectionProbe.new()  # glass and paint pick up the sky and the field around them
 	probe.size = Vector3(60, 24, 60)
-	probe.position = Vector3(0, 4, 8)
+	probe.position = Vector3(0, 4, PARK_Z)
 	world.add_child(probe)
 	# Lived-in clutter: old oil drips on the apron, rubber skid marks at the runway's touchdown zones.
 	for i in 5:
-		var stain := decal(world, Vector2.ONE * r.randf_range(0.5, 1.4), Vector3(r.randf_range(-8, 8), 0.035, r.randf_range(2, 13)), "oil_puddle", Vector3.UP)
+		var stain := decal(world, Vector2.ONE * r.randf_range(0.5, 1.4), Vector3(r.randf_range(-8, 8), 0.035, r.randf_range(PARK_Z - 6.0, PARK_Z + 5.0)), "oil_puddle", Vector3.UP)
 		stain.mesh.material.albedo_color = Color(1, 1, 1, r.randf_range(0.3, 0.6))
 		stain.rotate_y(r.randf() * TAU)
 	for end_x in [-55.0, 55.0]:
@@ -6766,8 +6767,8 @@ func _load_field(city: String, job) -> void:
 	_add_rain(CITIES[city][2])
 	_apply_graphics()
 	player.velocity = Vector3.ZERO
-	player.position = Vector3(4, 0.1, -2)
-	player.rotation = Vector3(0, PI, 0)
+	player.position = Vector3(4, 0.1, PARK_Z + 6.0)
+	player.rotation = Vector3(0, 0, 0)  # facing the Cub, north of the arrival spot
 	player.cam.rotation = Vector3.ZERO
 	var hl := player.cam.get_node_or_null("Headlamp") as SpotLight3D  # a head torch after dark; changes no rule
 	if hl == null:
@@ -6909,7 +6910,7 @@ func _build_shed(at: Vector3) -> void:
 
 ## "MUNICIPAL AIRPORT" board on two posts, the town name lettered into its blank panel.
 func _build_sign(at: Vector3, city: String) -> void:
-	var facing := (Vector3(4, 0, -2) - at).normalized()  # toward the player's arrival spot
+	var facing := (Vector3(4, 0, PARK_Z + 6.0) - at).normalized()  # toward the player's arrival spot
 	for s in [-1, 1]:
 		var post := box(world, Vector3(0.15, 2.2, 0.15), at + facing.cross(Vector3.UP) * s * 1.7 + Vector3(0, 1.1, 0), tmat("wood_planks"))
 		post.basis = Basis.looking_at(-facing, Vector3.UP)
@@ -7201,7 +7202,7 @@ func _build_plane(job: Dictionary) -> void:
 		plane.position = HANGAR_SPOT + Vector3(0, MAIN_Z * sin(SIT_PITCH), 0)
 	else:
 		plane.rotation = Vector3(SIT_PITCH, PI / 2, 0)  # nose down the runway (-X), resting back on the tailwheel
-		plane.position = Vector3(0, MAIN_Z * sin(SIT_PITCH), 8)  # keeps the main tires on the ground
+		plane.position = Vector3(0, MAIN_Z * sin(SIT_PITCH), PARK_Z)  # keeps the main tires on the ground
 	world.add_child(plane)
 	# No toolbox by the plane (Thad, 2026-12-05): the test instruments are taken from the hangar toolbox (see _open_toolbox).
 	# Procedural J-3 Cub (tools/build_cub.py, real scale: 10.65 m span). Model faces -X with wings along Z;
@@ -7241,6 +7242,7 @@ var cub_commercial := false  # models/plane_cub_commercial.glb is present (gitig
 
 ## Taildragger stance: the Cub model is built level, tailwheel bottom 1.04 m up at z=5.2 behind the mains.
 const MAIN_Z := 0.0  # main tire contact, plane space (the pitch pivot)
+const PARK_Z := -4.0  # the Cub's parking spot on the apron (x = 0): its 14 m walk-around circle clears the runway outline (z = 11)
 const SIT_PITCH := 0.197  # atan(1.04 / 5.2): the real three-point attitude, about 11 degrees
 
 
@@ -7260,9 +7262,12 @@ func _part_visual(id: String, ok: bool) -> Node3D:
 	n.add_child(level)
 	match id:
 		"tire":  # the Cub's own tyre, swapped for a flat one sagging on its rim
-			cub.find_child("tyre_l", true, false).visible = ok
-			if not ok:
-				model(level, "tire_broken", Vector3(-0.77 if cub_commercial else -0.9, 0.2, 0), 0.5, axle_x)
+			if cub_commercial:  # the purchased Cub's own tyre, sagging on its rim; no second tyre model on top of it
+				(cub.find_child("tyre_l", true, false) as Node3D).scale = Vector3.ONE if ok else Vector3(1.0, 0.78, 1.0)
+			else:
+				cub.find_child("tyre_l", true, false).visible = ok
+				if not ok:
+					model(level, "tire_broken", Vector3(-0.9, 0.2, 0), 0.5, axle_x)
 		"brakes":  # disc on the inboard side of the wheel, where it really sits
 			model(n, "brakes_ok" if ok else "brakes_broken", Vector3(0.6 if cub_commercial else 0.77, 0.25, 0), 0.22, axle_x)
 		"spark_plugs":

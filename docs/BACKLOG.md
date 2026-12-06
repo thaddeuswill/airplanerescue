@@ -666,3 +666,9 @@ Rules in: Poisson spacing 4.2 m, 2-4 children 2-4.5 m out, 8 m edge feathering (
 Gate: `tools/check_landscape.py` now ray-casts every item onto the real ground mesh (layer 10) and reports primitives per frame.
 Adapted, not as briefed: the game's layout is the truth (strip along X at z = 20, Cub at (0, 8), hangar (-16, -14)), so the funnels run along X, not Z. Every field of this type shares one valley shape (the map is static); desert and snow fields keep the old scatter.
 Open: no weathered barn (no model yet: needs the barn pack or a Poly Haven shed); no Birch, Rock_Moss or tall-grass names (not in the free MegaKit); frame time not measured on a real GPU (0.6-1.2 M primitives per frame in the xvfb stills, including shadows); about 1,290 trees at 14k triangles each is the budget limit.
+
+## R8. Biome map revision (2026-12-06)
+Cub parked at `PARK_Z = -4` (was z 8) so its 14 m circle sits in the black apron pad, clear of the runway outline with a taxi gap; patches, paths, oil stains, reflection probe, player start, arrival facing and press-shot cameras follow it (positions only, no gameplay change).
+Gravel road now ends at the hangar pad's west edge with a turnaround disc. Ridge noise is broader (170 m) with meadow coves and forest peninsulas; the lateral approach funnels are feathered with a smooth ramp (`biome_clear`, alpha channel) while the central glidepath (|z-20| < 14) stays clear.
+Purchased Cub: the game's own flat-tyre overlay is gone for it (squashed tyre instead).
+Gate: self-test + tutorials 1-3, `check_landscape.py` (ray-cast grounding, <= 5 mm), `--landscape-shots`, regress. `verify_assets --strict` fails only on the pre-existing 26 MB music WAV.

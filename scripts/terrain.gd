@@ -35,6 +35,7 @@ enum Biome { EXCLUSION, ROAD, MEADOW, WOODLAND, RIDGE, NONE = -1 }
 static var _bh := PackedFloat32Array()
 static var _be := PackedFloat32Array()
 static var _bc := PackedByteArray()
+static var _ba := PackedFloat32Array()  # 0..1: how freely a tall thing may stand here
 static var _bimg: Image
 var has_biome := false
 
@@ -48,12 +49,14 @@ static func _load_biome() -> void:
 	_bh.resize(BIOME_N * BIOME_N)
 	_be.resize(BIOME_N * BIOME_N)
 	_bc.resize(BIOME_N * BIOME_N)
+	_ba.resize(BIOME_N * BIOME_N)
 	var cols := [Color8(0, 0, 0), Color8(0xC8, 0xA9, 0x7E), Color8(0xE5, 0xC1, 0x58), Color8(0x2D, 0x6A, 0x4F), Color8(0x1B, 0x3B, 0x2B)]
 	for y in BIOME_N:
 		for x in BIOME_N:
 			var p := d.get_pixel(x, y)
 			_bh[y * BIOME_N + x] = (roundf(p.r * 255.0) * 256.0 + roundf(p.g * 255.0)) / 100.0
 			_be[y * BIOME_N + x] = roundf(p.b * 255.0) / 10.0
+			_ba[y * BIOME_N + x] = p.a
 			var q := c.get_pixel(x, y)
 			var best := 0
 			var bd := 9.0
@@ -84,6 +87,13 @@ func biome_class(x: float, z: float) -> int:
 	if not has_biome or absf(x) >= BIOME_HALF or absf(z) >= BIOME_HALF:
 		return Biome.NONE
 	return _bc[int((z + BIOME_HALF) / BIOME_PX) * BIOME_N + int((x + BIOME_HALF) / BIOME_PX)]
+
+
+## 0 (never) to 1 (anywhere): the tall-thing allowance. The central approach glidepath is 0; its flanks feather up to 1.
+func biome_clear(x: float, z: float) -> float:
+	if not has_biome or absf(x) >= BIOME_HALF or absf(z) >= BIOME_HALF:
+		return 1.0
+	return _ba[int((z + BIOME_HALF) / BIOME_PX) * BIOME_N + int((x + BIOME_HALF) / BIOME_PX)]
 
 
 ## Metres to the nearest meadow/woodland boundary (0 where there is none).

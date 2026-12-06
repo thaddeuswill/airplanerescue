@@ -672,3 +672,10 @@ Cub parked at `PARK_Z = -4` (was z 8) so its 14 m circle sits in the black apron
 Gravel road now ends at the hangar pad's west edge with a turnaround disc. Ridge noise is broader (170 m) with meadow coves and forest peninsulas; the lateral approach funnels are feathered with a smooth ramp (`biome_clear`, alpha channel) while the central glidepath (|z-20| < 14) stays clear.
 Purchased Cub: the game's own flat-tyre overlay is gone for it (squashed tyre instead).
 Gate: self-test + tutorials 1-3, `check_landscape.py` (ray-cast grounding, <= 5 mm), `--landscape-shots`, regress. `verify_assets --strict` fails only on the pre-existing 26 MB music WAV.
+
+## R9. Visual polish from the Billings stills (2026-12-06)
+- Road: no grass or flower tuft within 3.7 m of the road's centre line or on the turnaround (`_on_gravel`); the old field-wide grass cards skip road ground (`Terrain.near_road`); ditch grass now grows 4.1-6.4 m out, along the fences. Gate: `--landscape-check` counts tufts on the gravel (0).
+- Flat tyre: the purchased Cub's left wheel shrinks as one piece (tyre + hub) about its ground contact point instead of squashing in y, so no hub cap pokes through and the bottom stays on the ground. The plane sits 2.4 mm lower. Gate: `--landscape-check` prints each wheel's gap (left 0.5 mm, right -0.5 mm, tailwheel -7 mm into the ground; limit 5 mm up, 20 mm down).
+- Markers: rings are hidden while a wall or tree is between your eye and the spot (they draw over everything, so one behind the hangar looked pinned to it). Stills now move the player's eye to the shot camera so the 30 m fade applies as in play.
+- Meadow grass: 36 oval drifts (half hugging the meadow edge) plus 60 lone tufts replace the evenly scattered 700 edge tufts.
+- `_info` no longer reads global transforms of a model outside the tree (removed thousands of engine error lines).

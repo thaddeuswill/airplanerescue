@@ -2501,10 +2501,67 @@ func _landscape_check(city: String) -> int:
 	if closest < 4.19:
 		bad += 1
 		print("LANDSCAPE trees closer than 4.2 m: %.2f" % closest)
+	bad += _wheel_contact(space)
+	bad += _grass_off_road(counts)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	print("LANDSCAPE %s: %d items %s, worst gap %.4f m (limit 0.005), closest trees %.2f m, %d primitives in the frame, %d problem(s)" % [city, g.landscape_log.size(), counts, worst, closest, prims, bad])
+	return bad
+
+
+## No grass or flower tuft stands on the gravel: nothing within 3.7 m of the road's centre line.
+func _grass_off_road(counts: Dictionary) -> int:
+	var road: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/biome_road.json"))
+	var on := 0
+	for e: Dictionary in g.landscape_log:
+		if e.kind != "tuft":
+			continue
+		var q := Vector2(e.base.x, e.base.z)
+		var d := 1e9
+		for i in range(1, road.size()):
+			var a := Vector2(road[i - 1][0], road[i - 1][1])
+			var ab := Vector2(road[i][0], road[i][1]) - a
+			d = minf(d, q.distance_to(a + ab * clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)))
+		if d < 3.6 or q.distance_to(Vector2(-33.0, -15.5)) < 5.9:
+			on += 1
+			if on <= 3:
+				print("LANDSCAPE tuft on the gravel at ", e.base)
+	print("LANDSCAPE %d tufts, %d on the gravel" % [counts.get("tuft", 0), on])
+	return on
+
+
+## Lowest world-space vertex of the plane's meshes inside an x/z box, as a gap above the ground ray there.
+func _low_gap(space: PhysicsDirectSpaceState3D, xr: Vector2, zr: Vector2) -> float:
+	var lowest := Vector3(0, 1e9, 0)
+	for mi: MeshInstance3D in g.cub.find_children("*", "MeshInstance3D", true, false):
+		if not mi.mesh or not mi.is_inside_tree() or not mi.is_visible_in_tree():
+			continue
+		var xf := mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			if arr[Mesh.ARRAY_VERTEX] == null:
+				continue
+			for v: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+				var w := xf * v
+				if w.x >= xr.x and w.x <= xr.y and w.z >= zr.x and w.z <= zr.y and w.y < lowest.y:
+					lowest = w
+	if lowest.y > 1e8:
+		return 1e9
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(lowest.x, 200.0, lowest.z), Vector3(lowest.x, -100.0, lowest.z), 1 << 9))
+	return lowest.y - (hit.position as Vector3).y if not hit.is_empty() else 1e9
+
+
+## The wheels sit on the ground: lowest point of each within 5 mm above and 2 cm into it.
+func _wheel_contact(space: PhysicsDirectSpaceState3D) -> int:
+	var bad := 0
+	var zc: float = g.plane.global_position.z
+	var xc: float = g.plane.global_position.x
+	for w in [["left wheel", Vector2(xc - 1.4, xc + 1.4), Vector2(zc - 1.4, zc - 0.1)], ["right wheel", Vector2(xc - 1.4, xc + 1.4), Vector2(zc + 0.1, zc + 1.4)], ["tailwheel", Vector2(xc + 4.0, xc + 6.0), Vector2(zc - 0.5, zc + 0.5)]]:
+		var gap := _low_gap(space, w[1], w[2])
+		print("LANDSCAPE %s gap %.4f m" % [w[0], gap])
+		if gap > 0.005 or gap < -0.02:
+			bad += 1
 	return bad
 
 
@@ -2579,6 +2636,11 @@ func _landscape_shots(prefix: String, city: String) -> void:
 		cam.global_position = sh[1]
 		cam.look_at(sh[2])
 		cam.current = true
+		g.player.position = Vector3(sh[1].x, 0.1, sh[1].z)  # the markers fade and hide behind walls by the player's eye, as in play
+		g.player.velocity = Vector3.ZERO
+		g.player.cam.global_position = sh[1]
+		g.player.cam.look_at(sh[2])
+		await get_tree().process_frame
 		await _snap(prefix, "%s_%s" % [city, sh[0]], 1.0)
 		print("SHOT %s primitives %d" % [sh[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		cam.queue_free()

@@ -65,7 +65,11 @@ func _info(name: String) -> Dictionary:
 		return _info_cache[name]
 	var inst: Node3D = load("res://models/%s.glb" % name).instantiate()
 	var mi: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
-	var x0: Transform3D = inst.global_transform.affine_inverse() * mi.global_transform
+	var x0 := Transform3D.IDENTITY  # the mesh's place inside its model (the model isn't in the tree yet)
+	var walk: Node = mi
+	while walk and walk != inst:
+		x0 = (walk as Node3D).transform * x0
+		walk = walk.get_parent()
 	var bb: AABB = x0 * mi.get_aabb()
 	var d := {"mesh": mi.mesh, "x0": x0, "foot": Vector3(bb.get_center().x, bb.position.y, bb.get_center().z), "h": bb.size.y, "w": maxf(bb.size.x, bb.size.z)}
 	inst.free()
@@ -295,9 +299,25 @@ func _rock_cluster(x: float, z: float, size: float, names: Array, cliff: bool) -
 		_tuft(q, r.randf() < 0.55)
 
 
+## True on the gravel: within `half` m of the road's centre line or of the turnaround disc. The fences stand
+## 3.9 m out, so grass and flowers start past `GRAVEL_HALF` and grow along the fence line and ditches instead.
+const GRAVEL_HALF := 3.7
+
+func _on_gravel(q: Vector2, half := GRAVEL_HALF) -> bool:
+	if q.distance_to(Vector2(-33.0, -15.5)) < 6.0 + (half - 3.0):
+		return true
+	for i in range(1, _road.size()):
+		var a := _road[i - 1]
+		var ab := _road[i] - a
+		var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if q.distance_to(a + ab * u) < half:
+			return true
+	return false
+
+
 func _tuft(q: Vector2, short: bool) -> void:
 	var c: int = t.biome_class(q.x, q.y)
-	if c == Biome.NONE or c == Biome.EXCLUSION or t.in_water(q.x, q.y):
+	if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD or t.in_water(q.x, q.y) or _on_gravel(q):
 		return
 	(_tufts_short if short else _tufts_tall).append(q)
 
@@ -323,7 +343,7 @@ func _place_flowers_and_grass() -> void:
 		for k in r.randi_range(25, 60):
 			var a := r.randf() * TAU
 			var q := Vector2(c.x, c.z) + Vector2(cos(a), sin(a)) * sqrt(r.randf()) * rad
-			if not _open(q.x, q.y) or _slope_deg(q.x, q.y) > 28.0:
+			if not _open(q.x, q.y) or _slope_deg(q.x, q.y) > 28.0 or _on_gravel(q, GRAVEL_HALF + 0.6):
 				continue
 			_put("tuft", "nat_flower_yellow", q.x, q.y, r.randf_range(0.35, 0.75), 0.02, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 110.0, false, _flower_mat(mode), "f%d" % mode)
 	# ditch grass and wheat along the road, thick grass on the meadow edge, a fringe at the buildings
@@ -334,17 +354,38 @@ func _place_flowers_and_grass() -> void:
 		var nrm := Vector2(-dir.y, dir.x)
 		for side in [-1.0, 1.0]:
 			for k in 3:
-				var q: Vector2 = a + nrm * side * r.randf_range(2.6, 4.8) + dir * r.randf_range(0.0, 2.0)
+				var q: Vector2 = a + nrm * side * r.randf_range(4.1, 6.4) + dir * r.randf_range(0.0, 2.0)
 				_tuft(q, r.randf() < 0.4)
+	# pasture grass grows in drifts and clumps, not evenly: about 36 drifts (half hugging the meadow's
+	# edge) of 8-14 m, dense at the heart and thinning outward, with a few lone tufts between them
 	tries = 0
-	var edge_tufts := 0
-	while edge_tufts < 700 and tries < 15000:
+	var drifts := 0
+	while drifts < 36 and tries < 20000:
+		tries += 1
+		var c := Vector2(r.randf_range(-190.0, 190.0), r.randf_range(-190.0, 190.0))
+		if t.biome_class(c.x, c.y) != Biome.MEADOW or _slope_deg(c.x, c.y) > 22.0 or Vector2(c.x, c.y - m.PARK_Z).length() < 18.0:
+			continue
+		if drifts % 2 == 0 and t.biome_edge(c.x, c.y) > 8.0:
+			continue
+		drifts += 1
+		var rad := r.randf_range(8.0, 14.0)
+		var stretch := Vector2(r.randf_range(0.6, 1.0), r.randf_range(1.0, 1.6)).rotated(r.randf() * TAU)  # drifts are oval
+		for k in r.randi_range(14, 34):
+			var q := c + Vector2(r.randfn(0.0, rad * 0.45) * absf(stretch.x), r.randfn(0.0, rad * 0.45) * absf(stretch.y))
+			if _slope_deg(q.x, q.y) > 28.0 or t.biome_clear(q.x, q.y) < 0.3:
+				continue
+			_tuft(q, r.randf() < 0.35)
+			if r.randf() < 0.45:  # a clump: a tuft or two beside it
+				_tuft(q + Vector2(r.randf_range(-0.9, 0.9), r.randf_range(-0.9, 0.9)), r.randf() < 0.5)
+	tries = 0
+	var lone := 0
+	while lone < 60 and tries < 6000:
 		tries += 1
 		var q := Vector2(r.randf_range(-190.0, 190.0), r.randf_range(-190.0, 190.0))
-		if t.biome_class(q.x, q.y) != Biome.MEADOW or t.biome_edge(q.x, q.y) > 8.0 or _slope_deg(q.x, q.y) > 28.0:
+		if t.biome_class(q.x, q.y) != Biome.MEADOW or _slope_deg(q.x, q.y) > 28.0 or t.biome_clear(q.x, q.y) < 0.3:
 			continue
 		_tuft(q, r.randf() < 0.3)
-		edge_tufts += 1
+		lone += 1
 	for rect: Rect2 in [Rect2(-22.3, -22.3, 12.6, 16.6), Rect2(11.0, -9.6, 6.0, 3.2)]:
 		for k in int((rect.size.x + rect.size.y) * 4.0):
 			var s := r.randf() * (rect.size.x + rect.size.y) * 2.0

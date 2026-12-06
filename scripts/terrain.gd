@@ -89,6 +89,14 @@ func biome_class(x: float, z: float) -> int:
 	return _bc[int((z + BIOME_HALF) / BIOME_PX) * BIOME_N + int((x + BIOME_HALF) / BIOME_PX)]
 
 
+## True on the access road's gravel or within `pad` m of it (the road class is 2.6 m either side of its centre line).
+func near_road(x: float, z: float, pad: float) -> bool:
+	for o in [Vector2.ZERO, Vector2(pad, 0), Vector2(-pad, 0), Vector2(0, pad), Vector2(0, -pad), Vector2(pad, pad) * 0.7, Vector2(-pad, pad) * 0.7, Vector2(pad, -pad) * 0.7, Vector2(-pad, -pad) * 0.7]:
+		if biome_class(x + o.x, z + o.y) == Biome.ROAD:
+			return true
+	return false
+
+
 ## 0 (never) to 1 (anywhere): the tall-thing allowance. The central approach glidepath is 0; its flanks feather up to 1.
 func biome_clear(x: float, z: float) -> float:
 	if not has_biome or absf(x) >= BIOME_HALF or absf(z) >= BIOME_HALF:

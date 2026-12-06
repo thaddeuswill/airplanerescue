@@ -5620,10 +5620,20 @@ func _fade_markers() -> void:
 	if not plane or not current_job:
 		return
 	var d: float = player.cam.global_position.distance_to(plane.global_position)
+	var space := plane.get_world_3d().direct_space_state
+	var own: Array[RID] = []
+	for body: StaticBody3D in plane.find_children("*", "StaticBody3D", true, false):
+		own.append(body.get_rid())
 	for z in ZONES:
 		var m: Label3D = plane.get_node_or_null("marker_" + z)
 		if m and m.has_meta("shown"):
 			m.visible = m.get_meta("shown") and d < MARKER_SHOWN
+			if m.visible and d > 4.0:
+				# markers draw over everything, so a hangar wall between you and the spot would show a ring
+				# floating on the wall: hide it while something other than the plane is in the way
+				var q := PhysicsRayQueryParameters3D.create(player.cam.global_position, m.global_position, 1)
+				q.exclude = own
+				m.visible = space.intersect_ray(q).is_empty()
 var _lit_zone := ""
 
 
@@ -7202,7 +7212,7 @@ func _build_plane(job: Dictionary) -> void:
 		plane.position = HANGAR_SPOT + Vector3(0, MAIN_Z * sin(SIT_PITCH), 0)
 	else:
 		plane.rotation = Vector3(SIT_PITCH, PI / 2, 0)  # nose down the runway (-X), resting back on the tailwheel
-		plane.position = Vector3(0, MAIN_Z * sin(SIT_PITCH), PARK_Z)  # keeps the main tires on the ground
+		plane.position = Vector3(0, MAIN_Z * sin(SIT_PITCH) - (0.0024 if ResourceLoader.exists("res://models/plane_cub_commercial.glb") else 0.0), PARK_Z)  # keeps the main tires on the ground
 	world.add_child(plane)
 	# No toolbox by the plane (Thad, 2026-12-05): the test instruments are taken from the hangar toolbox (see _open_toolbox).
 	# Procedural J-3 Cub (tools/build_cub.py, real scale: 10.65 m span). Model faces -X with wings along Z;
@@ -7246,6 +7256,18 @@ const PARK_Z := -4.0  # the Cub's parking spot on the apron (x = 0): its 14 m wa
 const SIT_PITCH := 0.197  # atan(1.04 / 5.2): the real three-point attitude, about 11 degrees
 
 
+## A flat tyre sits lower: the whole wheel (tyre and hub together, so nothing pokes through) shrinks to
+## 90% about the point where it touches the ground, which keeps the bottom exactly on the ground.
+func _sag_tyre(tyre: MeshInstance3D, ok: bool) -> void:
+	var box := tyre.get_aabb()  # tyre_l is one mesh whose vertices are already in the plane's space
+	if ok:
+		tyre.transform = Transform3D.IDENTITY
+		return
+	var pivot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	var k := 0.9
+	tyre.transform = Transform3D(Basis.from_scale(Vector3(k, k, k)), pivot * (1.0 - k))
+
+
 ## Swings one of the Cub's named parts about a hinge (model space point and axis); angle 0 = as built.
 func _hinge(part: String, pivot: Vector3, axis: Vector3, angle: float) -> void:
 	var p: Node3D = cub.find_child(part, true, false)
@@ -7263,7 +7285,7 @@ func _part_visual(id: String, ok: bool) -> Node3D:
 	match id:
 		"tire":  # the Cub's own tyre, swapped for a flat one sagging on its rim
 			if cub_commercial:  # the purchased Cub's own tyre, sagging on its rim; no second tyre model on top of it
-				(cub.find_child("tyre_l", true, false) as Node3D).scale = Vector3.ONE if ok else Vector3(1.0, 0.78, 1.0)
+				_sag_tyre(cub.find_child("tyre_l", true, false) as MeshInstance3D, ok)
 			else:
 				cub.find_child("tyre_l", true, false).visible = ok
 				if not ok:
@@ -7442,7 +7464,7 @@ func _cards(tex: String, count: int, height: float, area: Rect2, r: RandomNumber
 	var i := 0
 	while i < count:
 		var p := Vector3(r.randf_range(area.position.x, area.end.x), 0, r.randf_range(area.position.y, area.end.y))
-		if _kept_clear(p) or terrain.in_water(p.x, p.z) or terrain.slope(p.x, p.z) > 0.4:
+		if _kept_clear(p) or terrain.in_water(p.x, p.z) or terrain.slope(p.x, p.z) > 0.4 or terrain.near_road(p.x, p.z, 1.2):
 			continue
 		p.y = terrain.height(p.x, p.z) - 0.05
 		var b := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.3))

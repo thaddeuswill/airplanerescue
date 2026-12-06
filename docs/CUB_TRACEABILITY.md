@@ -27,13 +27,32 @@ Sources are in `reference/private/` (gitignored) and cited in `docs/CUB_SOURCE_D
 | landing_gear, axles, shock_cord | V | Bungee gear; cord count/routing not verified | Approx |
 | tail_wheel, tail_wheel_fork, tail_spring | V | Tail post position from J3-50 | Approx |
 | stabilizer | V | 57 in half-span, 26.8125 in chord (J3-50) | Verified |
-| elevator | V | 18.625 in chord (J3-50). **Fixed 2026-12-06:** now two halves with a 0.313 m centre gap; before, it ran through the rudder's swing | Verified (size) |
+| elevator | V | 18.625 in chord (J3-50). **Fixed 2026-12-06:** two halves with a wedge notch cut on the arc the rudder sweeps at the game limit (0.6 rad); before, it ran through the rudder. Horn balance not modeled | Verified (size), Approx (notch) |
 | fin | V | J3-50 | Approx |
 | rudder | G (hinge at x 4.789) | J3-50 outline; game hinge limit 0.6 rad | Approx |
 | rudder_hinges | V | Four hinges, positions Approx | Approx |
 | tail_brace_wires | V | Layout from photos | Approx |
 | control_cables | V | Two cables to the tail only. Elevator horns, aileron cables and rudder cable routing from the service manual are **not modeled** | **Mismatch (incomplete)** |
 | antenna_elt | G (hinged) | Game contract | n/a |
+
+## Second audit pass (2026-12-06, from Thad's review of the renders)
+
+| Finding | Cross-check | Action | Status |
+|---|---|---|---|
+| Cylinders enclosed by a closed cowl | A2A manual: the J-3 has no full cowling; the "real cowling" came with the PA-11 | Barrels lengthened so heads stand outside the cowl; raised rim around each cut-out (`cowl_seam`) | Fixed (Approx shape) |
+| Exhaust looked like barrels | Table VIII lists a muffler/heater option (TCDS item 313); no stack drawing in hand | Stacks drop from each head into a collector under the firewall (`exhaust`) | Approx routing, **Unverified** against a drawing |
+| No propeller | Game loads the prop as a separate model; the glb must not carry one | Not added, on purpose | By design |
+| Cowl seam, camlocks, eyebrow scoop | A2A walk-around names cowling pins and a lower/port/starboard split; no drawing of positions | `cowl_seam`, `cowl_fasteners` added | Approx, **Unverified** positions |
+| Fuel cap, floating gauge rod | A2A p.: tank behind the engine, in front of the windshield, cap on the cowl top, rod gauge | `fuel_cap`, `fuel_gauge_rod` | Verified (existence), Approx (position) |
+| Pitot tube under left wing | A2A walk-around checks the pitot tube; position not in a drawing | `pitot_tube` | Approx |
+| Tires too thin | TCDS A-691 item 102: **8.00-4 is optional equipment**, not standard. Standard tire size is not in my sources | Rebuilt as 8.00-4 section (about 0.20 m wide, same 0.50 m diameter, 4 in rim) | **Missing value:** standard tire size |
+| Gear legs spindly | No fairing drawing in hand | Thicker legs and a `gear_fairing` over the bungee section | Approx |
+| Windshield above the leading edge | J3-50 side view | Top edge lowered under the leading edge; `windshield_retainer` strip added | Approx |
+| Cockpit empty | Owner's manual p.9 layout | `fuselage_truss` (X-bracing, seat frames) | Approx |
+| Z-fighting / black patches | Not reproduced in the new renders at the shown angles | Not changed | Open: needs a close-up check |
+| Yellow too hot, flat shading | Colour and roughness numbers (0.50 fabric, 0.28 paint, 0.80 rubber) are Thad's targets, not from a manual | Applied; render lights also toned down (the harness was overexposing) | Applied |
+| Rib tapes too bold | No source | Narrower, closer to the fabric colour | Applied; sag between ribs not modeled |
+| Lightning bolt livery, baked AO | Livery marking is cosmetic, no source | **Not done** (decal on curved fuselage needs UVs or a texture pass) | Open |
 
 ## Parts that exist on the real engine but not in the model
 

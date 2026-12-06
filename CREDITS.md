@@ -24,12 +24,13 @@ Rendered by `tools/prep_audio.py`, no recording: straw. Wind, engine, birds and 
 
 ## AI-generated content (store disclosure wording)
 Pre-generated, made during development and shipped as files:
-- 2D art: the work-scene, catalog and manual pictures, the icons and the remaining textures were generated with Claude Design, then reviewed and placed by hand.
+- 2D art: the work-scene, walk-around spot, catalog and manual pictures, the icons and the remaining textures were generated with Claude Design, then reviewed and placed by hand.
+- Game text (radio, owners, job and manual text): written with Claude Code and directed and edited by the developer.
 - 3D models: the props, parts, buildings and vehicle (barrels, crates, trees, cacti, hangar, parts shed, fuel truck, repair parts) were generated with Meshy on a paid plan, then decimated and reviewed by hand.
 - Code: written with Claude Code, reviewed and checked by deterministic headless tests.
 - Procedural art drawn by the scripts in `tools/`.
 
-Nothing is generated while the game runs: no runtime AI, no language models, no AI dialogue, voice or audio. The Piper J-3 Cub model is human-made (FlightGear J3Cub, GPLv3) and is being replaced before the paid release. Full table: `docs/PROVENANCE.md`; store answers: `docs/STORE_DISCLOSURE.md`.
+No Kenney or Quaternius assets are in the game (checked 2026-12-06). Nothing is generated while the game runs: no runtime AI, no language models, no AI dialogue, voice or audio. The Piper J-3 Cub model is human-made (FlightGear J3Cub, GPLv3) and is being replaced before the paid release. Full table: `docs/PROVENANCE.md`; store answers: `docs/STORE_DISCLOSURE.md`.
 
 ## Fonts
 - Yellowtail by Astigmatic, Apache License 2.0 (`fonts/LICENSE-Yellowtail.txt`)

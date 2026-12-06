@@ -23,11 +23,11 @@ seat_vinyl ................ Leather038
 barn_red .................. PaintedWood003
 clapboard_white ........... PaintedWood009C
 
-MODELS AND SOUNDS (Kenney, kenney.nl, CC0)
+MODELS AND SOUNDS (Kenney, kenney.nl, CC0) -- NOT USED: no Kenney file is in the game (scan 2026-12-06); kept as a plan
 Nature Kit, City Kit (Suburban), Car Kit, Survival Kit, Furniture Kit,
 Input Prompts, Impact Sounds, Interface Sounds
 
-MODELS (Quaternius, quaternius.com, CC0)
+MODELS (Quaternius, quaternius.com, CC0) -- NOT USED (scan 2026-12-06)
 Stylized Nature MegaKit
 
 SOUNDS (Freesound, freesound.org, all CC0)

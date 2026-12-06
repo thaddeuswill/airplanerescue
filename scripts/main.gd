@@ -5467,7 +5467,11 @@ func _build_parts_table() -> void:
 	box(world, Vector3(3.2, 0.08, 1.1), at + Vector3(0, 0.86, 0), tmat("workbench_top", Color.WHITE, 0.8), true)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			box(world, Vector3(0.08, 0.82, 0.08), at + Vector3(sx * 1.45, 0.41, sz * 0.45), tmat("bark", Color(0.55, 0.45, 0.35)))
+			var lx: float = at.x + sx * 1.45
+			var lz: float = at.z + sz * 0.45
+			var gy: float = terrain.surface_height(lx, lz) if terrain else 0.0  # each leg seated 4 cm into the real ground
+			var leg_h: float = 0.82 - gy + 0.04
+			box(world, Vector3(0.08, leg_h, 0.08), Vector3(lx, gy - 0.04 + leg_h / 2.0, lz), tmat("bark", Color(0.55, 0.45, 0.35)))
 	interactable(world, at + Vector3(0, 1.1, 0), Vector3(3.4, 1.0, 1.3), "parts_table")
 	_icon3d("parts", at + Vector3(0, 2.0, 0))
 	_parts_table = Node3D.new()
@@ -5552,7 +5556,7 @@ func _refresh_markers() -> void:
 			m.fixed_size = true  # the same size at any distance: up close they used to fill the view
 			m.pixel_size = 0.00085
 			m.outline_size = 18
-			m.position = ZONES[z].pos + Vector3(0, ZONES[z].size.y * 0.5 + 0.25, 0)
+			m.position = ZONES[z].pos  # on the part itself, not floating above it (Thad, 2026-12-06)
 			m.render_priority = 2
 			m.outline_render_priority = 1
 			m.add_child(_marker_sprite("glow", [[0.0, 0.8], [0.55, 0.45], [1.0, 0.0]], 0.0012))
@@ -7511,7 +7515,11 @@ func _build_plane(job: Dictionary) -> void:
 	# turned so the nose is -Z. Plane origin = between the main tires on the ground.
 	# Probed parts (plane space): tyres x=Â±0.9 z=0, nose z=-1.33, cowl z -1.16..-0.69,
 	# windshield y 1.37..1.96 z -0.53..0.09, wing yâ‰ˆ1.95, rudder hinge z=4.44, tailwheel z=5.2.
-	cub = model(plane, "plane_cub", Vector3(-0.005, 1.37, 2.025), 10.65, Vector3(0, -PI / 2, 0))
+	cub_commercial = ResourceLoader.exists("res://models/plane_cub_commercial.glb")
+	if cub_commercial:  # the purchased exterior (private assets repo; see tools/convert_commercial_cub.gd), baked into plane space
+		cub = model(plane, "plane_cub_commercial", CUB_COMMERCIAL_POS, 10.65, Vector3(0, -PI / 2, 0))
+	else:
+		cub = model(plane, "plane_cub", Vector3(-0.005, 1.37, 2.025), 10.65, Vector3(0, -PI / 2, 0))
 	var hull := StaticBody3D.new()  # keeps the player from walking through the plane
 	var hs := CollisionShape3D.new()
 	hs.shape = BoxShape3D.new()
@@ -7532,6 +7540,11 @@ func _build_plane(job: Dictionary) -> void:
 			chock.global_rotation = Vector3(0, plane.rotation.y, 0)
 			chock.set_meta("kind", "chock")
 
+
+## Where model() must put the purchased Cub's bounds centre so its main wheels land on the plane origin (printed by the converter).
+const CUB_COMMERCIAL_POS := Vector3(0.0, 1.179273, 1.734748)
+const CUB_COMMERCIAL_RUDDER_HINGE := Vector3(4.812, 0, 0)
+var cub_commercial := false  # models/plane_cub_commercial.glb is present (gitignored): its parts sit a little differently
 
 ## Taildragger stance: the Cub model is built level, tailwheel bottom 1.04 m up at z=5.2 behind the mains.
 const MAIN_Z := 0.0  # main tire contact, plane space (the pitch pivot)
@@ -7556,9 +7569,9 @@ func _part_visual(id: String, ok: bool) -> Node3D:
 		"tire":  # the Cub's own tyre, swapped for a flat one sagging on its rim
 			cub.find_child("tyre_l", true, false).visible = ok
 			if not ok:
-				model(level, "tire_broken", Vector3(-0.9, 0.2, 0), 0.5, axle_x)
+				model(level, "tire_broken", Vector3(-0.77 if cub_commercial else -0.9, 0.2, 0), 0.5, axle_x)
 		"brakes":  # disc on the inboard side of the wheel, where it really sits
-			model(n, "brakes_ok" if ok else "brakes_broken", Vector3(0.77, 0.25, 0), 0.22, axle_x)
+			model(n, "brakes_ok" if ok else "brakes_broken", Vector3(0.6 if cub_commercial else 0.77, 0.25, 0), 0.22, axle_x)
 		"spark_plugs":
 			if not ok:
 				decal(n, Vector2(0.5, 0.3), Vector3(0.35, 1.1, -0.92), "decal_soot", Vector3.RIGHT)
@@ -7582,14 +7595,14 @@ func _part_visual(id: String, ok: bool) -> Node3D:
 		"magneto":
 			model(n, "magneto_ok" if ok else "magneto_broken", Vector3(0.4, 1.3, -0.72), 0.25, Vector3(0, PI / 2, 0))
 		"control_cables":  # slack cables let the rudder flop hard over
-			_hinge("rudder", Vector3(4.789, 0, 0), Vector3.UP, 0.0 if ok else 0.6)
+			_hinge("rudder", CUB_COMMERCIAL_RUDDER_HINGE if cub_commercial else Vector3(4.789, 0, 0), Vector3.UP, 0.0 if ok else 0.6)
 		"avionics":  # antenna mast snapped over at its base
 			_hinge("antenna_elt", Vector3(0.44, 0.17, 0.38), Vector3.RIGHT, 0.0 if ok else 1.4)
 		"propeller":
 			if ok:
-				model(n, "propeller_ok", Vector3(0, 1.2, -1.42), 1.85, Vector3.ZERO, tmat("prop_wood", Color.WHITE, 1.0))
+				model(n, "propeller_ok", Vector3(0, 1.42 if cub_commercial else 1.2, -1.42), 1.85, Vector3.ZERO, tmat("prop_wood", Color.WHITE, 1.0))
 			else:
-				model(n, "propeller_broken", Vector3(0, 1.2, -1.42), 1.85)
+				model(n, "propeller_broken", Vector3(0, 1.42 if cub_commercial else 1.2, -1.42), 1.85)
 	return n
 
 

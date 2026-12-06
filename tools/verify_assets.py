@@ -6,7 +6,8 @@ python3 tools/verify_assets.py [--json] [--strict]
 --strict  warnings fail too (pre-release gate): a GPL asset still present, a world texture that is not a power of
           two, a priority texture not at 1024 px, duplicate or oversized files, orphans
 
-Fails (exit 1) on: a .glb over its triangle budget, a texture wider than MAX_TEX, an asset with no .import file,
+Fails (exit 1) on: a .glb over its triangle budget, a texture wider than MAX_TEX, an asset with no .import re
+import file,
 a .import whose source is gone. Orphans (not named in any script or data file) and mixed texture sizes are
 logged only. Full list: logs/verify_assets_<date>.txt. Stdlib only, no Godot needed.
 """
@@ -16,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quiet import Report, ROOT
 
 MAX_TRIS = 16000                    # props, parts, buildings: the decimated Meshy exports sit at 5k to 15.6k
-TRIS = {"plane_cub": 50000}         # the hero plane
+TRIS = {"plane_cub": 50000, "plane_cub_commercial": 80000}  # the hero plane; the purchased exterior (gitignored) is 74k, no LODs yet
 MAX_TEX = 2048                      # longest side, pixels
 BIG_FILE_KB = 1024                  # logged when a source image is over this
 BIG_AUDIO_MB = 6.0                  # a music track over this is flagged
@@ -24,6 +25,14 @@ PRIORITY_1024 = ["plane_body", "ground_grass", "runway_asphalt"]   # round-1 tex
 GPL_FILES = []  # none: the Cub is procedural since R2 (docs/PROVENANCE.md)
 NOT_WORLD = ("icon_", "hud_", "logo_", "stamp_", "logbook_page", "paper_catalog", "us_map", "rescue_photo",
              "price_tag", "sticker_sheet", "sky_", "airfield_sign", "ghost_signs", "decal_")   # 2D, sky or art pieces
+
+
+def _extracted(rel: str) -> bool:
+    """True for a png Godot pulled out of a model (models/<model>_<texture>.png beside models/<model>.glb)."""
+    if not rel.startswith("models/") or not rel.endswith(".png"):
+        return False
+    stem = rel[len("models/"):-4]
+    return any(os.path.exists(os.path.join(ROOT, "models", stem[:n] + ".glb")) for n in range(len(stem), 0, -1) if stem[n - 1:n] != "_" and (n == len(stem) or stem[n] == "_"))
 
 
 def glb_stats(path: str) -> tuple:
@@ -199,6 +208,9 @@ def main() -> int:
     for d in dupes:
         if all(x.startswith(("textures/work/", "textures/manual/")) for x in d):
             r.item("note: identical scene pieces by design (one file per piece name): " + ", ".join(d))
+            continue
+        if all(_extracted(x) for x in d):
+            r.item("note: textures Godot extracted next to each kit model (same pack texture per model): " + ", ".join(d))
             continue
         warns.append("duplicate files (same bytes): " + ", ".join(d))
     orphans = []

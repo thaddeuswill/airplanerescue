@@ -8,3 +8,5 @@ __pycache__/
 
 # Copyrighted manual scans kept locally, never committed (reference/README.md)
 reference/private/
+models/plane_cub_commercial.glb*
+models/plane_cub_commercial*

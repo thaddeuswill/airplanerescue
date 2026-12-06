@@ -636,6 +636,8 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 - **P1-P8. From the 2026-12-06 AI-pipeline audit** (`docs/AUDIT_2026-12-06_PIPELINE.md`). P1 provenance and AI disclosure before release (draft `docs/PROVENANCE.md`, Thad fills in the ?). P2 split `main.gd` (after 1.0). P3 `ARCHITECTURE.md` (after 1.0). P4 profile per-frame work on a real GPU. P5 image-diff step in `tools/regress.py`. P6 `tools/verify_assets.py` (triangle, texture and build-size budgets, orphans). P7 loudness and loop-click pass on audio (Thad's ears). P8 texture consistency (overlaps M5, M8).
 
+- **R2. Replace the J-3 Cub model before a paid release** (Thad, 2026-12-06). The current `plane_cub.glb` is the FlightGear J3Cub under GPLv3. Needs a replacement with a license that allows paid use (own model, commissioned, or Meshy on the paid plan) that keeps the part names, hinge pivots and the J-3 / C85-12 settled decision. Blocks release; until then the download carries the GPL text and the model source. Not started; Thad to choose the source.
+
 ## Process items
 
 (None. Requests to change how we work go here and are decided between iterations.)

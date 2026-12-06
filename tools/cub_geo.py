@@ -224,12 +224,13 @@ def prism(poly, thickness, plane="xz", at=0.0, uvs=1.0):
     return loft(rings, True, True, uvs)
 
 
-def merge(*parts):
+def merge(*parts, weld=False):
+    """weld=True keeps the pieces in one smoothing group so normals blend across their joins (one skin, not stitched panels)."""
     V, UV, T, G = [], [], [], []
     off = 0
     for i, p in enumerate(parts):
         V.append(p["v"]); UV.append(p["uv"]); T.append(p["t"] + off)
-        G.append(p.get("grp", np.zeros(len(p["v"]), int)) + 10 * (i + 1))
+        G.append(p.get("grp", np.zeros(len(p["v"]), int)) + (0 if weld else 10 * (i + 1)))
         off += len(p["v"])
     return dict(v=np.vstack(V), uv=np.vstack(UV), t=np.vstack(T), smooth=all(p["smooth"] for p in parts), grp=np.concatenate(G))
 

@@ -46,6 +46,108 @@ def _tris(path):
         return np.vstack(out)
     return np.zeros((0, 3, 3))
 
+
+# (child, parent): the child must touch or sink into its parent (<= 0.5 mm gap). Documented in docs/CUB_TRACEABILITY.md.
+ATTACH = [
+    ("cylinders", "crankcase"), ("cylinder_heads", "cylinders"), ("exhaust", "cylinder_heads"), ("crankcase", "engine_mount"),
+    ("engine_mount", "firewall"), ("cowl_fasteners", "cowl"), ("cowl_seam", "cowl"), ("fuel_cap", "fuselage_front"),
+    ("fuel_gauge_rod", "fuel_cap"), ("pitot_tube", "wing_l"), ("strut_front", "wing_l"), ("strut_rear", "wing_l"),
+    ("strut_jury", "strut_front"), ("cabane", "wing_center"), ("windshield_retainer", "windshield"),
+    ("rudder_hinges", "rudder"), ("rudder_hinges", "fin"), ("aileron_hinges", "aileron_l"), ("landing_gear", "axles"),
+    ("gear_fairing", "landing_gear"), ("wheel_hub_l", "tyre_l"), ("wheel_cap_l", "wheel_hub_l"), ("brake_drum_l", "wheel_hub_l"),
+    ("axles", "wheel_hub_l"), ("tail_wheel_fork", "tail_wheel"), ("tail_spring", "tail_wheel_fork"),
+]
+
+def _all_tris(path):
+    b = open(path, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    binb = b[20 + n + 8:]
+    out = {}
+    for nd in j["nodes"]:
+        if "mesh" not in nd:
+            continue
+        tl = []
+        for p in j["meshes"][nd["mesh"]]["primitives"]:
+            def acc(i):
+                a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]
+                o = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+                dt = {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]]
+                w = {"VEC3": 3, "SCALAR": 1}[a["type"]]
+                return np.frombuffer(binb, dt, a["count"] * w, o).reshape(-1, w)
+            pos = acc(p["attributes"]["POSITION"]).astype(float)
+            idx = acc(p["indices"]).reshape(-1, 3)
+            tl.append(pos[idx])
+        out[nd["name"]] = np.vstack(tl)
+    return out
+
+def _pt_tri_dist(P, T):
+    """Distance from each point in P (n,3) to the nearest triangle in T (m,3,3) (Ericson closest-point, vectorised over m)."""
+    best = np.full(len(P), 1e9)
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    AB, AC = B - A, C - A
+    d00, d01, d11 = (AB * AB).sum(1), (AB * AC).sum(1), (AC * AC).sum(1)
+    den = np.where(np.abs(d00 * d11 - d01 * d01) < 1e-18, 1e-18, d00 * d11 - d01 * d01)
+    for i, p in enumerate(P):
+        AP = p - A
+        d20, d21 = (AP * AB).sum(1), (AP * AC).sum(1)
+        v = (d11 * d20 - d01 * d21) / den
+        w = (d00 * d21 - d01 * d20) / den
+        u = 1 - v - w
+        v, w = np.clip(v, 0, 1), np.clip(w, 0, 1)
+        sc = np.maximum(v + w, 1)
+        v, w = v / sc, w / sc
+        q = A + v[:, None] * AB + w[:, None] * AC
+        best[i] = np.sqrt(((q - p) ** 2).sum(1).min())
+    return best
+
+def _inside(P, T):
+    """Odd number of +Y ray crossings through the parent's triangles = the point is inside it (penetration)."""
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    res = np.zeros(len(P), bool)
+    P = P + np.array([1.3e-5, 0.0, 2.1e-5])   # nudge so a ray never runs exactly along a shared triangle edge
+    for i, p in enumerate(P):
+        # project to XZ, barycentric test, then compare Y of the hit
+        d = (B[:, 2] - C[:, 2]) * (A[:, 0] - C[:, 0]) + (C[:, 0] - B[:, 0]) * (A[:, 2] - C[:, 2])
+        ok = np.abs(d) > 1e-14
+        dd = np.where(ok, d, 1)
+        l1 = ((B[:, 2] - C[:, 2]) * (p[0] - C[:, 0]) + (C[:, 0] - B[:, 0]) * (p[2] - C[:, 2])) / dd
+        l2 = ((C[:, 2] - A[:, 2]) * (p[0] - C[:, 0]) + (A[:, 0] - C[:, 0]) * (p[2] - C[:, 2])) / dd
+        l3 = 1 - l1 - l2
+        hit = ok & (l1 >= 0) & (l2 >= 0) & (l3 >= 0)
+        y = l1 * A[:, 1] + l2 * B[:, 1] + l3 * C[:, 1]
+        res[i] = int((hit & (y > p[1])).sum()) % 2 == 1
+    return res
+
+def _samples(T):
+    """Triangle corners, edge midpoints and centroids: a box slicing through a panel has no corner inside it, but its faces do."""
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    pts = np.vstack([A, B, C, (A + B) / 2, (B + C) / 2, (C + A) / 2, (A + B + C) / 3])
+    return np.unique(pts.round(6), axis=0)
+
+def gap_problems(path, tol=0.0005):
+    """Every attached child must touch its parent: the child's nearest vertex within `tol` of the parent surface, or sunk
+    inside it. Returns (problems, worst gap in mm)."""
+    T = _all_tris(path)
+    bad, worst = [], 0.0
+    for ch, pa in ATTACH:
+        if ch not in T or pa not in T:
+            bad.append("attach pair %s -> %s: node missing" % (ch, pa)); continue
+        # child vertices (unique) against the parent surface; both directions, since either can be the small piece
+        cv = _samples(T[ch])
+        pv = _samples(T[pa])
+        if len(cv) > 400:
+            cv = cv[np.random.default_rng(1).choice(len(cv), 400, replace=False)]
+        if len(pv) > 400:
+            pv = pv[np.random.default_rng(1).choice(len(pv), 400, replace=False)]
+        d1 = _pt_tri_dist(cv, T[pa]).min()
+        d2 = _pt_tri_dist(pv, T[ch]).min()
+        d = min(d1, d2)
+        if d > tol and not _inside(cv, T[pa]).any() and not _inside(pv, T[ch]).any():
+            bad.append("%s floats %.1f mm off %s" % (ch, d * 1000, pa))
+        worst = max(worst, d * 1000)
+    return bad, worst
+
 def fit_problems(path):
     """Swing the rudder to +-limit and test its outline against every elevator triangle seen from above, within the
     elevator's height band. Also reports the notch width."""
@@ -53,7 +155,7 @@ def fit_problems(path):
     lim = j["asset"].get("extras", {}).get("rudder_limit_rad", 0.6)
     bad = []
     r = P["rudder"]
-    hx = float(r[:, 0].min())
+    hx = float(j["asset"].get("extras", {}).get("rudder_hinge_x", r[:, 0].min()))
     T = _tris(path)
     ylo, yhi = T[:, :, 1].min(), T[:, :, 1].max()
     # densify the rudder: its vertices plus points along its triangle edges
@@ -86,6 +188,9 @@ def fit_problems(path):
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "dist/cub_candidate/plane_cub.glb"
     bad, msg = fit_problems(path)
+    gb, gw = gap_problems(path)
+    bad += gb
+    msg += "; %d attach pairs checked" % len(ATTACH)
     for b in bad:
         print("FIT FAIL:", b)
     print(("CUB FIT FAIL (%d)" % len(bad)) if bad else "CUB FIT OK: " + msg)

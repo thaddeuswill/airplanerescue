@@ -116,7 +116,7 @@ ZC = 0.33   # center section half-width (cabin)
 tipz = lambda n: SPAN_HALF
 zs_in = np.linspace(ZC, AIL_Z0, 4)
 zs_mid = np.linspace(AIL_Z0, AIL_Z1, 5)
-zs_out = np.concatenate([np.linspace(AIL_Z1, SPAN_HALF - 0.56, 2), SPAN_HALF - 0.56 + 0.56 * (1 - np.cos(np.linspace(0, math.pi / 2, 6)))[1:]])
+zs_out = np.concatenate([np.linspace(AIL_Z1, SPAN_HALF - 0.56, 2), SPAN_HALF - 0.56 + 0.56 * (1 - np.cos(np.linspace(0, math.pi / 2, 12)))[1:]])
 cut = 1 - AIL_CHORD / CHORD
 
 
@@ -125,7 +125,7 @@ def wing_side(sign):
     inb = g.loft(wing_rings(zs_in * k), True, True, 1.0)
     mid = g.loft(wing_rings(zs_mid * k, 0.0, cut), True, True, 1.0)
     out = g.loft(wing_rings(zs_out * k), True, True, 1.0)
-    return g.merge(inb, mid, out)
+    return g.merge(inb, mid, out, weld=True)
 
 
 M.part("wing_center", (FAB, g.loft(wing_rings(np.linspace(-ZC, ZC, 3)), True, True)))
@@ -163,16 +163,16 @@ for s in (1, -1):
 M.part("aileron_hinges", ("aluminum", g.merge(*hinge)))
 
 
-M.material("fabric_tape", (1, 1, 1), g.tex_fabric((236, 184, 44)), 0.0, 0.55, double=True, uvs=9.0)
+M.material("fabric_tape", (1, 1, 1), g.tex_fabric((232, 177, 38)), 0.0, 0.78, double=True, uvs=9.0)
 
 
-def tape_strip(z, a, b, upper, sign, off=1.006):
+def tape_strip(z, a, b, upper, sign, off=1.003):
     xs = [x for x in [a, .1, .2, .3, .4, .5, .6, .7, .8, .9, b] if a <= x <= b]
     c = chord_at(z)
     x_le = 0.5 * (CHORD - c)
     rows = []
     for xf in xs:
-        yf = float(np.interp(xf, _X, _U if upper else _L)) * off + (0.0008 if upper else -0.0008)
+        yf = float(np.interp(xf, _X, _U if upper else _L)) * off + (0.0004 if upper else -0.0004)
         left = wing_pt(xf, yf, c, x_le, z - 0.013)
         right = wing_pt(xf, yf, c, x_le, z + 0.013)
         rows.append([left, right])
@@ -186,7 +186,7 @@ for sign in (1, -1):
             tapes.append(tape_strip(z * sign, 0.04 if up else 0.10, 1.0 if z < AIL_Z0 - 0.05 else cut, up, sign))
     for z in np.arange(AIL_Z0 + 0.12, AIL_Z1 - 0.05, 0.30):
         for up in (True, False):
-            tapes.append(tape_strip(z * sign, cut, 1.0, up, sign, 1.012))
+            tapes.append(tape_strip(z * sign, cut, 1.0, up, sign, 1.005))
     for z in np.arange(AIL_Z1 + 0.1, SPAN_HALF - 0.62, 0.30):
         for up in (True, False):
             tapes.append(tape_strip(z * sign, 0.04, 1.0, up, sign))
@@ -230,6 +230,36 @@ rear = [(cab_x1, 0.075, -1.12, 0.345), (1.7, 0.06, -1.05, 0.33), (2.3, 0.02, -0.
 M.part("fuselage_front", (FAB, g.loft(np.array([ring(*s) for s in front]), True, False)))
 M.part("fuselage_cabin", (FAB, g.loft(np.array([U_ring(*s) for s in cabin]), False, False, wrap=False)))
 M.part("fuselage_rear", (FAB, g.loft(np.array([ring(*s, n=12) for s in rear]), True, True)))
+_rr = [ring(*s_, n=12) for s_ in rear]
+_rx = [s_[0] for s_ in rear]
+def skin_z(x, y, sign):
+    """z of the loft's actual (polygon) skin at station x, height y, on the +z (sign=1) or -z side."""
+    i = max(0, min(len(_rx) - 2, int(np.searchsorted(_rx, x) - 1)))
+    t = (x - _rx[i]) / (_rx[i + 1] - _rx[i])
+    R = _rr[i] * (1 - t) + _rr[i + 1] * t
+    best = None
+    for a_, b_ in zip(R, np.roll(R, -1, 0)):
+        if (a_[1] - y) * (b_[1] - y) <= 0 and a_[1] != b_[1]:
+            u = (y - a_[1]) / (b_[1] - a_[1])
+            z = a_[2] + u * (b_[2] - a_[2])
+            if z * sign > 0 and (best is None or abs(z) > abs(best)):
+                best = z
+    return best
+BOLT = [(1.30, -0.33), (2.25, -0.33), (2.00, -0.50), (3.05, -0.50)]
+bolt = []
+for sg in (1, -1):
+    for k, ((xa, ya), (xb, yb)) in enumerate(zip(BOLT[:-1], BOLT[1:])):
+        diag = abs(yb - ya) > abs(xb - xa) * 0.3 or k == 1
+        rows = []
+        for t in np.linspace(0, 1, 14):
+            x, y = xa + (xb - xa) * t, ya + (yb - ya) * t
+            row = []
+            for dx, dy in (((0.045, 0.0), (-0.045, 0.0)) if diag else ((0.0, 0.035), (0.0, -0.035))):
+                z = skin_z(x + dx, y + dy, sg)
+                row.append([x + dx, y + dy, z + sg * 0.0025])
+            rows.append(row)
+        bolt.append(g.loft(np.array(rows), False, False, wrap=False))
+M.part("livery_bolt", ("black_paint", g.merge(*bolt)))
 
 # ============================================================== COWL + ENGINE (C85-12; overall 32 in, width 31-1/2 in)
 cow = [(FIREWALL_X, -0.255, -1.00, 0.30), (-0.82, -0.28, -1.00, 0.36), (-1.05, -0.35, -0.95, 0.375), (-1.20, -0.38, -0.89, 0.34), (-1.27, -0.40, -0.84, 0.30)]
@@ -240,6 +270,7 @@ M.part("cowl_nose", (METAL_BODY, g.loft(np.array(face), False, False)))
 M.part("cowl_nose_collar", ("black_paint", g.loft(np.array([[[-1.27, CRANK_Y + 0.19 * math.sin(a), 0.27 * math.cos(a)] for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], [[-1.15, CRANK_Y + 0.19 * math.sin(a), 0.27 * math.cos(a)] for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]]), False, False)))
 M.part("firewall", ("steel_dark", g.box((FIREWALL_X + 0.005, -0.628, 0), (0.01, 0.74, 0.556))))
 
+CYL_X = (-0.98, -0.80)    # centred on the flat of the side cowl and on the crankcase
 def cow_hw(x):
     return float(np.interp(x, [c[0] for c in cow][::-1], [c[3] for c in cow][::-1]))
 seam, locks, rims = [], [], []
@@ -248,43 +279,54 @@ for s_ in (1, -1):
     seam.append(g.polytube([(x, CRANK_Y + 0.04, s_ * (cow_hw(x) + 0.003)) for x in xs], 0.004, 5))
     for x in (-0.72, -1.00, -1.20):
         locks.append(g.sphere((x, CRANK_Y + 0.04, s_ * (cow_hw(x) + 0.006)), 0.010, 3, 6))
-    for cx in (-1.06, -0.88):   # raised rim around each cylinder cut-out
+    for cx in CYL_X:   # raised rim around each cylinder cut-out
         zc = s_ * (cow_hw(cx) + 0.004)
         for dx, dy, sx, sy in ((0, 0.10, 0.20, 0.012), (0, -0.10, 0.20, 0.012), (0.10, 0, 0.012, 0.20), (-0.10, 0, 0.012, 0.20)):
             rims.append(g.box((cx + dx, CRANK_Y + dy, zc), (sx, sy, 0.010)))
-ey = [g.polytube([(-1.262, -0.395 - 0.028 * (1 - (zz / 0.2) ** 2) * -1 + 0.0, zz) for zz in np.linspace(-0.2, 0.2, 7)], 0.011, 5)]
+_nr = ring(-1.27, -0.40, -0.84, 0.30, 72)
+_top = _nr[(_nr[:, 1] > -0.40 - 0.02) & (np.abs(_nr[:, 2]) < 0.22)]
+_top = _top[np.argsort(_top[:, 2])]
+ey = [g.polytube([(x - 0.004, y, z) for x, y, z in _top], 0.011, 6)]
 M.part("cowl_seam", ("black_paint", g.merge(*seam, *rims, *ey)))
 M.part("cowl_fasteners", ("aluminum", g.merge(*locks)))
-M.part("fuel_cap", ("paint_red", g.lathe([(0.0, 0.0), (0.0, 0.035), (0.02, 0.04), (0.02, 0.0)], (-0.36, -0.256, 0.0), (0, 1, 0), 10)))
-M.part("fuel_gauge_rod", ("steel_dark", g.merge(g.tube((-0.36, -0.215, 0.0), (-0.36, -0.07, 0.0), 0.004, 0.004, 5), g.sphere((-0.36, -0.065, 0.0), 0.011, 3, 6))))
+M.part("fuel_cap", ("paint_red", g.lathe([(0.0, 0.0), (0.0, 0.035), (0.02, 0.04), (0.02, 0.0)], (-0.36, -0.266, 0.0), (0, 1, 0), 10)))
+M.part("fuel_gauge_rod", ("steel_dark", g.merge(g.tube((-0.36, -0.256, 0.0), (-0.36, -0.07, 0.0), 0.004, 0.004, 5), g.sphere((-0.36, -0.065, 0.0), 0.011, 3, 6))))
 
 # engine: crankcase along X, four cylinders along Z
 eng = []
 M.part("crankcase", ("aluminum", g.lathe([(0.0, 0.0), (0.0, 0.13), (0.30, 0.15), (0.50, 0.15), (0.50, 0.0)], (-1.22, CRANK_Y, 0), (1, 0, 0), 12)))
 M.part("crank_flange", ("steel_dark", g.lathe([(0.0, 0.0), (0.0, 0.07), (0.04, 0.07), (0.04, 0.0)], (-1.27, CRANK_Y, 0), (-1, 0, 0), 12)))
-cyl_barrel, cyl_head, fins, rockers = [], [], [], []
+cyl_barrel, cyl_head, fins, rockers, plugs, baffles = [], [], [], [], [], []
 for s in (1, -1):
-    for cx in (-1.06, -0.88):
+    for cx in CYL_X:
         base = np.array([cx, CRANK_Y, s * 0.12])
         ax = np.array([0, 0, s])
-        cyl_barrel.append(g.lathe([(0.0, 0.052), (0.30, 0.052)], base, ax, 8))
+        cyl_barrel.append(g.lathe([(0.0, 0.052), (0.30, 0.052)], base, ax, 10))
         for h in (0.03, 0.07, 0.11, 0.15, 0.19, 0.23, 0.27):
-            fins.append(g.lathe([(0.0, 0.066), (0.012, 0.066)], base + ax * h, ax, 8))
-        cyl_head.append(g.lathe([(0.0, 0.066), (0.07, 0.066), (0.07, 0.0)], base + ax * 0.30, ax, 8))
-        rockers.append(g.box(base + ax * 0.36 + np.array([0, 0.05, 0]), (0.06, 0.03, 0.06)))
+            fins.append(g.lathe([(0.0, 0.068), (0.012, 0.068)], base + ax * h, ax, 10))
+        hb = base + ax * 0.30
+        cyl_head.append(g.lathe([(0.0, 0.052), (0.075, 0.052)], hb, ax, 10))
+        for h in (0.004, 0.022, 0.040, 0.058):
+            cyl_head.append(g.lathe([(0.0, 0.078 - 0.003 * (h > 0.05)), (0.010, 0.078 - 0.003 * (h > 0.05))], hb + ax * h, ax, 10))
+        rockers.append(g.box(hb + ax * 0.045 + np.array([0, 0.0, 0]), (0.07, 0.10, 0.05)))
+        for sy in (1, -1):   # upper and lower plug boss on every head: 8 on the engine
+            plugs.append(g.tube(hb + ax * 0.03 + np.array([0, sy * 0.06, 0]), hb + ax * 0.03 + np.array([0, sy * 0.115, 0]), 0.010, 0.010, 6))
+            plugs.append(g.tube(hb + ax * 0.03 + np.array([0, sy * 0.115, 0]), hb + ax * 0.03 + np.array([0, sy * 0.135, 0]), 0.0065, 0.0065, 6))
+M.part("spark_plugs", ("steel_dark", g.merge(*plugs)))
+M.part("magnetos", ("black_paint", g.merge(*[g.box((-0.685, CRANK_Y + 0.12, sg * 0.11), (0.07, 0.10, 0.11)) for sg in (1, -1)])))
 M.part("cylinders", ("black_paint", g.merge(*cyl_barrel, *fins)))
 M.part("cylinder_heads", ("aluminum", g.merge(*cyl_head, *rockers)))
 M.part("oil_sump", ("aluminum", g.box((-0.97, CRANK_Y - 0.18, 0), (0.40, 0.10, 0.22))))
 mount = []
 for yy in (-0.40, -0.90):
     for zz in (-0.22, 0.22):
-        mount.append(g.tube((FIREWALL_X, yy, zz), (-0.88, CRANK_Y + (0.12 if yy > -0.6 else -0.12), zz * 0.55), 0.014, 0.014, 6))
+        mount.append(g.tube((FIREWALL_X, yy, zz), (-0.88, CRANK_Y + (0.11 if yy > -0.6 else -0.11), zz * 0.35), 0.014, 0.014, 6))
 M.part("engine_mount", ("steel_dark", g.merge(*mount)))
 exh = []
 for s_ in (1, -1):
-    for cx in (-1.06, -0.88):   # APPROX routing: stack drops from each head, collector runs aft under the cowl
-        exh.append(g.polytube([(cx, CRANK_Y - 0.06, s_ * 0.40), (cx, CRANK_Y - 0.14, s_ * 0.40), (cx, CRANK_Y - 0.26, s_ * 0.34), (cx, CRANK_Y - 0.37, s_ * 0.26)], 0.020, 8))
-    exh.append(g.polytube([(-1.06, CRANK_Y - 0.37, s_ * 0.26), (-0.88, CRANK_Y - 0.37, s_ * 0.26), (-0.62, CRANK_Y - 0.38, s_ * 0.23), (-0.42, CRANK_Y - 0.41, s_ * 0.20), (-0.22, CRANK_Y - 0.45, s_ * 0.18)], 0.026, 8))
+    for cx in CYL_X:   # APPROX routing: stack drops from each head, collector runs aft under the cowl
+        exh.append(g.polytube([(cx, CRANK_Y - 0.055, s_ * 0.45), (cx, CRANK_Y - 0.14, s_ * 0.45), (cx, CRANK_Y - 0.26, s_ * 0.38), (cx, CRANK_Y - 0.37, s_ * 0.26)], 0.020, 8))
+    exh.append(g.polytube([(CYL_X[0], CRANK_Y - 0.37, s_ * 0.26), (CYL_X[1], CRANK_Y - 0.37, s_ * 0.26), (-0.62, CRANK_Y - 0.38, s_ * 0.23), (-0.42, CRANK_Y - 0.41, s_ * 0.20), (-0.22, CRANK_Y - 0.45, s_ * 0.18)], 0.026, 8))
 M.part("exhaust", ("steel_dark", g.merge(*exh)))
 
 # ============================================================== CABIN: windows, pillars, door, interior
@@ -305,14 +347,14 @@ M.part("windshield", ("glass", ws))
 M.part("windshield_retainer", ("aluminum", g.merge(g.tube((0.02, 0.040, -0.315), (0.02, 0.040, 0.315), 0.008, 0.008, 6), g.tube((-0.20, -0.25, -0.335), (0.02, 0.04, -0.315), 0.007, 0.007, 6), g.tube((-0.20, -0.25, 0.335), (0.02, 0.04, 0.315), 0.007, 0.007, 6))))
 M.part("window_frames", ("steel_dark", g.merge(*posts)))
 # right-hand door: lower panel proud of the sidewall with a handle
-door = [g.box((0.45, -0.66, -0.358), (1.00, 0.30, 0.008)), g.box((0.45, -0.5, -0.358), (1.00, 0.02, 0.012)),
-        g.box((0.0, -0.66, -0.358), (0.02, 0.30, 0.012)), g.box((0.95, -0.66, -0.358), (0.02, 0.30, 0.012)), g.box((0.55, -0.80, -0.358), (1.0, 0.02, 0.012))]
+door = [g.box((0.45, -0.66, -0.358), (1.00, 0.30, 0.008)), g.box((0.45, -0.5, -0.361), (1.00, 0.016, 0.010)),
+        g.box((0.0, -0.66, -0.361), (0.016, 0.30, 0.010)), g.box((0.95, -0.66, -0.361), (0.016, 0.30, 0.010)), g.box((0.55, -0.80, -0.361), (1.0, 0.016, 0.010))]
 M.part("door", (FAB, g.merge(door[0])))
-M.part("door_frame", ("steel_dark", g.merge(*door[1:])))
+M.part("door_frame", ("fabric_dark", g.merge(*door[1:])))
 M.part("door_handle", ("aluminum", g.box((0.5, -0.62, -0.368), (0.12, 0.025, 0.02))))
 # interior
-M.part("floor", ("fabric_dark", g.box((0.45, -1.0, 0.0), (1.55, 0.02, 0.66))))
-M.part("cabin_lining", ("fabric_dark", g.merge(g.box((0.5, -0.76, 0.32), (1.4, 0.55, 0.008)), g.box((0.5, -0.76, -0.32), (1.4, 0.55, 0.008)))))
+M.part("floor", ("fabric_dark", g.box((0.45, -1.0, 0.0), (1.55, 0.02, 0.58))))
+M.part("cabin_lining", ("fabric_dark", g.merge(g.box((0.5, -0.76, 0.29), (1.4, 0.50, 0.008)), g.box((0.5, -0.76, -0.29), (1.4, 0.50, 0.008)))))
 seat = lambda x0, x1, top_y, back_y, w: g.merge(g.box(((x0 + x1) / 2, top_y - 0.07, 0), (x1 - x0, 0.12, w)), g.box((x1 - 0.03, (top_y + back_y) / 2, 0), (0.06, back_y - top_y + 0.1, w)))
 M.part("seat_front", ("fabric_dark", seat(0.07, 0.54, -0.78, -0.47, 0.36)))
 M.part("seat_rear", ("fabric_dark", seat(0.72, 1.13, -0.80, -0.53, 0.58)))
@@ -334,13 +376,13 @@ M.part("panel", ("black_paint", panel[0]))
 M.part("panel_gauges", ("gauge_face", g.merge(*panel[1:])))
 tru = []
 for s_ in (1, -1):
-    zz = s_ * 0.31
+    zz = s_ * 0.28
     for (xa, ya, xb, yb) in ((-0.15, -0.52, 0.62, -1.02), (0.62, -0.52, -0.15, -1.02), (0.62, -0.52, 1.12, -1.02), (1.12, -0.52, 0.62, -1.02)):
         tru.append(g.tube((xa, ya, zz), (xb, yb, zz), 0.011, 0.011, 6))
 for x0, x1 in ((0.07, 0.54), (0.72, 1.13)):
     for s_ in (1, -1):
-        tru.append(g.tube((x0, -0.86, s_ * 0.30), (x1, -0.86, s_ * 0.30), 0.011, 0.011, 6))
-        tru.append(g.tube((x1, -0.86, s_ * 0.30), (x1 - 0.03, -0.50, s_ * 0.28), 0.011, 0.011, 6))
+        tru.append(g.tube((x0, -0.86, s_ * 0.27), (x1, -0.86, s_ * 0.27), 0.011, 0.011, 6))
+        tru.append(g.tube((x1, -0.86, s_ * 0.27), (x1 - 0.03, -0.50, s_ * 0.26), 0.011, 0.011, 6))
 M.part("fuselage_truss", ("steel_dark", g.merge(*tru)))
 M.part("throttle", ("steel_dark", g.merge(g.box((0.20, -0.80, 0.32), (0.10, 0.02, 0.02)), g.box((0.80, -0.80, 0.32), (0.10, 0.02, 0.02)))))
 
@@ -411,7 +453,7 @@ TW_X, TW_Y = 5.20, GY + 1.04 + 0.076
 M.part("tail_wheel", ("rubber", g.lathe([(-0.025, 0.06), (-0.015, 0.076), (0.015, 0.076), (0.025, 0.06)], (TW_X, TW_Y, 0), (0, 0, 1), 10)))
 M.part("tail_wheel_fork", ("steel_dark", g.merge(g.tube((TW_X, TW_Y, 0.035), (TW_X - 0.02, TW_Y + 0.10, 0.03), 0.01, 0.01, 6), g.tube((TW_X, TW_Y, -0.035), (TW_X - 0.02, TW_Y + 0.10, -0.03), 0.01, 0.01, 6),
                                       g.tube((TW_X - 0.02, TW_Y + 0.10, 0.03), (TW_X - 0.02, TW_Y + 0.10, -0.03), 0.012, 0.012, 6), g.tube((TX := TAIL_POST_X, -0.47, 0), (TW_X - 0.02, TW_Y + 0.10, 0), 0.016, 0.012, 6))))
-M.part("tail_spring", ("steel_dark", g.merge(g.tube((TAIL_POST_X - 0.02, -0.47, 0.03), (TW_X - 0.06, TW_Y + 0.13, 0.02), 0.012, 0.01, 6), g.tube((TAIL_POST_X - 0.02, -0.47, -0.03), (TW_X - 0.06, TW_Y + 0.13, -0.02), 0.012, 0.01, 6))))
+M.part("tail_spring", ("steel_dark", g.merge(g.tube((TAIL_POST_X - 0.02, -0.47, 0.03), (TW_X - 0.02, TW_Y + 0.10, 0.03), 0.012, 0.01, 6), g.tube((TAIL_POST_X - 0.02, -0.47, -0.03), (TW_X - 0.02, TW_Y + 0.10, -0.03), 0.012, 0.01, 6))))
 
 # ============================================================== EMPENNAGE (fabric on tube frames)
 HX = TAIL_POST_X
@@ -444,10 +486,23 @@ zs_h = np.linspace(Z_IN, STAB_HALF * 0.999, 8)
 elev = g.merge(*[g.loft(np.array([elev_ring(sg * z) for z in zs_h]), True, True) for sg in (1, -1)])
 M.part("stabilizer", (FAB, stab_l))
 M.part("elevator", (FAB, elev))
+def smooth_open(pts, n=7):
+    """Catmull-Rom through the points (ends kept), n samples per span: a round outline, not a faceted one."""
+    P = [np.array(p, float) for p in pts]
+    Q = [P[0]] + P + [P[-1]]
+    out = []
+    for i in range(1, len(Q) - 2):
+        p0, p1, p2, p3 = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(P[-1])
+    return [tuple(q) for q in out]
+
+
 fin_poly = [(HX - 0.76, -0.07), (HX - 0.55, 0.22), (HX - 0.35, 0.58), (HX - 0.17, 0.82), (HX - 0.03, 0.90), (HX, 0.906)]
 rud_poly = [(HX, 0.906), (HX + 0.25, 0.88), (HX + 0.52, 0.68), (HX + 0.60, 0.34), (HX + 0.52, 0.0), (HX + 0.30, -0.35), (HX + 0.06, -0.48), (HX, -0.48)]
-M.part("fin", (FAB, g.prism(fin_poly + [(HX, -0.07)], 0.06, "xy", -0.03)))
-M.part("rudder", (FAB, g.prism(rud_poly, 0.05, "xy", -0.025)))
+M.part("fin", (FAB, g.prism(smooth_open(fin_poly) + [(HX, -0.07)], 0.06, "xy", -0.03)))
+M.part("rudder", (FAB, g.prism([(x + 0.004, y) for x, y in smooth_open(rud_poly)], 0.05, "xy", -0.025)))   # 4 mm clear of the fin: no coplanar faces
 hing = [g.box((HX, y, 0), (0.025, 0.04, 0.07)) for y in (-0.40, 0.0, 0.45, 0.85)]
 horn = g.box((HX + 0.02, -0.30, 0.0), (0.04, 0.12, 0.14))
 M.part("rudder_hinges", ("aluminum", g.merge(*hing, horn)))
@@ -469,9 +524,9 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "dist/cub_candidate/plane_cub.glb"
     os.makedirs(os.path.dirname(out), exist_ok=True)
     M.write(out, SCALE, {"generator": "tools/build_cub.py", "license": "original procedural geometry, no third-party mesh", "source": "docs/CUB_SOURCE_DATA.md",
-                     "engine": "Continental C85-12 (starter + generator)", "cylinders": len(cyl_head), "firing_order": "1-3-2-4",
-                     "cyl_right": [1, 3], "cyl_left": [2, 4], "spark_plugs_manual": 8, "spark_plugs_modeled": 0,
-                     "magnetos_manual": 2, "magnetos_modeled": 0, "span_m": 10.65, "rudder_limit_rad": RUD_LIMIT, "tyre": "8.00-4 (TCDS A-691 item 102, optional equipment)"})
+                     "engine": "Continental C85-12 (starter + generator)", "cylinders": len(cyl_barrel), "firing_order": "1-3-2-4",
+                     "cyl_right": [1, 3], "cyl_left": [2, 4], "spark_plugs_manual": 8, "spark_plugs_modeled": len(plugs) // 2,
+                     "magnetos_manual": 2, "magnetos_modeled": 2, "span_m": 10.65, "rudder_limit_rad": RUD_LIMIT, "rudder_hinge_x": round(TAIL_POST_X * SCALE, 3), "tyre": "8.00-4 (TCDS A-691 item 102, optional equipment)"})
     lo, hi = M.bounds()
     lo, hi = lo * SCALE, hi * SCALE
     print("wrote", out, "%d tris, %d nodes, %.0f KB" % (M.tris(), len(M.nodes), os.path.getsize(out) / 1024))

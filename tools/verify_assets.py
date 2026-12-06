@@ -74,7 +74,8 @@ def check_cub(path: str) -> list:
     if gen != "tools/build_cub.py":
         out.append("asset.extras.generator is %r, want the procedural generator tag" % gen)
     ex = j.get("asset", {}).get("extras", {})
-    for k, want in (("cylinders", 4), ("firing_order", "1-3-2-4"), ("spark_plugs_manual", 8), ("magnetos_manual", 2)):
+    for k, want in (("cylinders", 4), ("firing_order", "1-3-2-4"), ("spark_plugs_manual", 8), ("magnetos_manual", 2),
+                      ("spark_plugs_modeled", 8), ("magnetos_modeled", 2)):
         if ex.get(k) != want:
             out.append("extras.%s is %r, manual says %r" % (k, ex.get(k), want))
     try:

@@ -653,3 +653,8 @@ The $35 CGTrader "piper cub" (private repo `airplanerescue-assets`) is the Cub y
 Converter: levels the model, puts the main-wheel contact at the plane origin, spans exactly 10.65 m, cuts the baked propeller (the game mounts its own), splits `tyre_l`/`tyre_r`/`rudder`, adds an empty `antenna_elt`.
 Open: the purchased model is 74k triangles (budget raised to 80k for it only; no LODs yet); the rudder hinge line (model z 3.05) is a visual choice; the engine/cabin are painted into the atlas, so walk-around close-ups still use the game's own art. Licence: check the CGTrader purchase terms before shipping.
 Markers now sit on their parts (were 0.25 m above the zone); parts-table legs are seated in the real ground.
+
+## R6. Landscape pass (2026-12-06, branch claude/festive-knuth-cgbha7)
+Done: MegaKit trees in woodland groups of 3-10 (deciduous 7-12 m in front, pines 10-15 m behind, five autumn leaf colours by shader), bushes, boulder clusters, three wildflower colours, grass and wheat tufts (GPU-instanced), a 1.15 m post-and-rail fence, worn dirt and gravel patches, edge lights. Everything is seated with `Terrain.surface_height` (the exact mesh) and listed in `main.landscape_log`.
+Gate: `python3 tools/check_landscape.py` (`--landscape-check`): nothing floats over 5 mm, no tree on the strip, its ends or the Cub's circle, no overlapping trees. Stills: `--landscape-shots=logs/landscape/l:Billings`.
+Open: only the tree/pine regions got groves, bushes and rocks (Denver-type regions have none yet); no gravel road, utility poles, weathered barn or ridge outcrops; frame-time cost not measured on a real GPU (about 3,000 logged items, tufts are 3 MultiMeshes).

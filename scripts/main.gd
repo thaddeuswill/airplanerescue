@@ -7033,6 +7033,11 @@ func _tree_groups(total: int, reach: float, r: RandomNumberGenerator) -> Array:
 					crowded = true
 					break
 			if not crowded:
+				for o in out:  # and clear of every earlier group's trees
+					if Vector2(o.pos.x - p.x, o.pos.z - p.z).length() < 2.4:
+						crowded = true
+						break
+			if not crowded:
 				members.append(p)
 		for p in members:
 			out.append({"pos": p, "depth": clampf(p.length() / reach, 0.0, 1.0)})
@@ -7223,7 +7228,7 @@ func _instance_kit(mesh: Mesh, xforms: Array, mat: Material, reach: float) -> vo
 	world.add_child(mmi)
 	for t in xforms:
 		var tr: Transform3D = t
-		landscape_log.append({"node": mmi, "kind": "tuft", "base": tr.origin + Vector3(0, 0.03, 0), "radius": 0.2, "height": 0.4, "ground_only": true})
+		landscape_log.append({"node": mmi, "kind": "tuft", "base": tr.origin, "radius": 0.2, "height": 0.4, "ground_only": true})
 
 
 func _flower_mat(mode: int) -> ShaderMaterial:

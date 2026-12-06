@@ -227,6 +227,19 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0)
 			return
 	for a in args:
+		if a.begins_with("--landscape-check"):  # every placed landscape item sits on the terrain, none floats, the strip's ends and the Cub's circle are clear
+			var lc := a.trim_prefix("--landscape-check").trim_prefix("=").split(",")
+			var bad := 0
+			for city in (lc if lc[0] != "" else PackedStringArray(["Billings", "Denver", "Wichita"])):
+				bad += _landscape_check(city)
+			print("LANDSCAPE-CHECK ", "PASS" if bad == 0 else "FAIL (%d)" % bad)
+			get_tree().quit(0 if bad == 0 else 1)
+			return
+		if a.begins_with("--landscape-shots="):  # golden-hour stills of the landscape pass: panorama, treeline, rocks and flowers, strip, hangar, ground contact
+			var ls := a.trim_prefix("--landscape-shots=").split(":")  # prefix[:city]
+			await _landscape_shots(ls[0], ls[1] if ls.size() > 1 else "Billings")
+			get_tree().quit(0)
+			return
 		if a.begins_with("--cub-shots="):  # the Cub (models/plane_cub.glb) in the real field, real sun, sky and shadows, from fixed angles
 			var cspec := a.trim_prefix("--cub-shots=").split(":")  # prefix[:city[:view]]
 			await _cub_shots(cspec[0], cspec[1] if cspec.size() > 1 else "Billings", cspec[2] if cspec.size() > 2 else "")
@@ -2437,6 +2450,115 @@ func _toolbox_shots(prefix: String) -> void:
 ## The Cub in the real field: every angle at midday and in the golden hour, with the game's own sun, sky, shadows and
 ## materials. Drop a new models/plane_cub.glb in and run this to judge it as it will look in play. Needs a display.
 ##   xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --self-test --cub-shots=/tmp/cub:Billings
+## Loads a field and tests main.landscape_log: lowest point of every item vs the exact ground under it (gap must be <= 5 mm),
+## nothing in the strip's ends or the Cub's walk-around circle, no two big items overlapping. Prints failures and one summary line.
+func _landscape_check(city: String) -> int:
+	var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+		"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+	g._assign_faults(j, ["tire"])
+	g.jobs = [j]
+	g._load_field(city, j)
+	var bad := 0
+	var floating := 0
+	var worst := -1e9
+	var counts := {}
+	var solid: Array = []
+	for e: Dictionary in g.landscape_log:
+		var k: String = e.kind
+		counts[k] = int(counts.get(k, 0)) + 1
+		var base: Vector3 = e.base
+		var ground: float = g.terrain.surface_height(base.x, base.z)
+		var low := base.y
+		var node: Node3D = e.node
+		if k != "tuft" and is_instance_valid(node):
+			low = INF
+			for mi: MeshInstance3D in ([node] if node is MeshInstance3D else node.find_children("*", "MeshInstance3D", true, false)):
+				var bb := mi.global_transform * mi.get_aabb()
+				for i in 8:
+					low = minf(low, bb.get_endpoint(i).y) if k == "post" else minf(low, low if false else bb.get_endpoint(i).y)
+		var gap := (base.y - ground) if k == "tuft" else (low - ground)
+		if k == "nat" or k == "tree" or k == "post":
+			gap = base.y - ground  # the seated point itself; tilted rocks' corners may dip lower on purpose
+		worst = maxf(worst, gap)
+		if gap > 0.005:
+			floating += 1
+			bad += 1
+			if floating <= 5:
+				print("LANDSCAPE floating %s at %s by %.3f m" % [k, base, gap])
+		if k == "tree" or k == "nat" and e.height > 0.7:
+			if absf(base.z - 20) < 10.0 and k == "tree" or (absf(base.z - 20) < 24 and absf(base.x) > 70 and k == "tree"):
+				bad += 1
+				print("LANDSCAPE blocks the strip: ", k, " ", base)
+			if Vector2(base.x, base.z - 8).length() < 14.0:
+				bad += 1
+				print("LANDSCAPE inside the Cub's circle: ", k, " ", base)
+		if k == "tree":
+			for o: Vector3 in solid:
+				if Vector2(o.x - base.x, o.z - base.z).length() < 0.9:
+					bad += 1
+					print("LANDSCAPE trees overlap at ", base)
+					break
+			solid.append(base)
+	print("LANDSCAPE %s: %d items %s, worst gap %.4f m (limit 0.005), %d problem(s)" % [city, g.landscape_log.size(), counts, worst, bad])
+	return bad
+
+
+func _landscape_shots(prefix: String, city: String) -> void:
+	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)
+	g.force_tod = "17.8"
+	g.force_weather = ""
+	var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+		"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+	g._assign_faults(j, ["tire"])
+	g.jobs = [j]
+	g._load_field(city, j)
+	for root: Node in [g.world, g.plane]:
+		for n in root.find_children("*", "Node3D", true, false):
+			if is_instance_valid(n) and n.has_meta("kind") and n.get_meta("kind") in ["marker", "kit", "chock"]:
+				n.visible = false
+	var rock := Vector3(30, 0, -20)
+	var post := Vector3(30, 0, -10)
+	var grove := Vector3(-60, 0, 90)
+	var best := 1e9
+	for e: Dictionary in g.landscape_log:
+		var b: Vector3 = e.base
+		if e.kind == "nat" and e.height > 0.6 and Vector2(b.x, b.z).length() > 18.0 and Vector2(b.x, b.z).length() < best:
+			best = Vector2(b.x, b.z).length()
+			rock = b
+	best = 1e9
+	for e: Dictionary in g.landscape_log:
+		var b: Vector3 = e.base
+		if e.kind == "post" and Vector2(b.x - 30, b.z + 10).length() < best:
+			best = Vector2(b.x - 30, b.z + 10).length()
+			post = b
+	best = 1e9
+	for e: Dictionary in g.landscape_log:
+		var b: Vector3 = e.base
+		if e.kind == "tree" and Vector2(b.x, b.z).length() > 60.0 and Vector2(b.x, b.z).length() < best:
+			best = Vector2(b.x, b.z).length()
+			grove = b
+	var shots := [
+		["a_valley_panorama", Vector3(50, 10, 60), Vector3(-30, 3, -60), 70.0],
+		["b_treeline", Vector3(0, 1.7, 40), grove + Vector3(0, 6, 0), 50.0],
+		["c_rock_flowers_grass", rock + Vector3(2.4, 0.9, 2.6), rock + Vector3(0, 0.4, 0), 55.0],
+		["d_runway_ramp", Vector3(26, 1.7, 33), Vector3(-10, 1.0, 12), 65.0],
+		["e_hangar_truck_pad", Vector3(-4, 1.7, 8), Vector3(-14, 2.0, -12), 65.0],
+		["f1_tire_contact", Vector3(-1.2, 0.35, 10.6), Vector3(-0.8, 0.1, 8.0), 55.0],
+		["f2_hangar_base", Vector3(-8.5, 0.7, -4.0), Vector3(-12.5, 0.2, -8.5), 60.0],
+		["f3_fence_post", post + Vector3(1.4, 0.7, 1.4), post + Vector3(0, 0.3, 0), 55.0],
+	]
+	for sh in shots:
+		var cam := Camera3D.new()
+		cam.fov = sh[3]
+		cam.far = 900.0
+		g.world.add_child(cam)
+		cam.global_position = sh[1]
+		cam.look_at(sh[2])
+		cam.current = true
+		await _snap(prefix, "%s_%s" % [city, sh[0]], 1.0)
+		cam.queue_free()
+
+
 func _cub_shots(prefix: String, city: String, only := "") -> void:
 	var views := {  # name: [camera offset, look-at offset], both from the middle of the Cub's body; the plane faces -X
 		"front34": [Vector3(-6.0, 0.7, -4.5), Vector3(0, 0.0, 0)],

@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu76up38l4i3e"
-path="res://.godot/imported/oil_puddle.png-48ef93b79a08afdd9c6a09c5344ffcce.ctex"
+path.bptc="res://.godot/imported/oil_puddle.png-48ef93b79a08afdd9c6a09c5344ffcce.bptc.ctex"
+path.astc="res://.godot/imported/oil_puddle.png-48ef93b79a08afdd9c6a09c5344ffcce.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/oil_puddle.png"
-dest_files=["res://.godot/imported/oil_puddle.png-48ef93b79a08afdd9c6a09c5344ffcce.ctex"]
+dest_files=["res://.godot/imported/oil_puddle.png-48ef93b79a08afdd9c6a09c5344ffcce.bptc.ctex", "res://.godot/imported/oil_puddle.png-48ef93b79a08afdd9c6a09c5344ffcce.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

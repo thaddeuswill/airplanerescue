@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djpv5huv36y0q"
-path="res://.godot/imported/ground_forest.png-88eb69dd458676a3165992f5f3b4a3ad.ctex"
+path.bptc="res://.godot/imported/ground_forest.png-88eb69dd458676a3165992f5f3b4a3ad.bptc.ctex"
+path.astc="res://.godot/imported/ground_forest.png-88eb69dd458676a3165992f5f3b4a3ad.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/ground_forest.png"
-dest_files=["res://.godot/imported/ground_forest.png-88eb69dd458676a3165992f5f3b4a3ad.ctex"]
+dest_files=["res://.godot/imported/ground_forest.png-88eb69dd458676a3165992f5f3b4a3ad.bptc.ctex", "res://.godot/imported/ground_forest.png-88eb69dd458676a3165992f5f3b4a3ad.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

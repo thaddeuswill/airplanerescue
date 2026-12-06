@@ -2640,7 +2640,7 @@ func _landscape_shots(prefix: String, city: String, only := "") -> void:  # only
 				road_cam = Vector3(road[i][0], g.terrain.surface_height(road[i][0], road[i][1]) + 2.2, road[i][1])
 				break
 	var shots := [
-		["a_valley_overview", Vector3(-140, 55, 160), Vector3(20, 4, -30), 72.0],
+		["a_valley_overview", Vector3(-140, maxf(55.0, g.terrain.surface_height(-140, 160) + 26.0), 160), Vector3(20, 4, -30), 72.0],
 		["b_treeline_edge", edge_at - toward * 15.0 + Vector3(0, 2.4, 0), edge_at + Vector3(0, 5.0, 0) + toward * 6.0, 55.0],
 		["c_rocky_crag_ridge", crag + Vector3(crag.x, 0, crag.z).normalized() * -24.0 + Vector3(0, 11.0, 0), crag + Vector3(0, 1.5, 0), 55.0],
 		["d_road_hangar_corner", road_cam, Vector3(-18, 1.5, -14), 62.0],

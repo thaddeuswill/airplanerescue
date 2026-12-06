@@ -6480,10 +6480,10 @@ const REGION_LIGHT := {
 	"plains": {"sun": Color(1.0, 0.85, 0.65), "fog": Color(0.92, 0.8, 0.62), "elev": -20.0, "haze": 750.0},
 	"desert": {"sun": Color(1.0, 0.8, 0.55), "fog": Color(0.96, 0.76, 0.55), "elev": -19.0, "haze": 600.0},
 	"forest": {"sun": Color(1.0, 0.9, 0.75), "fog": Color(0.72, 0.8, 0.7), "elev": -18.0, "haze": 650.0},
-	"snow": {"sun": Color(0.95, 0.93, 0.92), "fog": Color(0.86, 0.88, 0.93), "elev": -14.0, "haze": 700.0,
+	"snow": {"sun": Color(0.95, 0.91, 0.88), "fog": Color(0.9, 0.82, 0.82), "elev": -14.0, "haze": 700.0,
 		# Snow throws light back up: brighter, paler fill so shadows go blue-gray instead of black,
 		# and a touch less exposure so the open snow doesn't glare.
-		"amb": 1.3, "amb_color": Color(0.68, 0.76, 0.95), "exposure": 0.86},
+		"amb": 1.3, "amb_color": Color(0.62, 0.72, 0.95), "exposure": 0.74},
 }
 
 
@@ -7104,7 +7104,7 @@ func _woods(region: Dictionary, r: RandomNumberGenerator) -> void:
 			continue
 		if terrain.has_biome:  # inside the valley the map decides: crowns only over woodland and ridge, never on meadow, road or the glidepath
 			var bc: int = terrain.biome_class(pos.x, pos.z)
-			if bc != Terrain.Biome.NONE and (bc == Terrain.Biome.MEADOW or bc == Terrain.Biome.ROAD or bc == Terrain.Biome.EXCLUSION or terrain.biome_clear(pos.x, pos.z) < 0.5 or terrain.near_road(pos.x, pos.z, 6.0)):
+			if bc != Terrain.Biome.NONE and (bc == Terrain.Biome.MEADOW or bc == Terrain.Biome.ROAD or bc == Terrain.Biome.EXCLUSION or terrain.biome_clear(pos.x, pos.z) < 0.5 or terrain.near_road(pos.x, pos.z, 12.0)):
 				continue
 		pos.y = terrain.height(pos.x, pos.z) - 0.1
 		var key := Vector2i(floori(pos.x / 100.0), floori(pos.z / 100.0))

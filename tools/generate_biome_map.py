@@ -42,7 +42,7 @@ GLIDE = 14.0          # half-width of the always-clear central glidepath past th
 # Scene table. A scene lists only what differs from DEFAULTS (= Billings, signed off 2026-12-06). Heights and densities are art, not manual
 # values. region: plains, forest, desert, snow (what the three vegetation classes mean: see CLASS_NAMES).
 DEFAULTS = dict(region="plains", seed=SEED, rx=235.0, rz=205.0, cz=5.0, tilt=0.0, lobe=0.30, meadow_e=0.55, wood_e=0.84, warp=120.0,
-                ridge_max=35.0, ridge_wave=170.0, crag=6.0, terrace=0, rocks=1.0, trees=1.0, road_from=None, road_bend=5.5)
+                ridge_max=35.0, ridge_wave=170.0, crag=6.0, terrace=0, rocks=1.0, trees=1.0, road_from=None, road_bend=5.5, glades=0.0)
 SCENES = {
     "Billings": {},
     "Wichita": dict(rx=275.0, rz=235.0, ridge_max=20.0, lobe=0.22, road_from=(-199, -60), rocks=0.5),
@@ -51,19 +51,19 @@ SCENES = {
     "Chicago": dict(rx=250.0, rz=210.0, ridge_max=14.0, lobe=0.34, road_from=(-90, -199), trees=1.1, rocks=0.3),
     "Miami": dict(rx=290.0, rz=250.0, ridge_max=12.0, lobe=0.18, meadow_e=0.66, road_from=(-199, -30), trees=0.6, rocks=0.2),
     "New York": dict(rx=205.0, rz=185.0, ridge_max=30.0, tilt=-0.3, lobe=0.36, road_bend=8.0, trees=1.2, rocks=1.1),
-    "Seattle": dict(region="forest", rx=215.0, rz=190.0, ridge_max=40.0, meadow_e=0.42, wood_e=0.74, lobe=0.34, trees=1.1, road_from=(-199, -140)),
-    "Portland": dict(region="forest", rx=225.0, rz=200.0, ridge_max=36.0, tilt=0.35, meadow_e=0.45, wood_e=0.76, road_from=(-120, -199)),
-    "Atlanta": dict(region="forest", rx=230.0, rz=205.0, ridge_max=28.0, tilt=-0.25, lobe=0.38, meadow_e=0.48, wood_e=0.8, road_from=(-199, -80), rocks=0.6),
-    "Nashville": dict(region="forest", rx=220.0, rz=215.0, ridge_max=26.0, warp=150.0, meadow_e=0.5, wood_e=0.8, road_bend=7.5, road_from=(-170, -199)),
-    "Bangor": dict(region="forest", rx=210.0, rz=195.0, ridge_max=34.0, tilt=0.15, meadow_e=0.44, wood_e=0.78, rocks=1.4, road_from=(-199, -190)),
+    "Seattle": dict(region="forest", glades=1.5, rx=215.0, rz=190.0, ridge_max=40.0, meadow_e=0.49, wood_e=0.81, lobe=0.34, trees=1.1, road_from=(-199, -140)),
+    "Portland": dict(region="forest", glades=1.5, rx=225.0, rz=200.0, ridge_max=36.0, tilt=0.35, meadow_e=0.52, wood_e=0.83, road_from=(-120, -199)),
+    "Atlanta": dict(region="forest", glades=1.5, rx=230.0, rz=205.0, ridge_max=28.0, tilt=-0.25, lobe=0.38, meadow_e=0.55, wood_e=0.87, road_from=(-199, -80), rocks=0.6),
+    "Nashville": dict(region="forest", glades=1.5, rx=220.0, rz=215.0, ridge_max=26.0, warp=150.0, meadow_e=0.57, wood_e=0.87, road_bend=7.5, road_from=(-170, -199)),
+    "Bangor": dict(region="forest", glades=1.5, rx=210.0, rz=195.0, ridge_max=34.0, tilt=0.15, meadow_e=0.51, wood_e=0.85, rocks=1.4, road_from=(-199, -190)),
     "Los Angeles": dict(region="desert", rx=250.0, rz=225.0, ridge_max=30.0, terrace=3, crag=8.0, rocks=1.6, trees=0.8, road_from=(-199, -50), meadow_e=0.62),
     "Phoenix": dict(region="desert", rx=270.0, rz=230.0, ridge_max=24.0, terrace=4, rocks=1.3, trees=1.0, road_from=(-140, -199), meadow_e=0.66, tilt=0.2),
     "Las Vegas": dict(region="desert", rx=225.0, rz=200.0, ridge_max=38.0, terrace=3, crag=9.0, rocks=1.8, trees=0.6, road_from=(-199, -150), meadow_e=0.58),
     "Albuquerque": dict(region="desert", rx=240.0, rz=215.0, ridge_max=32.0, terrace=5, rocks=1.4, trees=0.9, road_from=(-80, -199), tilt=-0.2, meadow_e=0.6),
-    "Denver": dict(region="snow", rx=225.0, rz=200.0, ridge_max=40.0, crag=9.0, rocks=1.5, trees=0.9, road_from=(-199, -100)),
-    "Salt Lake City": dict(region="snow", rx=215.0, rz=195.0, ridge_max=36.0, tilt=0.3, crag=8.0, rocks=1.3, road_from=(-110, -199)),
+    "Denver": dict(region="snow", glades=0.6, rx=225.0, rz=200.0, ridge_max=40.0, crag=9.0, rocks=1.5, trees=0.9, road_from=(-199, -100)),
+    "Salt Lake City": dict(region="snow", glades=0.6, rx=215.0, rz=195.0, ridge_max=36.0, tilt=0.3, crag=8.0, rocks=1.3, road_from=(-110, -199)),
     "Fargo": dict(region="snow", rx=280.0, rz=240.0, ridge_max=14.0, lobe=0.2, meadow_e=0.64, rocks=0.3, trees=0.7, road_from=(-199, -40)),
-    "Minneapolis": dict(region="snow", rx=245.0, rz=215.0, ridge_max=20.0, tilt=-0.2, lobe=0.3, rocks=0.6, trees=1.0, road_from=(-160, -199)),
+    "Minneapolis": dict(region="snow", glades=0.6, rx=245.0, rz=215.0, ridge_max=20.0, tilt=-0.2, lobe=0.3, rocks=0.6, trees=1.0, road_from=(-160, -199)),
 }
 CLASS_NAMES = {
     "plains": ("meadow", "deciduous woodland", "evergreen ridge"),
@@ -207,6 +207,11 @@ def build(name, cfg):
     cls = np.full((N, N), 2, np.uint8)       # 2 meadow, 3 woodland, 4 ridge, 1 road, 0 exclusion
     cls[e >= cfg["meadow_e"]] = 3
     cls[e >= cfg["wood_e"]] = 4
+    glade_w = np.zeros((N, N))
+    if cfg["glades"] > 0:  # clearings inside the woods: irregular meadow breaks 20-50 m across, so the forest is not one solid canopy
+        gn = noise(rng, 38.0)
+        glade_w = smooth(gn, 0.66 - 0.05 * cfg["glades"], 0.74 - 0.05 * cfg["glades"]) * smooth(e, cfg["meadow_e"] - 0.05, cfg["meadow_e"] + 0.05) * (1 - smooth(e, cfg["wood_e"] + 0.08, cfg["wood_e"] + 0.16))
+        cls[glade_w > 0.5] = 2
 
     # --- height (m)
     h_meadow = 1.0 + 3.5 * big_n
@@ -220,6 +225,7 @@ def build(name, cfg):
     h = np.where(e < 0.55, h_meadow, h_wood)
     h = h_meadow * (1 - smooth(e, 0.46, 0.62)) + h_wood * smooth(e, 0.46, 0.62)
     h = h * (1 - smooth(e, 0.76, 0.9)) + h_ridge * smooth(e, 0.76, 0.9)
+    h = h * (1 - glade_w) + (1.0 + 3.5 * big_n) * glade_w   # a glade's floor is meadow-low
     h += (fine_n - 0.5) * 0.5
     if name != "Billings":  # no summit past 40 m (Billings was signed off at 40.1)
         h = np.where(h > 34.0, 34.0 + 6.0 * np.tanh((h - 34.0) / 6.0), h)

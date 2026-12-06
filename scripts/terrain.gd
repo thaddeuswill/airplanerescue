@@ -19,7 +19,7 @@ const BIOME_TINTS := {
 	"plains": {"straw": 0.38, "wood_tint": Vector3(0.78, 0.9, 0.74), "ridge_tint": Vector3(0.62, 0.72, 0.62)},
 	"forest": {"straw": 0.12, "wood_tint": Vector3(0.7, 0.86, 0.7), "ridge_tint": Vector3(0.55, 0.68, 0.58)},
 	"desert": {"straw": 0.0, "wood_tint": Vector3(0.95, 0.9, 0.82), "ridge_tint": Vector3(0.82, 0.62, 0.5)},
-	"snow": {"straw": 0.0, "wood_tint": Vector3(0.92, 0.95, 1.0), "ridge_tint": Vector3(0.62, 0.64, 0.7)},
+	"snow": {"straw": 0.0, "wood_tint": Vector3(0.92, 0.95, 1.0), "ridge_tint": Vector3(0.62, 0.64, 0.7), "dim": Vector3(0.84, 0.87, 0.93)},
 }
 const WATER_Y := -0.6
 const GROUND_LAYER := 1 << 9  # physics layer 10: the ground mesh only (it is also on layer 1)
@@ -347,6 +347,7 @@ uniform sampler2D biome : source_color, filter_linear, repeat_disable;  // class
 uniform sampler2D wheat : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool biome_on = false;
 uniform float straw = 0.38;
+uniform vec3 dim = vec3(1.0);   // snow: pulls the white down so peaks and fields sit under the golden sky
 uniform vec3 wood_tint = vec3(0.78, 0.9, 0.74);
 uniform vec3 ridge_tint = vec3(0.62, 0.72, 0.62);
 uniform vec4 seg[10];   // worn ground: x1, z1, x2, z2 of a line (a blob when both ends match)
@@ -408,7 +409,7 @@ void fragment() {
 		vec3 rd = mix(texture(gravel, wp.xz * 0.28).rgb, vec3(0.64, 0.55, 0.42), 0.35) * 0.95;
 		c = mix(c, rd, clamp(w_road * inside * (0.85 + edge * 0.2), 0.0, 0.92));  // the access road
 	}
-	ALBEDO = c;
+	ALBEDO = c * dim;
 	ROUGHNESS = mix(0.78, 1.0, v) - hi * 0.15;  // patchy: packed dirt a touch glossier, snow/wheat tops smoother
 }
 """

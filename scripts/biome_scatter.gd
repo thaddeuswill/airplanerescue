@@ -160,12 +160,12 @@ func _place_trees() -> void:
 		var cls: int = t.biome_class(p.x, p.z)
 		if cls != Biome.WOODLAND and cls != Biome.RIDGE:
 			continue
-		if not _open(p.x, p.z, 5.0):
+		if not _open(p.x, p.z, 5.0) or _road_d(p.x, p.z) < ROAD_CLEAR:
 			continue
 		var deg := _slope_deg(p.x, p.z)
 		if deg > 28.0:
 			continue
-		var prob: float = (0.7 if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)) * t.biome_clear(p.x, p.z) * minf(trees_k, 1.0)
+		var prob: float = ((0.4 if region == "forest" else 0.7) if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)) * t.biome_clear(p.x, p.z) * minf(trees_k, 1.0)
 		if r.randf() > prob:
 			continue
 		if not _spaced(cell, p):
@@ -178,7 +178,7 @@ func _place_trees() -> void:
 	while heroes.size() < want and tries < 20000:
 		tries += 1
 		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
-		if t.biome_class(p.x, p.z) != Biome.MEADOW or not _open(p.x, p.z, 6.0) or _slope_deg(p.x, p.z) > 15.0 or Vector2(p.x, p.z - m.PARK_Z).length() < 22.0:
+		if t.biome_class(p.x, p.z) != Biome.MEADOW or not _open(p.x, p.z, 6.0) or _road_d(p.x, p.z) < ROAD_CLEAR or _slope_deg(p.x, p.z) > 15.0 or Vector2(p.x, p.z - m.PARK_Z).length() < 22.0:
 			continue
 		var near := false
 		for h in heroes:
@@ -227,6 +227,8 @@ func _add_tree(p: Vector3, cls: int, deg: float, cell: Dictionary) -> void:
 	else:
 		name = ["tree_broadleaf_a", "tree_broadleaf_b", "tree_broadleaf_c"][r.randi() % 3]
 		h = r.randf_range(7.0, 12.0) * feather
+	if t.scene != "Billings":  # every other valley mixes young and old trees (Billings stays as signed off)
+		h *= r.randf_range(0.6, 1.2) * (0.85 + 0.3 * t.grove(p.x, p.z))
 	var yaw := r.randf() * TAU
 	_put("tree", name, p.x, p.z, h, 0.15, yaw, Vector3.UP, col_idx, colors[col_idx], 300.0)
 	if p.length() < 150.0:
@@ -264,7 +266,7 @@ func _place_dry_or_snow(cell: Dictionary) -> void:
 		tries += 1
 		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
 		var cls: int = t.biome_class(p.x, p.z)
-		if cls == Biome.NONE or cls == Biome.EXCLUSION or cls == Biome.ROAD or not _open(p.x, p.z, 5.0):
+		if cls == Biome.NONE or cls == Biome.EXCLUSION or cls == Biome.ROAD or not _open(p.x, p.z, 5.0) or _road_d(p.x, p.z) < ROAD_CLEAR:
 			continue
 		var deg := _slope_deg(p.x, p.z)
 		if deg > 22.0:
@@ -285,7 +287,7 @@ func _place_dry_or_snow(cell: Dictionary) -> void:
 		var edge: float = t.biome_edge(p.x, p.z)
 		var feather := lerpf(r.randf_range(0.7, 0.9), 1.0, clampf(edge / 8.0, 0.0, 1.0))
 		if region == "snow":
-			var h := r.randf_range(6.0, 11.0) * feather
+			var h := r.randf_range(4.5, 12.5) * feather
 			_put("tree", "tree_pine_snow_a", p.x, p.z, h, 0.15, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 300.0)
 			if p.length() < 150.0:
 				m._trunk(Vector3(p.x, t.surface_height(p.x, p.z), p.z))
@@ -329,7 +331,7 @@ func _place_rocks() -> void:
 			var c: int = t.biome_class(x, z)
 			if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD or t.in_water(x, z):
 				continue
-			if _slope_deg(x, z) <= 28.0 or r.randf() > minf(0.5 * rocks_k, 0.95):
+			if _slope_deg(x, z) <= (22.0 if (region == "forest" and t.scene != "Billings") else 28.0) or r.randf() > minf(0.5 * rocks_k, 0.95):
 				continue
 			_rock_cluster(x, z, r.randf_range(1.6, 3.6), names, true)
 			bases.append(Vector3(x, 0, z))
@@ -514,9 +516,29 @@ void fragment() {
 
 # ---------- the access road: fence posts, rails and utility poles ----------
 
+const ROAD_CLEAR := 12.0   # no tree or cactus within this many metres of the road's centre line: the road, its fence and poles stay in view
+const RD_N := 80           # the distance grid: 5 m cells over the +/-200 m map
+var _rd := PackedFloat32Array()
+
+
 func _load_road() -> void:
 	for p in t.meta.get("road", []):
 		_road.append(Vector2(p[0], p[1]))
+	_rd.resize(RD_N * RD_N)
+	for j in RD_N:
+		for i in RD_N:
+			var c := Vector2(-200.0 + (i + 0.5) * 5.0, -200.0 + (j + 0.5) * 5.0)
+			var d := 1e9
+			for q in _road:
+				d = minf(d, c.distance_squared_to(q))
+			_rd[j * RD_N + i] = sqrt(d) if not _road.is_empty() else 1e9
+
+
+## Metres from x, z to the road centre line (a little under: the nearest 5 m cell's value less its half diagonal).
+func _road_d(x: float, z: float) -> float:
+	if _rd.is_empty() or absf(x) >= 200.0 or absf(z) >= 200.0:
+		return 1e9
+	return _rd[int((z + 200.0) / 5.0) * RD_N + int((x + 200.0) / 5.0)] - 3.6
 
 
 func _road_furniture() -> void:

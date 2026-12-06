@@ -51,6 +51,16 @@ func _initialize() -> void:
 		"front": [Vector3(-12.0, -0.4, 0.01), c],
 		"top": [Vector3(2.0, 12.5, 0.01), Vector3(2.0, 0, 0)],
 		"cockpit": [Vector3(-2.2, 0.6, -2.4), Vector3(0.4, -0.7, -0.2)],
+		# close-ups: door sill, bolt (both sides), rudder hinge, cylinders, nose eyebrow, wingtip
+		"c_sill": [Vector3(0.5, -0.8, -2.0), Vector3(0.5, -0.9, -0.35)],
+		"c_bolt_r": [Vector3(2.4, -0.3, -3.4), Vector3(2.4, -0.45, -0.3)],
+		"c_bolt_l": [Vector3(2.4, -0.3, 3.4), Vector3(2.4, -0.45, 0.3)],
+		"c_rudder": [Vector3(6.3, 0.2, -2.0), Vector3(4.95, 0.1, 0.0)],
+		"c_cyl": [Vector3(-1.6, -0.35, -1.7), Vector3(-0.85, -0.7, -0.4)],
+		"c_cyl_top": [Vector3(-0.85, 1.8, -0.9), Vector3(-0.85, -0.6, -0.3)],
+		"c_nose": [Vector3(-2.9, 0.3, -1.0), Vector3(-1.25, -0.55, 0.0)],
+		"c_gear": [Vector3(0.2, -1.4, -2.2), Vector3(0.3, -1.5, -0.45)],
+		"c_tip": [Vector3(0.6, 1.3, -7.4), Vector3(0.5, 0.15, -5.2)],
 	}
 	for k in views:
 		cam.look_at_from_position(views[k][0], views[k][1], Vector3.UP)

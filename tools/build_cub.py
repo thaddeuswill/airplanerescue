@@ -95,12 +95,13 @@ M = g.Model()
 YEL = (229, 169, 26)
 M.material("fabric_yellow", (1, 1, 1), g.tex_fabric(YEL), 0.0, 0.50, double=True, uvs=9.0)
 M.material("fabric_dark", (1, 1, 1), g.tex_fabric((58, 54, 50)), 0.0, 0.85, double=True, uvs=9.0)
-M.material("paint_yellow", (1, 1, 1), g.tex_paint(YEL), 0.45, 0.28, double=True, uvs=1.0)
-M.material("aluminum", (1, 1, 1), g.tex_metal((204, 207, 212)), 0.92, 0.34, double=True, uvs=3.0)
-M.material("steel_dark", (1, 1, 1), g.tex_metal((66, 68, 72)), 0.85, 0.5, uvs=3.0)
+M.material("paint_yellow", (1, 1, 1), g.tex_paint(YEL), 0.0, 0.50, double=True, uvs=1.0)
+M.material("aluminum", (1, 1, 1), g.tex_metal((204, 207, 212)), 0.55, 0.40, double=True, uvs=3.0)
+M.material("steel_dark", (1, 1, 1), g.tex_metal((66, 68, 72)), 0.6, 0.5, uvs=3.0)
 M.material("black_paint", (1, 1, 1), g.tex_paint((26, 26, 28)), 0.25, 0.5, uvs=1.0)
 M.material("rubber", (1, 1, 1), g.tex_paint((26, 26, 27)), 0.0, 0.80, uvs=1.0)
 M.material("glass", (0.8, 0.9, 0.92), None, 0.0, 0.05, alpha=0.28, double=True)
+M.material("fabric_seam", (1, 1, 1), g.tex_fabric((170, 122, 20)), 0.0, 0.55, double=True, uvs=9.0)
 M.material("paint_red", (1, 1, 1), g.tex_paint((176, 38, 32)), 0.1, 0.4, uvs=1.0)
 M.material("gauge_face", (0.04, 0.04, 0.045), None, 0.0, 0.4)
 METAL_BODY = "paint_yellow" if PAINTED_METAL else "aluminum"
@@ -136,11 +137,11 @@ M.part("wing_r", (FAB, wing_m[-1]))
 
 
 def le_cover(sign):
-    zs = np.concatenate([np.linspace(ZC, AIL_Z1, 6), np.linspace(AIL_Z1, SPAN_HALF - 0.56, 2)[1:]]) * sign
+    zs = np.concatenate([np.linspace(ZC, AIL_Z1, 6), np.linspace(AIL_Z1, SPAN_HALF - 0.56, 2)[1:], SPAN_HALF - 0.56 + 0.56 * (1 - np.cos(np.linspace(0, math.pi / 2, 12)))[1:]]) * sign
     rings = []
     for z in zs:
         c = chord_at(z)
-        pts = [wing_pt(xf, yf * 1.01, c, 0.5 * (CHORD - c), z) for xf, yf in af_ring(0.0, 0.27)]
+        pts = [wing_pt(xf, yf * (1 + 0.01 * c / CHORD), c, 0.5 * (CHORD - c), z) for xf, yf in af_ring(0.0, 0.27)]   # offset fades to nothing round the tip: no ridge
         rings.append(pts)
     return g.loft(np.array(rings), True, True)
 
@@ -189,7 +190,7 @@ for sign in (1, -1):
     for z in np.arange(AIL_Z0 + 0.12, AIL_Z1 - 0.05, 0.30):
         for up in (True, False):
             tapes.append(tape_strip(z * sign, cut, 1.0, up, sign, 1.005))
-    for z in np.arange(AIL_Z1 + 0.1, SPAN_HALF - 0.62, 0.30):
+    for z in np.arange(AIL_Z1 + 0.1, SPAN_HALF - 0.85, 0.30):
         for up in (True, False):
             tapes.append(tape_strip(z * sign, 0.04, 1.0, up, sign))
 M.part("rib_tapes", ("fabric_tape", g.merge(*tapes)))
@@ -225,17 +226,17 @@ def U_ring(xc, top, bot, hw, n=11, p=3.2):
 X_TAIL = TAIL_POST_X
 cab_top = -0.49
 cab_x0, cab_x1 = -0.19, 1.15
-front = [(FIREWALL_X, -0.255, -1.00, 0.28), (-0.42, -0.255, -1.03, 0.30), (cab_x0, -0.255, -1.06, 0.34)]
+front = [(FIREWALL_X, -0.255, -1.00, 0.30), (-0.42, -0.255, -1.03, 0.30), (cab_x0, -0.255, -1.06, 0.345)]
 cabin = [(cab_x0, cab_top, -1.06, 0.345), (0.3, cab_top, -1.12, 0.35), (0.7, cab_top, -1.125, 0.35), (cab_x1, cab_top, -1.12, 0.345)]
 rear = [(cab_x1, 0.075, -1.12, 0.345), (1.7, 0.06, -1.05, 0.33), (2.3, 0.02, -0.85, 0.28), (3.1, -0.03, -0.62, 0.21),
         (4.0, -0.07, -0.46, 0.13), (4.6, -0.09, -0.46, 0.065), (X_TAIL, -0.10, -0.47, 0.03)]
-ff_mesh = g.loft(np.array([ring(*s) for s in front]), True, False)
+ff_mesh = g.loft(np.array([ring(*s, n=32) for s in front]), False, True)   # n=32: lower half meets the cabin channel; end cap = bulkhead (the panel sits behind it)   # n=16 like the cowl: its first ring is the cowl's last
 M.part("fuselage_front", (FAB, ff_mesh))
-cab_mesh = g.loft(np.array([U_ring(*s) for s in cabin]), False, False, wrap=False)
+cab_mesh = g.loft(np.array([U_ring(*s, n=17) for s in cabin]), False, False, wrap=False)
 M.part("fuselage_cabin", (FAB, cab_mesh))
-rear_mesh = g.loft(np.array([ring(*s, n=12) for s in rear]), True, True)
+rear_mesh = g.loft(np.array([ring(*s, n=32) for s in rear]), True, True)   # n=20: same 18 degree steps as the cabin channel, so the joint has no sliver
 M.part("fuselage_rear", (FAB, rear_mesh))
-_rr = [ring(*s_, n=12) for s_ in rear]
+_rr = [ring(*s_, n=32) for s_ in rear]
 _rx = [s_[0] for s_ in rear]
 def skin_z(x, y, sign):
     """z of the loft's actual (polygon) skin at station x, height y, on the +z (sign=1) or -z side."""
@@ -250,20 +251,33 @@ def skin_z(x, y, sign):
             if z * sign > 0 and (best is None or abs(z) > abs(best)):
                 best = z
     return best
-BOLT = [(1.30, -0.33), (2.25, -0.33), (2.00, -0.50), (3.05, -0.50)]
+def orient(mesh, d):
+    """Flip winding so the surface faces direction d (one-sided paint must face out or it vanishes)."""
+    v, t = mesh["v"], mesh["t"]
+    n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    if n.sum(0) @ np.asarray(d, float) < 0:
+        mesh["t"] = t[:, ::-1].copy()
+    return mesh
+
+
+BOLT_X0, BOLT_X1 = 1.32, 4.30
+def rear_tb(x):
+    return float(np.interp(x, _rx, [q[1] for q in rear])), float(np.interp(x, _rx, [q[2] for q in rear]))
+_bx = np.linspace(BOLT_X0 - 0.2, BOLT_X1 + 0.1, 40)
+_bt = np.polyval(np.polyfit(_bx, [rear_tb(x)[0] for x in _bx], 4), _bx)
+_bb = np.polyval(np.polyfit(_bx, [rear_tb(x)[1] for x in _bx], 4), _bx)
+def rear_tb_smooth(x):
+    return float(np.interp(x, _bx, _bt)), float(np.interp(x, _bx, _bb))
 bolt = []
 for sg in (1, -1):
-    for k, ((xa, ya), (xb, yb)) in enumerate(zip(BOLT[:-1], BOLT[1:])):
-        diag = abs(yb - ya) > abs(xb - xa) * 0.3 or k == 1
-        rows = []
-        for t in np.linspace(0, 1, 14):
-            x, y = xa + (xb - xa) * t, ya + (yb - ya) * t
-            row = []
-            for dx, dy in (((0.045, 0.0), (-0.045, 0.0)) if diag else ((0.0, 0.035), (0.0, -0.035))):
-                z = skin_z(x + dx, y + dy, sg)
-                row.append([x + dx, y + dy, z + sg * 0.0025])
-            rows.append(row)
-        bolt.append(g.loft(np.array(rows), False, False, wrap=False))
+    rows = []
+    for x in np.linspace(BOLT_X0, BOLT_X1, 56):
+        u = (x - BOLT_X0) / (BOLT_X1 - BOLT_X0)
+        top, bot = rear_tb_smooth(x)
+        yc = top - 0.40 * (top - bot) - 0.10 * 0.5 * (1 + math.tanh((u - 0.40) / 0.10))   # one sweeping step down, then straight
+        w = 0.115 * (1 - u) ** 1.15 + 0.004                                                # tapers to a point at the tailcone
+        rows.append([[x, yy, skin_z(x, yy, sg) + sg * 0.0015] for yy in np.linspace(yc + w / 2, yc - w / 2, 5)])   # 5 across: follows the skin polygon
+    bolt.append(orient(g.loft(np.array(rows), False, False, wrap=False), (0, 0, sg)))
 M.part("livery_bolt", ("black_paint", g.merge(*bolt)))
 
 # ============================================================== COWL + ENGINE (C85-12; overall 32 in, width 31-1/2 in)
@@ -294,17 +308,17 @@ def bezier(p0, p1, p2, p3, n=9):
 
 
 cow = [(FIREWALL_X, -0.255, -1.00, 0.30), (-0.82, -0.28, -1.00, 0.36), (-1.05, -0.35, -0.95, 0.375), (-1.20, -0.38, -0.89, 0.34), (-1.27, -0.40, -0.84, 0.30)]
-cowl_mesh = g.loft(np.array([ring(x, t, b, w, 16) for x, t, b, w in cow]), False, False)
+cowl_mesh = g.loft(np.array([ring(x, t, b, w, 32) for x, t, b, w in cow]), False, False)   # n=32 like the deck section: the joint has no sliver
 M.part("cowl", (METAL_BODY, cowl_mesh))
 face = [np.array([[-1.27, CRANK_Y + 0.19 * math.sin(a) + 0.0, 0.0 + 0.27 * math.cos(a)] for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]),
         ring(-1.27, -0.40, -0.84, 0.30, 16)]
 M.part("cowl_nose", (METAL_BODY, g.loft(np.array(face), False, False)))
 M.part("cowl_nose_collar", ("black_paint", g.loft(np.array([[[-1.27, CRANK_Y + 0.19 * math.sin(a), 0.27 * math.cos(a)] for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], [[-1.15, CRANK_Y + 0.19 * math.sin(a), 0.27 * math.cos(a)] for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]]), False, False)))
-M.part("firewall", ("steel_dark", g.box((FIREWALL_X + 0.005, -0.628, 0), (0.01, 0.74, 0.556))))
+M.part("firewall", ("steel_dark", g.box((FIREWALL_X + 0.005, -0.64, 0), (0.01, 0.66, 0.46))))
 
 # ---- crankcase and the four cylinders. Numbering (overhaul manual, Definitions): right side = 1 and 3, left side = 2 and 4.
 # Which of 1/3 is forward is not stated in the text I hold: rear = 1 and 2 (accessory end) is UNVERIFIED.
-CYL_X = (-0.98, -0.80)    # centred on the flat of the side cowl and on the crankcase
+CYL_X = (-0.94, -0.76)    # centred on the flat of the side cowl and on the crankcase
 CYL_NUM = {(-1, CYL_X[1]): 1, (1, CYL_X[1]): 2, (-1, CYL_X[0]): 3, (1, CYL_X[0]): 4}
 HEAD_Z = 0.42             # |z| where each head starts (outside the 0.375 cowl half-width: the head stands in the slipstream)
 crankcase_mesh = g.lathe([(0.0, 0.0), (0.0, 0.13), (0.30, 0.15), (0.50, 0.15), (0.50, 0.0)], (-1.22, CRANK_Y, 0), (1, 0, 0), 12)
@@ -374,19 +388,28 @@ for s_ in (1, -1):
         pts.append(tuple(pos))
     seam.append(g.polytube(pts, 0.004, 5))
     M.socket("socket_cowl_seam_" + sd, pts[3], "surface", "cowl", overlap_mm=SEAT * 1000)
-    for i, x in enumerate((-0.72, -1.00, -1.20)):
+    for i, x in enumerate((-1.09, -1.16, -1.23)):
         pos, _ = seat_ray("socket_cowl_lock_%s%d" % (sd, i), cowl_mesh, "cowl", (x, CRANK_Y + 0.04, s_ * 1.0), (0, 0, -s_))
         locks.append(g.sphere(tuple(pos), 0.010, 3, 6))
-    for cx in CYL_X:   # raised rim around each cylinder cut-out; each side is ray-cast on its own so it follows the curve
+    for cx in CYL_X:   # dark baffle plate round each cylinder where it leaves the cowl: solid, no void
         n = CYL_NUM[(s_, cx)]
-        for k, (dx, dy, sx, sy) in enumerate(((0, 0.10, 0.20, 0.012), (0, -0.10, 0.20, 0.012), (0.10, 0, 0.012, 0.20), (-0.10, 0, 0.012, 0.20))):
-            pos, out = seat_ray("socket_cowl_rim_%d%d" % (n, k), cowl_mesh, "cowl", (cx + dx, CRANK_Y + dy, s_ * 1.0), (0, 0, -s_))
-            rims.append(g.box(tuple(pos + out * 0.004), (sx, sy, 0.010)))      # 10 mm box: inner face 2 mm inside the skin
-eb = []
-for z in np.linspace(-0.22, 0.22, 9):
-    pos, _ = seat_ray("socket_cowl_eyebrow" if abs(z) < 1e-9 else "e", cowl_mesh, "cowl", (-1.22, 0.0, z), (0, -1, 0), emit=abs(z) < 1e-9)
-    eb.append(tuple(pos))
-M.part("cowl_seam", ("black_paint", g.merge(*seam, *rims, g.polytube(eb, 0.011, 6))))
+        pos, out = seat_ray("socket_cowl_rim_%d" % n, cowl_mesh, "cowl", (cx, CRANK_Y, s_ * 1.0), (0, 0, -s_))
+        rows_ = []
+        for yy in np.linspace(-0.085, 0.085, 7):
+            row_ = []
+            for xx in np.linspace(-0.09, 0.09, 7):
+                q, o = seat_ray("p", cowl_mesh, "cowl", (cx + xx, CRANK_Y + yy, s_ * 1.0), (0, 0, -s_), emit=False)
+                row_.append(q + o * (SEAT + 0.001))      # 1 mm proud, on the skin everywhere
+            rows_.append(row_)
+        rims.append(orient(g.loft(np.array(rows_), False, False, wrap=False), (0, 0, s_)))
+eb_rows = []
+for z in np.linspace(-0.17, 0.17, 13):
+    half = 0.014 * max(1 - (abs(z) / 0.17) ** 3, 0.04)
+    ra = seat_ray("socket_cowl_eyebrow" if abs(z) < 1e-9 else "e", cowl_mesh, "cowl", (-1.22 - half, 0.0, z), (0, -1, 0), emit=abs(z) < 1e-9)
+    rb = seat_ray("e", cowl_mesh, "cowl", (-1.22 + half, 0.0, z), (0, -1, 0), emit=False)
+    eb_rows.append([ra[0] + ra[1] * (SEAT + 0.001), rb[0] + rb[1] * (SEAT + 0.001)])   # 1 mm proud, flat on the skin
+eyebrow = orient(g.loft(np.array(eb_rows), False, False, wrap=False), (0, 1, 0))
+M.part("cowl_seam", ("black_paint", g.merge(*seam, *rims, eyebrow)))
 M.part("cowl_fasteners", ("aluminum", g.merge(*locks)))
 # fuel cap on the fuselage deck behind the engine (A2A: tank behind the engine, in front of the windshield)
 cap, up = seat_ray("socket_fuel_cap", ff_mesh, "fuselage_front", (-0.36, 0.5, 0.0), (0, -1, 0))
@@ -411,17 +434,22 @@ M.part("windshield", ("glass", ws))
 M.part("windshield_retainer", ("aluminum", g.merge(g.tube((0.02, 0.040, -0.315), (0.02, 0.040, 0.315), 0.008, 0.008, 6), g.tube((-0.20, -0.25, -0.335), (0.02, 0.04, -0.315), 0.007, 0.007, 6), g.tube((-0.20, -0.25, 0.335), (0.02, 0.04, 0.315), 0.007, 0.007, 6))))
 M.part("window_frames", ("steel_dark", g.merge(*posts)))
 # right-hand door: lower panel proud of the sidewall with a handle
-door = [g.box((0.45, -0.66, -0.358), (1.00, 0.30, 0.008)), g.box((0.45, -0.5, -0.361), (1.00, 0.016, 0.010)),
-        g.box((0.0, -0.66, -0.361), (0.016, 0.30, 0.010)), g.box((0.95, -0.66, -0.361), (0.016, 0.30, 0.010)), g.box((0.55, -0.80, -0.361), (1.0, 0.016, 0.010))]
-M.part("door", (FAB, g.merge(door[0])))
-M.part("door_frame", ("fabric_dark", g.merge(*door[1:])))
-M.part("door_handle", ("aluminum", g.box((0.5, -0.62, -0.368), (0.12, 0.025, 0.02))))
+def on_cab(x, y, up):
+    """Point on the right-hand cabin skin at (x, y), `up` metres outside the 2 mm seat."""
+    pos, out = seat_ray("d", cab_mesh, "fuselage_cabin", (x, y, -1.0), (0, 0, 1), emit=False)
+    return tuple(pos + out * up)
+M.socket("socket_door_centre", seat_ray("d", cab_mesh, "fuselage_cabin", (0.45, -0.66, -1.0), (0, 0, 1), emit=False)[0], "surface", "fuselage_cabin", overlap_mm=SEAT * 1000)
+M.part("door", (FAB, g.box(on_cab(0.45, -0.66, 0.003), (1.00, 0.30, 0.006))))                     # 4 mm proud
+M.part("door_frame", ("fabric_seam", g.merge(
+    g.box(on_cab(0.45, -0.50, 0.006), (1.00, 0.016, 0.006)), g.box(on_cab(0.45, -0.80, 0.006), (1.00, 0.016, 0.006)),
+    g.box(on_cab(0.0, -0.66, 0.006), (0.016, 0.30, 0.006)), g.box(on_cab(0.95, -0.66, 0.006), (0.016, 0.30, 0.006)))))   # 7 mm proud, over the door
+M.part("door_handle", ("aluminum", g.box(on_cab(0.5, -0.62, 0.010), (0.12, 0.025, 0.012))))
 # interior
-M.part("floor", ("fabric_dark", g.box((0.45, -1.0, 0.0), (1.55, 0.02, 0.58))))
-M.part("cabin_lining", ("fabric_dark", g.merge(g.box((0.5, -0.76, 0.29), (1.4, 0.50, 0.008)), g.box((0.5, -0.76, -0.29), (1.4, 0.50, 0.008)))))
+M.part("floor", ("fabric_dark", g.box((0.45, -0.95, 0.0), (1.55, 0.02, 0.50))))
+M.part("cabin_lining", ("fabric_dark", g.merge(g.box((0.5, -0.75, 0.27), (1.4, 0.46, 0.008)), g.box((0.5, -0.75, -0.27), (1.4, 0.46, 0.008)))))
 seat = lambda x0, x1, top_y, back_y, w: g.merge(g.box(((x0 + x1) / 2, top_y - 0.07, 0), (x1 - x0, 0.12, w)), g.box((x1 - 0.03, (top_y + back_y) / 2, 0), (0.06, back_y - top_y + 0.1, w)))
 M.part("seat_front", ("fabric_dark", seat(0.07, 0.54, -0.78, -0.47, 0.36)))
-M.part("seat_rear", ("fabric_dark", seat(0.72, 1.13, -0.80, -0.53, 0.58)))
+M.part("seat_rear", ("fabric_dark", seat(0.72, 1.13, -0.80, -0.53, 0.52)))
 sticks = []
 for x in (0.08, 0.75):
     sticks.append(g.tube((x, -1.0, 0), (x, -0.44, 0), 0.012, 0.012, 6))
@@ -433,15 +461,15 @@ for x in (-0.36, 0.22):
     for s in (1, -1):
         ped.append(g.box((x, -0.95, s * 0.13), (0.03, 0.12, 0.10)))
 M.part("rudder_pedals", ("aluminum", g.merge(*ped)))
-panel = [g.box((-0.215, -0.40, 0.0), (0.02, 0.26, 0.66))]
+panel = [g.box((-0.175, -0.40, 0.0), (0.02, 0.26, 0.66))]
 for zz in (-0.2, 0.0, 0.2):
-    panel.append(g.lathe([(0.0, 0.0), (0.0, 0.04), (0.012, 0.04), (0.012, 0.0)], (-0.205, -0.36, zz), (1, 0, 0), 10))
+    panel.append(g.lathe([(0.0, 0.0), (0.0, 0.04), (0.012, 0.04), (0.012, 0.0)], (-0.165, -0.36, zz), (1, 0, 0), 10))
 M.part("panel", ("black_paint", panel[0]))
 M.part("panel_gauges", ("gauge_face", g.merge(*panel[1:])))
 tru = []
 for s_ in (1, -1):
-    zz = s_ * 0.28
-    for (xa, ya, xb, yb) in ((-0.15, -0.52, 0.62, -1.02), (0.62, -0.52, -0.15, -1.02), (0.62, -0.52, 1.12, -1.02), (1.12, -0.52, 0.62, -1.02)):
+    zz = s_ * 0.26
+    for (xa, ya, xb, yb) in ((-0.15, -0.52, 0.62, -0.95), (0.62, -0.52, -0.15, -0.95), (0.62, -0.52, 1.12, -0.95), (1.12, -0.52, 0.62, -0.95)):
         tru.append(g.tube((xa, ya, zz), (xb, yb, zz), 0.011, 0.011, 6))
 for x0, x1 in ((0.07, 0.54), (0.72, 1.13)):
     for s_ in (1, -1):
@@ -500,10 +528,11 @@ gearleg, wheels_l, wheels_r = [], None, None
 def wheel(sign):
     z = sign * TREAD / 2
     c = np.array([AXLE_X, AXLE_Y, z])
-    tyre = g.lathe([(-0.095, 0.12), (-0.105, 0.17), (-0.09, 0.22), (-0.05, 0.248), (0.0, 0.25), (0.05, 0.248), (0.09, 0.22), (0.105, 0.17), (0.095, 0.12)], c, (0, 0, 1), 20)
-    hub = g.lathe([(-0.07, 0.0), (-0.07, 0.125), (0.07, 0.125), (0.07, 0.0)], c, (0, 0, 1), 14)
-    cap = g.lathe([(0.0, 0.0), (0.0, 0.085), (0.012, 0.075), (0.02, 0.05), (0.02, 0.0)], c + np.array([0, 0, sign * 0.07]), (0, 0, sign), 12)
-    drum = g.lathe([(0.0, 0.0), (0.0, 0.11), (0.03, 0.11), (0.03, 0.0)], c - np.array([0, 0, sign * 0.07]), (0, 0, -sign), 12)
+    tprof = [(-0.095, 0.12)] + [(0.105 * math.cos(t), 0.185 + 0.065 * math.sin(t)) for t in np.linspace(math.pi, 0, 15)] + [(0.095, 0.12)]   # round shoulder
+    tyre = g.lathe(tprof, c, (0, 0, 1), 48)
+    hub = g.lathe([(-0.07, 0.0), (-0.07, 0.125), (0.07, 0.125), (0.07, 0.0)], c, (0, 0, 1), 32)
+    cap = g.lathe([(0.0, 0.0), (0.0, 0.085), (0.012, 0.075), (0.02, 0.05), (0.02, 0.0)], c + np.array([0, 0, sign * 0.07]), (0, 0, sign), 32)
+    drum = g.lathe([(0.0, 0.0), (0.0, 0.11), (0.03, 0.11), (0.03, 0.0)], c - np.array([0, 0, sign * 0.07]), (0, 0, -sign), 32)
     return tyre, hub, cap, drum
 for s, nm in ((1, "l"), (-1, "r")):
     tyre, hub, cap, drum = wheel(s)
@@ -516,13 +545,13 @@ for s in (1, -1):
     ax = np.array([AXLE_X, AXLE_Y, s * (TREAD / 2 - 0.13)])
     legs.append(g.streamline(np.array([0.05, -1.12, s * 0.30]), ax, 0.10, 0.055, (1, 0, 0), 8))    # V leg out to the axle
     legs.append(g.streamline(np.array([0.62, -1.12, s * 0.33]), ax, 0.09, 0.045, (1, 0, 0), 8))     # drag strut
-    legs.append(g.tube(ax, np.array([AXLE_X, AXLE_Y, s * (TREAD / 2 - 0.07)]), 0.02, 0.02, 8))
+    legs.append(g.merge(g.tube(ax, np.array([AXLE_X, AXLE_Y, s * (TREAD / 2 - 0.07)]), 0.02, 0.02, 8), g.sphere(tuple(ax), 0.04, 4, 8)))   # welded axle fitting
 M.part("landing_gear", (METAL_BODY, g.merge(*legs[0::3], *legs[1::3])))
 fair = []
 for s in (1, -1):
     p0 = np.array([0.05, -1.12, s * 0.30]); p1 = np.array([AXLE_X, AXLE_Y, s * (TREAD / 2 - 0.13)])
-    fair.append(g.streamline(p0 + (p1 - p0) * 0.02, p0 + (p1 - p0) * 0.50, 0.15, 0.085, (1, 0, 0), 10))
-M.part("gear_fairing", ("fabric_dark", g.merge(*fair)))
+    fair.append(g.streamline(p0 + (p1 - p0) * 0.02, p0 + (p1 - p0) * 0.36, 0.12, 0.068, (1, 0, 0), 10))
+M.part("gear_fairing", (METAL_BODY, g.merge(*fair)))
 M.part("axles", ("steel_dark", g.merge(*legs[2::3])))
 bungee = [g.polytube([(0.04, -1.20, s * 0.36), (0.04, -1.32, s * 0.55), (0.05, -1.45, s * 0.74)], 0.022, 6) for s in (1, -1)]
 M.part("shock_cord", ("rubber", g.merge(*bungee)))
@@ -580,8 +609,8 @@ fin_poly = [(HX - 0.76, -0.07), (HX - 0.55, 0.22), (HX - 0.35, 0.58), (HX - 0.17
 rud_poly = [(HX, 0.906), (HX + 0.25, 0.88), (HX + 0.52, 0.68), (HX + 0.60, 0.34), (HX + 0.52, 0.0), (HX + 0.30, -0.35), (HX + 0.06, -0.48), (HX, -0.48)]
 fin_mesh = g.prism(smooth_open(fin_poly) + [(HX, -0.07)], 0.06, "xy", -0.03)
 M.part("fin", (FAB, fin_mesh))
-M.part("rudder", (FAB, g.prism([(x + 0.004, y) for x, y in smooth_open(rud_poly)], 0.05, "xy", -0.025)))   # 4 mm clear of the fin: no coplanar faces
-hing = [g.box((HX, y, 0), (0.025, 0.04, 0.07)) for y in (-0.40, 0.0, 0.45, 0.85)]
+M.part("rudder", (FAB, g.prism([(x - 0.006, y) for x, y in smooth_open(rud_poly)], 0.05, "xy", -0.025)))   # 6 mm into the fin: overlapping solids, no parallel faces
+hing = [g.box((HX, y, 0), (0.022, 0.035, 0.058)) for y in (-0.40, 0.0, 0.45, 0.85)]
 horn = g.box((HX + 0.02, -0.30, 0.0), (0.04, 0.12, 0.14))
 M.part("rudder_hinges", ("aluminum", g.merge(*hing, horn)))
 wires = []

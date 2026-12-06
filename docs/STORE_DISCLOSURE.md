@@ -19,8 +19,8 @@ content (made by AI while the game runs).
 > documents. Nothing is generated while you play.
 
 - Code tools are not part of the survey; the line above says it anyway.
-- **Legal:** the paid Meshy plan covers commercial use (keep the receipt and date). The Cub is GPLv3 and is being
-  replaced before a paid release (backlog R2); until then the download carries the GPL text and the model source.
+- **Legal:** the paid Meshy plan covers commercial use (keep the receipt and date). The Cub is original procedural
+  geometry since 2026-12-06 (backlog R2, closed), so no GPL file ships.
 
 ## itch.io
 - Page setting **"Generative AI disclosure"** (Metadata): tick the AI-generated assets box and name art and text.
@@ -34,7 +34,7 @@ content (made by AI while the game runs).
 - `CREDITS.md`: same, plus the tool-by-asset table in `docs/PROVENANCE.md`.
 
 ## Check before submitting
-1. Cub replaced (R2), or the GPLv3 files and notice ship with the download.
+1. Cub replaced (R2): done 2026-12-06. Confirm no GPL file is in the build (`python3 tools/verify_assets.py --strict`).
 2. How much of the owner, radio and job text Thad rewrote by hand. If all of it, drop "text" from the Steam categories
    and the lines above.
 3. Kenney/Quaternius: `CREDITS.txt` lists them. If no model comes from them, leave them out of the credits.

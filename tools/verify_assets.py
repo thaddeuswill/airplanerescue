@@ -21,7 +21,7 @@ MAX_TEX = 2048                      # longest side, pixels
 BIG_FILE_KB = 1024                  # logged when a source image is over this
 BIG_AUDIO_MB = 6.0                  # a music track over this is flagged
 PRIORITY_1024 = ["plane_body", "ground_grass", "runway_asphalt"]   # round-1 textures redone at 1024 px
-GPL_FILES = ["models/plane_cub.glb"]  # FlightGear J3Cub, GPLv3 until R2 replaces it (docs/PROVENANCE.md)
+GPL_FILES = []  # none: the Cub is procedural since R2 (docs/PROVENANCE.md)
 NOT_WORLD = ("icon_", "hud_", "logo_", "stamp_", "logbook_page", "paper_catalog", "us_map", "rescue_photo",
              "price_tag", "sticker_sheet", "sky_", "airfield_sign", "ghost_signs", "decal_")   # 2D, sky or art pieces
 

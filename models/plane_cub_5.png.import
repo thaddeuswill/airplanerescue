@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8exbsdhqo86a"
-path="res://.godot/imported/plane_cub_texture.jpg-0b90e5098501d6a0a0838e1066b95c18.ctex"
+uid="uid://dpyeqjb2yvlb2"
+path="res://.godot/imported/plane_cub_5.png-9a7527106cda0ffb69cc49985e2564e1.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "e5b093a38bf954390722061977c7a4aa"
+"md5": "da2600356dfd3224123b3ef55cbeda43"
 }
 
 [deps]
 
-source_file="res://models/plane_cub_texture.jpg"
-dest_files=["res://.godot/imported/plane_cub_texture.jpg-0b90e5098501d6a0a0838e1066b95c18.ctex"]
+source_file="res://models/plane_cub_5.png"
+dest_files=["res://.godot/imported/plane_cub_5.png-9a7527106cda0ffb69cc49985e2564e1.ctex"]
 
 [params]
 

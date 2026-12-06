@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3xu4wh6dxmf6"
-path="res://.godot/imported/plane_cub_cowlgrill.jpg-5a6e8b10a66177a6be40d347b557b582.ctex"
+uid="uid://rf3xocs0jjp7"
+path="res://.godot/imported/plane_cub_9.png-4c42627b1f91fa5e2e71ae66c0f076bb.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a90bf968e9c04edc61273bd52f28d9b0"
+"md5": "bd35b0edda006e4d175fe4e34c45c386"
 }
 
 [deps]
 
-source_file="res://models/plane_cub_cowlgrill.jpg"
-dest_files=["res://.godot/imported/plane_cub_cowlgrill.jpg-5a6e8b10a66177a6be40d347b557b582.ctex"]
+source_file="res://models/plane_cub_9.png"
+dest_files=["res://.godot/imported/plane_cub_9.png-4c42627b1f91fa5e2e71ae66c0f076bb.ctex"]
 
 [params]
 

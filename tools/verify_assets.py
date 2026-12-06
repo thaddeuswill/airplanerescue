@@ -73,6 +73,16 @@ def check_cub(path: str) -> list:
     gen = j.get("asset", {}).get("extras", {}).get("generator")
     if gen != "tools/build_cub.py":
         out.append("asset.extras.generator is %r, want the procedural generator tag" % gen)
+    ex = j.get("asset", {}).get("extras", {})
+    for k, want in (("cylinders", 4), ("firing_order", "1-3-2-4"), ("spark_plugs_manual", 8), ("magnetos_manual", 2)):
+        if ex.get(k) != want:
+            out.append("extras.%s is %r, manual says %r" % (k, ex.get(k), want))
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import check_cub_fit
+        out += ["fit: " + x for x in check_cub_fit.fit_problems(path)[0]]
+    except Exception as e:
+        out.append("fit check could not run: %s" % e)
     for w in CUB_GPL_WORDS:
         if w in b:
             out.append("contains %r (GPL / FlightGear provenance)" % w.decode())

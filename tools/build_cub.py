@@ -392,7 +392,12 @@ def stab_ring(z, front=True):
     xs = max(HX, xl)
     return [[xs, TY + th * 0.6, z], [xt, TY, z], [xs, TY - th * 0.6, z]]
 stab_l = g.loft(np.array([stab_ring(z) for z in zs_t]), True, True)
-elev = g.loft(np.array([stab_ring(z, False) for z in zs_t]), True, True)
+# Elevator is two halves with a centre gap so the rudder can swing (it passes between them).
+# Gap half-width = trailing-edge reach of the rudder at its game hinge limit (0.6 rad, main.gd _hinge).
+RUD_LIMIT = 0.6
+ELEV_GAP = (ELEV_CHORD + 0.05) * float(np.sin(RUD_LIMIT)) + 0.02
+zs_h = np.linspace(ELEV_GAP, STAB_HALF * 0.999, 6)
+elev = g.merge(*[g.loft(np.array([stab_ring(sg * z, False) for z in zs_h]), True, True) for sg in (1, -1)])
 M.part("stabilizer", (FAB, stab_l))
 M.part("elevator", (FAB, elev))
 fin_poly = [(HX - 0.76, -0.07), (HX - 0.55, 0.22), (HX - 0.35, 0.58), (HX - 0.17, 0.82), (HX - 0.03, 0.90), (HX, 0.906)]
@@ -419,7 +424,10 @@ M.part("antenna_elt", ("aluminum", g.merge(g.tube((AX, 0.17 / SCALE, 0.38 / SCAL
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "dist/cub_candidate/plane_cub.glb"
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    M.write(out, SCALE, {"generator": "tools/build_cub.py", "license": "original procedural geometry, no third-party mesh", "source": "docs/CUB_SOURCE_DATA.md"})
+    M.write(out, SCALE, {"generator": "tools/build_cub.py", "license": "original procedural geometry, no third-party mesh", "source": "docs/CUB_SOURCE_DATA.md",
+                     "engine": "Continental C85-12 (starter + generator)", "cylinders": len(cyl_head), "firing_order": "1-3-2-4",
+                     "cyl_right": [1, 3], "cyl_left": [2, 4], "spark_plugs_manual": 8, "spark_plugs_modeled": 0,
+                     "magnetos_manual": 2, "magnetos_modeled": 0, "span_m": 10.65, "rudder_limit_rad": RUD_LIMIT})
     lo, hi = M.bounds()
     lo, hi = lo * SCALE, hi * SCALE
     print("wrote", out, "%d tris, %d nodes, %.0f KB" % (M.tris(), len(M.nodes), os.path.getsize(out) / 1024))

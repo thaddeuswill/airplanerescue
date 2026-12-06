@@ -62,6 +62,7 @@ Rescue 10 planes to win. Owners scrap their planes if you're too late. One call 
 - `tools/ac3d_to_glb.py`: converts FlightGear `.ac` models to `.glb` (used for `models/plane_cub.glb`)
 
 ## Credits
+- Made with AI tools (models, pictures, icons, some textures and text, and the code): see `docs/PROVENANCE.md` and `docs/STORE_DISCLOSURE.md`
 - Plane: Piper J-3 Cub for FlightGear by Don Lavelle (model), David Megginson and Jim Wilson, GPLv3 ([source](https://github.com/wlbragg/J3Cub)). Source files and license are in `models_raw/j3cub_fg/`.
 - `ART_DIRECTION.md`, `TEXTURES.md`, `MODELS.md`: art direction and asset lists
 - `prototype/index.html`: the original 2D browser prototype

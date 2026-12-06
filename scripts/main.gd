@@ -4833,6 +4833,8 @@ const CREDITS := [
 	["Mechanical Sounds, by Brian MacIntosh\nFrom OpenGameArt.org, CC0 (public domain)."],
 	["Room tone: The Shop, by LEGIT Audio\nFrom OpenGameArt.org, CC0 (public domain)."],
 	["202 More Sound Effects, 100 CC0 SFX #2\nFrom OpenGameArt.org, CC0 (public domain)."],
+	["Textures and sky\nPoly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 (public domain)."],
+	["Made with AI tools\nThe 3D models other than the Cub (Meshy), the work-scene, catalog and manual pictures, the icons and some textures (Claude Design), and some of the game's text were made or drafted with AI tools. The code was written with Claude Code. Repair values come from FAA and Continental documents."],
 ]
 
 

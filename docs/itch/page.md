@@ -38,6 +38,7 @@ Airplane Rescue is a first-person game set in mid-century rural America. A pilot
 - About 59 different faults on a Piper J-3 Cub with a Continental C85 engine.
 - Twenty fields across the country, each laid out differently, with its own landmark and its own weather: mist, fog and rain. The day turns to dusk and night while you work (there's no clock and no deadline).
 - No timer on a job. Guessing wrong costs you money, not time.
+- Made with AI tools: some 3D models, pictures, icons and text were generated or drafted with AI (Meshy, Claude Design) and edited by me; the code was written with Claude Code. Sounds are CC0 recordings. Nothing is generated while you play.
 
 **This is a playtest build (v1.0.0-rc1).** Please tell me where you got stuck, what felt confusing, and anything that crashed or looked wrong. Say what computer you played on.
 

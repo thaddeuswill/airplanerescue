@@ -15,6 +15,10 @@ FAA Advisory Circular 43.13-1B CHG 1, "Acceptable Methods, Techniques, and Pract
 
 Each PDF has a `.txt` beside it: the same pages as plain text with the table layout kept, for searching. Parts 1 to 3 (Chapters 1 to 5 and most of 6) are not here yet.
 
+## cub/
+
+Everything used to build the procedural Piper J-3 Cub (`docs/CUB_REFERENCES.md` lists each file with its checksum): the FAA TCDS A-691, the USA-35B airfoil, the Piper owner's, service and parts manuals, the Continental overhaul manual, the A2A pilot's manual, and the J3-50 drawings and photos. Committed at Thad's instruction; the copyright of the Piper, Continental and A2A scans is not confirmed.
+
 ## Not in the repo
 
 Piper J3C-65 Cub Special owner's manual (Piper Aircraft Corporation, May 15, 1946, form SP 46-8). Its values are written into `JOBS_ATA.md` with page numbers; the scan is kept out because its copyright status is not confirmed.

@@ -54,6 +54,27 @@ Sources are in `reference/private/` (gitignored) and cited in `docs/CUB_SOURCE_D
 | Rib tapes too bold | No source | Narrower, closer to the fabric colour | Applied; sag between ribs not modeled |
 | Lightning bolt livery, baked AO | Livery marking is cosmetic, no source | **Not done** (decal on curved fuselage needs UVs or a texture pass) | Open |
 
+## Third pass (2026-12-06): sockets, snapping, zero-gap check
+
+Every surface-mounted part is now placed from a named **socket** (an empty node, `socket_*`, in the glb). A surface socket is found by ray-cast (or closest point) onto its parent mesh and sits **2 mm inside** the skin; an anchor socket is a free coordinate that a sweep is driven from (exhaust joints, control cables). The 83 sockets and their parents are listed with distances in `logs/cub_fit_<date>.txt`; `python3 tools/check_cub_fit.py --verbose` prints them.
+
+| Family | Sockets | Parent | Status |
+|---|---|---|---|
+| Cylinder roots | `socket_cyl_1..4` | crankcase | Verified numbering by side (1,3 right; 2,4 left). **Unverified:** which of 1/3 is forward (I use rear = 1 and 2) |
+| Plug bosses | `socket_plug_<cyl>u/l` (8) | cylinder_heads | Count Verified (Table IX); radial positions Approx |
+| Exhaust | `socket_exhaust_port_1..4`, `_joint_1..4`, `_collector_l/r`, `_tailpipe_l/r` | cylinder_heads / exhaust | Approx routing: stacks are Beziers from port to joint, no hand-placed mid-points. Tailpipe exit point is a guess |
+| Cowl | `socket_cowl_eyebrow`, `_seam_l/r`, `_lock_*`, `_rim_*` | cowl | Positions Unverified (no drawing); seated on the skin |
+| Fuel cap | `socket_fuel_cap` | fuselage_front | Existence Verified (A2A), position Approx |
+| Pitot | `socket_pitot_mount` | wing_l | Existence Verified, position Approx |
+| Struts | `socket_strut_root_l/r`, `socket_strut_wing_front/rear_l/r`, `socket_jury_wing_*` | fuselage_cabin / wing | Positions Approx (J3-50 drawing) |
+| Cabane | `socket_cabane_root_*`, `socket_cabane_wing_*` | fuselage_cabin / wing_center | Approx |
+| Tail brace | `socket_tail_brace_fin_top_*`, `_post_*`, `_stab_a/b/c_*` | fin / fuselage_rear / stabilizer | Approx |
+| Control cables | `socket_cable_pedal_*`, `socket_cable_horn_*` | rudder_pedals / rudder_hinges | Approx: only the rudder run is modeled. Elevator and aileron cables are not |
+
+`tools/check_cub_fit.py` now fails the build when: a required socket or game node (`tyre_l`, `rudder`, `antenna_elt`) is missing, a game node carries a transform, a surface socket is not between 0.5 mm and 3 mm inside its parent, an anchor lies outside its part, one of 38 attach pairs floats more than 0.5 mm away, or the rudder at +-0.6 rad enters the elevator. Mutation tests (a pitot socket moved 1 cm, a fuel-cap socket buried 1 cm, a socket deleted) each fail it.
+
+Fixed in this pass: cylinders and their rims re-seated by ray-cast (centred on the cheek at x -0.98 / -0.80); eyebrow lip on the cowl contour, not a floating bar; door frame no longer coplanar with the door skin, interior parts pulled inside the skin (the black L at the sill); rudder 4 mm clear of the fin; fin and rudder outlines smoothed; wing built as one welded skin so the tip has no normal seam; rib tapes lower and calmer. Still open: baked ambient occlusion, rib sag, elevator horn balance, baffles between cylinders, exact positions from drawings.
+
 ## Parts that exist on the real engine but not in the model
 
 | Part | Manual count | Modeled | Why |

@@ -251,6 +251,61 @@ def mirror_z(m):
 
 # ---------------------------------------------------------------- normals and glTF writer
 
+def _tri(mesh):
+    return mesh["v"][mesh["t"]]
+
+
+def raycast(mesh, origin, direction):
+    """Nearest hit of a ray on a mesh (Moller-Trumbore). Returns (point, unit normal facing the ray origin) or None."""
+    T = _tri(mesh)
+    o, d = np.asarray(origin, float), np.asarray(direction, float)
+    d = d / np.linalg.norm(d)
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    e1, e2 = B - A, C - A
+    h = np.cross(d, e2)
+    a = (e1 * h).sum(1)
+    ok = np.abs(a) > 1e-14
+    f = np.where(ok, 1.0 / np.where(ok, a, 1), 0)
+    sv = o - A
+    u = f * (sv * h).sum(1)
+    q = np.cross(sv, e1)
+    v = f * (q * d).sum(1)
+    t = f * (e2 * q).sum(1)
+    hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-9)
+    if not hit.any():
+        return None
+    i = int(np.where(hit, t, 1e9).argmin())
+    n = np.cross(e1[i], e2[i])
+    n = n / (np.linalg.norm(n) or 1)
+    if (n * d).sum() > 0:
+        n = -n
+    return o + d * t[i], n
+
+
+def closest_point(mesh, p):
+    """Closest point on a mesh surface to p (Ericson). Returns (point, unit normal facing p)."""
+    T = _tri(mesh)
+    p = np.asarray(p, float)
+    A, B, C = T[:, 0], T[:, 1], T[:, 2]
+    AB, AC = B - A, C - A
+    d00, d01, d11 = (AB * AB).sum(1), (AB * AC).sum(1), (AC * AC).sum(1)
+    den = d00 * d11 - d01 * d01
+    den = np.where(np.abs(den) < 1e-18, 1e-18, den)
+    AP = p - A
+    d20, d21 = (AP * AB).sum(1), (AP * AC).sum(1)
+    v = np.clip((d11 * d20 - d01 * d21) / den, 0, 1)
+    w = np.clip((d00 * d21 - d01 * d20) / den, 0, 1)
+    sc = np.maximum(v + w, 1)
+    v, w = v / sc, w / sc
+    Q = A + v[:, None] * AB + w[:, None] * AC
+    i = int(((Q - p) ** 2).sum(1).argmin())
+    n = np.cross(AB[i], AC[i])
+    n = n / (np.linalg.norm(n) or 1)
+    if (n * (p - Q[i])).sum() < 0:
+        n = -n
+    return Q[i], n
+
+
 def vertex_normals(v, t, smooth, grp=None):
     fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
     if smooth:
@@ -298,6 +353,13 @@ class Model:
     def part(self, name, *items):
         """items: (material_name, mesh) pairs; a part is one node, one glTF mesh, one primitive per material."""
         self.nodes.append((name, list(items)))
+
+    def socket(self, name, pos, kind="surface", parent=None, **extra):
+        """Named empty at pos (model units, before the final scale). kind='surface': sits on parent's skin, seated
+        overlap_mm inside it. kind='anchor': a free coordinate that a sweep (stack, cable, strut) is driven from."""
+        if not hasattr(self, "sockets"):
+            self.sockets = []
+        self.sockets.append((name, np.asarray(pos, float), dict(kind=kind, parent=parent, **extra)))
 
     def tris(self):
         return sum(len(m["t"]) for _, items in self.nodes for _, m in items)
@@ -348,6 +410,8 @@ class Model:
                               "indices": add_acc(t.reshape(-1), 5125, "SCALAR", 34963), "material": self.mat_idx[mname]})
             meshes.append({"name": name, "primitives": prims})
             nodes.append({"name": name, "mesh": len(meshes) - 1})
+        for sname, spos, sex in getattr(self, "sockets", []):
+            nodes.append({"name": sname, "translation": [float(x) for x in (spos * scale)], "extras": sex})
         doc = {"asset": {"version": "2.0", "generator": "airplanerescue tools/build_cub.py", **({"extras": extras} if extras else {})},
                "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes,
                "materials": mats, "images": gl_images, "textures": gl_tex,

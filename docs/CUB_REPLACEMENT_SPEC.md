@@ -157,3 +157,7 @@ are ignored. If it ships an `AnimationPlayer`, remove it or it will sit unused i
    `python3 tools/visual_regress.py --update` (the 13 baseline frames show the Cub).
 7. Remove the GPL file, `models_raw/j3cub_fg/`, the GPL warning entry, and the GPL lines in `CREDITS.md`,
    `README.md`, `docs/PROVENANCE.md` and `docs/STORE_DISCLOSURE.md`.
+
+## Sockets (added 2026-12-06)
+
+The candidate glb also carries empty nodes named `socket_*` (translation only, with `extras.kind`/`parent`). The game ignores them (no mesh, no AABB). They exist so `tools/check_cub_fit.py` can prove every part sits on its parent. They are the only nodes allowed a transform; the game nodes `tyre_l`, `rudder` and `antenna_elt` must stay identity with baked vertices.

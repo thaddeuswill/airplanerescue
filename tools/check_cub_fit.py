@@ -2,7 +2,7 @@
 """Fit and clearance checks for the procedural Cub, read from the glb (no Godot).
 Fails when the rudder, swung to its game limit, hits the elevator/stabilizer, or when the elevator
 has no centre gap. Quiet: prints problems and one summary line.  Usage: check_cub_fit.py [glb]"""
-import json, struct, sys
+import datetime, json, os, struct, sys
 import numpy as np
 
 def load(path):
@@ -56,7 +56,23 @@ ATTACH = [
     ("rudder_hinges", "rudder"), ("rudder_hinges", "fin"), ("aileron_hinges", "aileron_l"), ("landing_gear", "axles"),
     ("gear_fairing", "landing_gear"), ("wheel_hub_l", "tyre_l"), ("wheel_cap_l", "wheel_hub_l"), ("brake_drum_l", "wheel_hub_l"),
     ("axles", "wheel_hub_l"), ("tail_wheel_fork", "tail_wheel"), ("tail_spring", "tail_wheel_fork"),
+    ("tail_brace_wires", "fin"), ("tail_brace_wires", "stabilizer"), ("tail_brace_wires", "fuselage_rear"),
+    ("control_cables", "rudder_pedals"), ("control_cables", "rudder_hinges"), ("cabane", "fuselage_cabin"),
+    ("strut_front", "fuselage_cabin"), ("strut_rear", "fuselage_cabin"), ("strut_front", "wing_r"), ("strut_rear", "wing_r"),
+    ("spark_plugs", "cylinder_heads"), ("magnetos", "crankcase"),
 ]
+
+# Sockets the generator must emit (docs/CUB_TRACEABILITY.md). Surface sockets seat ~2 mm into their parent's skin.
+GAME_NODES = ("tyre_l", "rudder", "antenna_elt")
+REQUIRED_SOCKETS = (
+    ["socket_cyl_%d" % i for i in range(1, 5)] + ["socket_exhaust_port_%d" % i for i in range(1, 5)]
+    + ["socket_exhaust_collector_" + x for x in "lr"] + ["socket_exhaust_tailpipe_" + x for x in "lr"]
+    + ["socket_cowl_eyebrow", "socket_fuel_cap", "socket_pitot_mount"]
+    + ["socket_strut_root_" + x for x in "lr"] + ["socket_strut_wing_%s_%s" % (f, x) for f in ("front", "rear") for x in "lr"]
+    + ["socket_tail_brace_fin_top_" + x for x in "lr"] + ["socket_tail_brace_post_" + x for x in "lr"]
+    + ["socket_tail_brace_stab_%s_%s" % (k, x) for k in "abc" for x in "lr"]
+)
+SEAT_MIN, SEAT_MAX = 0.0005, 0.003   # surface sockets: 0.5 mm .. 3 mm inside the skin (generator seats 2 mm)
 
 def _all_tris(path):
     b = open(path, "rb").read()
@@ -148,7 +164,45 @@ def gap_problems(path, tol=0.0005):
         worst = max(worst, d * 1000)
     return bad, worst
 
-def fit_problems(path):
+def socket_report(path, tol=SEAT_MAX):
+    """Returns (problems, lines). One line per socket: PASS/FAIL, parent, distance to the parent's skin in mm."""
+    b = open(path, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    T = _all_tris(path)
+    names = {nd["name"]: nd for nd in j["nodes"]}
+    bad, lines = [], []
+    for nm in GAME_NODES:
+        nd = names.get(nm)
+        if nd is None or "mesh" not in nd:
+            bad.append("game node %s missing" % nm)
+        elif any(k in nd for k in ("translation", "rotation", "scale", "matrix")):
+            bad.append("game node %s carries a transform (_hinge needs baked vertices)" % nm)
+    for nm in REQUIRED_SOCKETS:
+        if nm not in names:
+            bad.append("socket %s missing" % nm)
+    for nm, nd in names.items():
+        if not nm.startswith("socket_"):
+            continue
+        ex = nd.get("extras", {})
+        pos = np.array(nd.get("translation", [np.nan] * 3), float)
+        par = ex.get("parent")
+        if not np.all(np.isfinite(pos)) or par not in T:
+            bad.append("%s: bad transform or parent %r" % (nm, par)); continue
+        d = float(_pt_tri_dist(pos[None], T[par])[0])
+        if ex.get("kind") == "surface":
+            ok = SEAT_MIN <= d <= tol
+            why = "" if ok else (" floats / is buried" if d > tol else " has no seat (needs ~2 mm overlap)")
+        else:
+            ok = d <= tol or bool(_inside(pos[None], T[par])[0])
+            why = "" if ok else " anchor is outside its part"
+        lines.append("%s %-34s %-16s %6.2f mm%s" % ("PASS" if ok else "FAIL", nm, par, d * 1000, why))
+        if not ok:
+            bad.append("%s -> %s %.1f mm:%s" % (nm, par, d * 1000, why))
+    return bad, lines
+
+
+def rudder_problems(path):
     """Swing the rudder to +-limit and test its outline against every elevator triangle seen from above, within the
     elevator's height band. Also reports the notch width."""
     P, j = load(path)
@@ -185,12 +239,23 @@ def fit_problems(path):
         bad.append("elevator is one piece across the centreline")
     return bad, "rudder +-%.2f rad clear of the elevator, inboard end at %.3f m" % (lim, gap)
 
+def fit_problems(path, verbose=False):
+    """Everything: rudder swing vs elevator, every attach pair, every socket. Returns (problems, summary, socket lines)."""
+    bad, msg = rudder_problems(path)
+    gb, _ = gap_problems(path)
+    sb, lines = socket_report(path)
+    bad = bad + gb + sb
+    msg += "; %d attach pairs, %d sockets" % (len(ATTACH), len(lines))
+    os.makedirs("logs", exist_ok=True)
+    open("logs/cub_fit_%s.txt" % datetime.date.today().isoformat(), "w").write("\n".join(lines + ["", msg] + bad) + "\n")
+    return bad, msg, lines
+
+
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else "dist/cub_candidate/plane_cub.glb"
-    bad, msg = fit_problems(path)
-    gb, gw = gap_problems(path)
-    bad += gb
-    msg += "; %d attach pairs checked" % len(ATTACH)
+    path = ([a for a in sys.argv[1:] if not a.startswith("--")] or [None])[0] or "dist/cub_candidate/plane_cub.glb"
+    bad, msg, lines = fit_problems(path)
+    if "--verbose" in sys.argv:
+        print("\n".join(lines))
     for b in bad:
         print("FIT FAIL:", b)
     print(("CUB FIT FAIL (%d)" % len(bad)) if bad else "CUB FIT OK: " + msg)

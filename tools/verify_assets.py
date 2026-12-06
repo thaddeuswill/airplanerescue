@@ -54,7 +54,9 @@ def check_cub(path: str) -> list:
     for need in CUB_NODES:
         if need not in names:
             out.append("missing node %s" % need)
-    for nm, nd in names.items():   # identity transforms: _hinge() assumes the vertices are baked
+    for nm, nd in names.items():   # identity transforms: _hinge() assumes the vertices are baked (sockets are empties and may sit anywhere)
+        if nm.startswith("socket_"):
+            continue
         if "matrix" in nd or any(k in nd and nd[k] != d for k, d in (("translation", [0, 0, 0]), ("rotation", [0, 0, 0, 1]), ("scale", [1, 1, 1]))):
             out.append("node %s carries its own transform (bake it)" % nm)
     acc, lo, hi = j.get("accessors", []), None, None
@@ -81,7 +83,7 @@ def check_cub(path: str) -> list:
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import check_cub_fit
-        out += ["fit: " + x for x in check_cub_fit.fit_problems(path)[0]]
+        out += ["fit: " + x for x in check_cub_fit.fit_problems(path)[0]]   # rudder swing, attach pairs, sockets
     except Exception as e:
         out.append("fit check could not run: %s" % e)
     for w in CUB_GPL_WORDS:

@@ -44,6 +44,7 @@ func run() -> void:
 	_place_rocks()
 	_place_flowers_and_grass()
 	_road_furniture()
+	_vignettes()
 	_flush()
 
 
@@ -607,3 +608,169 @@ func _road_furniture() -> void:
 				var wire: MeshInstance3D = m.box(m.world, Vector3(0.02, 0.02, p0.distance_to(p1)), (p0 + p1) / 2.0 - Vector3(0, 0.3, 0), Color(0.12, 0.12, 0.12))
 				wire.basis = Basis.looking_at((p1 - p0).normalized(), Vector3.UP)
 		last = tip
+
+
+# ---------- vignettes (data/vignettes.json): small stories at the field, one template per location ----------
+# Own RNG (seeded from the city), so the main generator's sequence and every tree, rock and tuft keep their places.
+
+var _vrng := RandomNumberGenerator.new()
+var _vmats := {}
+var vignettes_placed := 0
+var vignettes_skipped := []
+
+
+func _vignettes() -> void:
+	var f := FileAccess.open("res://data/vignettes.json", FileAccess.READ)
+	if f == null:
+		return
+	var cfg: Dictionary = JSON.parse_string(f.get_as_text())
+	var city: String = t.meta.get("scene", "")
+	var kind: String = cfg.cities.get(city, "")
+	if kind == "":
+		return
+	_vrng.seed = hash(city) + 77
+	for set_name in ["shared", kind]:
+		for p: Dictionary in cfg.sets.get(set_name, []):
+			_vprop(p)
+	if not vignettes_skipped.is_empty():
+		print("VIGNETTES %s (%s): placed %d, no clear spot for %s" % [city, kind, vignettes_placed, ", ".join(vignettes_skipped)])
+
+
+## Finds a clear spot at or near the anchor, then builds the prop's parts there.
+func _vprop(p: Dictionary) -> void:
+	var rad: float = p.get("r", 1.0)
+	var base := Vector2.ZERO
+	var yaw := deg_to_rad(float(p.get("yaw", 0.0)))
+	if p.has("road"):
+		if _road.size() < 3:
+			return
+		var i := clampi(int(float(p.road) * (_road.size() - 1)), 1, _road.size() - 2)
+		var dir := (_road[i + 1] - _road[i - 1]).normalized()
+		base = _road[i] + Vector2(-dir.y, dir.x) * float(p.get("side", 0.0))
+		if p.get("align", false):
+			yaw = atan2(-dir.y, dir.x)
+	else:
+		base = Vector2(p.at[0], p.at[1])
+	var tall := 0.0  # a prop under 1.2 m can't block the road's sightline: it only keeps off the gravel (5 m), taller ones keep the 12 m corridor
+	for part: Dictionary in p.parts:
+		tall = maxf(tall, float(part.get("dy", 0.0)) + (float(part.sz[0]) if part.s == "glb" else float(part.sz[1]) if part.s in ["box", "cyl", "cone"] else 0.0))
+	var road_clear := ROAD_CLEAR if tall >= 1.2 else 5.0
+	for k in 28:
+		var q := base if k == 0 else base + Vector2.from_angle(_vrng.randf() * TAU) * (1.5 + k * 1.1)
+		if _vok(q, rad, p.get("flat", false), p.get("in", false), road_clear):
+			_vbuild(p, q, yaw)
+			vignettes_placed += 1
+			return
+	vignettes_skipped.append(p.name)
+
+
+## True where a vignette may stand: outside the Cub's 14 m circle, the strip, the hangar, shed, truck and sign; clear of
+## trees and steep ground; and (unless flat on the track, like a cattle guard) 12 m off the road's centre line.
+func _vok(q: Vector2, rad: float, flat: bool, inside: bool, road_clear := ROAD_CLEAR) -> bool:
+	if absf(q.x) > 150.0 or absf(q.y) > 150.0:
+		return false
+	if q.distance_to(Vector2(0, m.PARK_Z)) < 14.0 + rad or absf(q.y - 20.0) < 10.0 + rad:
+		return false
+	var in_hangar := q.x > -22.0 and q.x < -10.0 and q.y > -22.0 and q.y < -6.5
+	if inside != in_hangar:
+		if inside or (q.x > -23.0 - rad and q.x < -9.0 + rad and q.y > -23.0 - rad and q.y < -5.0 + rad):
+			return false
+	for c: Vector3 in [Vector3(-8, -1, 5.0), Vector3(14, -8, 7.0), Vector3(9, 4, 2.5), Vector3(32, 30, 3.0)]:
+		if q.distance_to(Vector2(c.x, c.y)) < c.z + rad:
+			return false
+	if t.in_water(q.x, q.y) or _slope_deg(q.x, q.y) > 12.0:
+		return false
+	if flat:
+		var c: int = t.biome_class(q.x, q.y)
+		return c != Biome.NONE and c != Biome.EXCLUSION
+	if not inside:
+		if not _open(q.x, q.y) or _road_d(q.x, q.y) < road_clear + rad:
+			return false
+		for tr in _trees:
+			if Vector2(tr.x, tr.z).distance_to(q) < rad + 2.0:
+				return false
+	return true
+
+
+func _vmat(hex: String, tex: String) -> Material:
+	var key := hex + tex
+	if not _vmats.has(key):
+		var mt: StandardMaterial3D = m.tmat(tex, Color(hex), 1.5) if tex != "" else m.mat(Color(hex))
+		if tex == "":
+			mt.roughness = 0.85
+		_vmats[key] = mt
+	return _vmats[key]
+
+
+## Builds the parts: each stands on the ground under its own centre (Terrain.surface_height) and sinks 2 cm in; the grounded
+## ones (dy 0) go in the landscape log, so the 5 mm grounding check covers them like every tree and rock.
+func _vbuild(p: Dictionary, q: Vector2, yaw: float) -> void:
+	var ab := Basis(Vector3.UP, yaw)
+	for part: Dictionary in p.parts:
+		var o: Array = part.get("o", [0, 0])
+		var w := ab * Vector3(o[0], 0, o[1])
+		var x := q.x + w.x
+		var z := q.y + w.z
+		var gy: float = t.surface_height(x, z)
+		var dy: float = part.get("dy", 0.0)
+		var py := yaw + deg_to_rad(float(part.get("yaw", 0.0)))
+		var sz: Array = part.get("sz", [1.0])
+		var c: String = part.get("c", "")
+		var tex: String = part.get("tex", "")
+		var s: String = part.s
+		if s == "glb":
+			_put("vignette", part.name, x, z, sz[0], 0.02, py, Vector3.UP, -1, Color.WHITE, 140.0, true, _vmat(c, tex) if c != "" else null, c + tex)
+			continue
+		var tilt: Array = part.get("tilt", [0, 0])
+		var eul := Vector3(deg_to_rad(float(tilt[0])), 0, deg_to_rad(float(tilt[1])))
+		var mesh: Mesh
+		var ext := 0.0
+		match s:
+			"box":
+				var bm := BoxMesh.new()
+				bm.size = Vector3(sz[0], sz[1], sz[2] if sz.size() > 2 else sz[0])
+				mesh = bm
+				ext = bm.size.y
+			"cyl", "cone":
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.0 if s == "cone" else sz[0]
+				cm.bottom_radius = sz[0]
+				cm.height = sz[1]
+				cm.radial_segments = 12
+				mesh = cm
+				ext = cm.height
+				if part.has("hor"):
+					eul += Vector3(PI / 2, 0, 0) if part.hor == "z" else Vector3(0, 0, PI / 2)
+					ext = sz[0] * 2.0
+			"torus":
+				var tm := TorusMesh.new()
+				tm.inner_radius = sz[0] - sz[1]
+				tm.outer_radius = sz[0] + sz[1]
+				tm.rings = 16
+				tm.ring_segments = 8
+				mesh = tm
+				ext = sz[1] * 2.0
+			"stain":
+				var sd: MeshInstance3D = m.decal(m.world, Vector2(sz[0], sz[1]), Vector3(x, gy + 0.03, z), "oil_puddle", Vector3.UP)
+				sd.mesh.material.albedo_color = Color(1, 1, 1, 0.55)
+				sd.rotate_y(py)
+				continue
+			"label":
+				var lb := Label3D.new()
+				lb.text = part.text
+				lb.pixel_size = 0.006
+				lb.font_size = 96
+				lb.modulate = Color(0.12, 0.12, 0.1)
+				lb.position = Vector3(x, gy + dy, z) + ab * Vector3(0, 0, 0.05)
+				lb.rotation.y = py
+				m.world.add_child(lb)
+				continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = _vmat(c if c != "" else "#8a8a8a", tex)
+		mi.basis = Basis(Vector3.UP, py) * Basis.from_euler(eul)
+		mi.position = Vector3(x, gy + dy + ext / 2.0 - (0.02 if dy <= 0.0 else 0.0), z)
+		mi.visibility_range_end = 140.0
+		m.world.add_child(mi)
+		if dy == 0.0:
+			m._log_land("vignette", Vector3(x, gy, z), 0.1, ext)

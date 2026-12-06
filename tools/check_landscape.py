@@ -8,8 +8,11 @@ import argparse, os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
-ap.add_argument("--cities", default="Billings,Seattle")
+ap.add_argument("--cities", default="all")  # all = every data/biome/<city>.json
 a = ap.parse_args()
+if a.cities == "all":
+    import json, glob
+    a.cities = ",".join(json.load(open(f))["scene"] for f in sorted(glob.glob(os.path.join(ROOT, "data", "biome", "*.json"))))
 out = ""
 code = 0
 summary = []
@@ -19,6 +22,9 @@ for city in a.cities.split(","):  # one process per city: a field's worth of ins
     if r.returncode != 0:
         code = 1
     lines = [l for l in r.stdout.splitlines() if l.startswith("LANDSCAPE")]
+    for l in r.stdout.splitlines():
+        if l.startswith("VIGNETTES") and city in l:  # a vignette with no clear spot in this city
+            print(l)
     for l in lines:
         if ("problem(s)" in l and " 0 problem(s)" not in l) or "rests" in l or "on the gravel" in l and " 0 on the gravel" not in l or "floating" in l or "must be clear" in l or "no ground" in l:
             print(l)

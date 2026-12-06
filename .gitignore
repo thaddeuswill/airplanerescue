@@ -5,3 +5,6 @@ dist/
 _downloads/
 logs/
 __pycache__/
+
+# Copyrighted manual scans kept locally, never committed (reference/README.md)
+reference/private/

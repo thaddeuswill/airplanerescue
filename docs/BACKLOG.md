@@ -643,3 +643,6 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 ## Process items
 
 (None. Requests to change how we work go here and are decided between iterations.)
+
+- **R2 progress (2026-12-06): procedural Cub built, waiting for Thad's look and OK.** See `docs/CUB_REPLACEMENT_SPEC.md` (Status). Remaining to close R2: Thad approves; swap + rudder pivot; regress, `visual_regress.py --update`, `verify_assets.py --strict` (GPL warning gone); remove `models_raw/j3cub_fg/` and the GPL lines; update `CREDITS.md`, `PROVENANCE.md`, `STORE_DISCLOSURE.md`, `README.md`.
+- **R3. Cub detail pass wish-lists (Thad, 2026-12-06), after 1.0** (feature freeze; repairs use `bay.gd` paintings and `work.gd` 2D scenes, so a 3D engine is never worked on). Full list and what is already done: `docs/CUB_WISHLIST_2026-12-06.md`.

@@ -39,6 +39,46 @@ def glb_stats(path: str) -> tuple:
     return tris, uv, prims
 
 
+CUB_NODES = ("tyre_l", "rudder", "antenna_elt")   # docs/CUB_REPLACEMENT_SPEC.md section 2
+CUB_SPAN, CUB_TRIS = 10.65, 65000
+CUB_GPL_WORDS = (b"FlightGear", b"GPL", b"Lavelle", b"Megginson", b"J3Cub")
+
+
+def check_cub(path: str) -> list:
+    """Hard invariants for a replacement Cub, read straight from the glb (no Godot needed). Returns problems."""
+    out = []
+    b = open(path, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    names = {nd.get("name"): nd for nd in j.get("nodes", [])}
+    for need in CUB_NODES:
+        if need not in names:
+            out.append("missing node %s" % need)
+    for nm, nd in names.items():   # identity transforms: _hinge() assumes the vertices are baked
+        if "matrix" in nd or any(k in nd and nd[k] != d for k, d in (("translation", [0, 0, 0]), ("rotation", [0, 0, 0, 1]), ("scale", [1, 1, 1]))):
+            out.append("node %s carries its own transform (bake it)" % nm)
+    acc, lo, hi = j.get("accessors", []), None, None
+    for m in j.get("meshes", []):
+        for p in m["primitives"]:
+            a = acc[p["attributes"]["POSITION"]]
+            lo = a["min"] if lo is None else [min(x, y) for x, y in zip(lo, a["min"])]
+            hi = a["max"] if hi is None else [max(x, y) for x, y in zip(hi, a["max"])]
+    if lo:
+        size = [h - l for l, h in zip(lo, hi)]
+        if abs(max(size) - CUB_SPAN) > 0.005 or size.index(max(size)) != 2:
+            out.append("longest axis must be Z (the wingspan) = %.2f m +-0.005, got %s" % (CUB_SPAN, [round(x, 3) for x in size]))
+    tris = glb_stats(path)[0]
+    if tris > CUB_TRIS:
+        out.append("%d triangles, budget %d" % (tris, CUB_TRIS))
+    gen = j.get("asset", {}).get("extras", {}).get("generator")
+    if gen != "tools/build_cub.py":
+        out.append("asset.extras.generator is %r, want the procedural generator tag" % gen)
+    for w in CUB_GPL_WORDS:
+        if w in b:
+            out.append("contains %r (GPL / FlightGear provenance)" % w.decode())
+    return out
+
+
 def png_size(path: str) -> tuple:
     with open(path, "rb") as f:
         h = f.read(26)
@@ -120,6 +160,14 @@ def main() -> int:
         if not os.path.exists(imp[:-7]):
             r.fail("%s has no source file" % rel)
 
+    for cub in ("models/plane_cub.glb", "models_raw/cub_procedural/plane_cub.glb"):
+        cp = os.path.join(ROOT, cub)
+        if os.path.exists(cp):
+            probs = check_cub(cp)
+            gpl_live = any("GPL" in x or "generator" in x for x in probs)
+            if cub.startswith("models_raw") or not gpl_live:   # the candidate must pass; the live file must pass once it is ours
+                for x in probs:
+                    r.fail("%s: %s" % (cub, x))
     for g in GPL_FILES:
         if os.path.exists(os.path.join(ROOT, g)) and not any(fnmatch.fnmatch(g, pat) for pat in excl[:0]):
             warns.append("%s is GPLv3 (FlightGear J3Cub): replace before the paid release (backlog R2)" % g)

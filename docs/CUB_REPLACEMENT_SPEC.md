@@ -1,5 +1,15 @@
 # Cub replacement spec (backlog R2)
 
+**Status 2026-12-06: a procedural replacement is built and waiting for Thad's OK to swap.** Generator
+`tools/build_cub.py` (+ `tools/cub_geo.py`, numpy and Pillow only), candidate `models_raw/cub_procedural/plane_cub.glb`
+(8,188 triangles, 65 named nodes, 481 KB, span baked to 10.65 m, bounds -1.303..5.385 / -1.843..0.899 / +-5.325, center
+(2.041, -0.472, 0), `asset.extras.generator = tools/build_cub.py`). It passes `tools/verify_assets.py` (`check_cub`) and
+three self-test runs (plain-fault, `--all-faults`, `--faults=tire,control_cables,avionics`) when swapped in.
+To swap: copy it over `models/plane_cub.glb`, change the rudder pivot in `main.gd` `_part_visual` from `Vector3(4.47, 0, 0)`
+to `Vector3(4.789, 0, 0)` (the real hinge line; the old model's pivot was a rough point), run `godot --headless --import`,
+then the regress set and `tools/visual_regress.py --update`. The antenna base already sits at the existing pivot
+(0.44, 0.17, 0.38). Render it for a look: `tools/shoot_model.gd`.
+
 Purpose: a commercially cleared J-3 Cub replaces `models/plane_cub.glb` (FlightGear J3Cub, GPLv3) without
 touching `main.gd`. Everything below was read from the current glb and the code on 2026-12-06. Source of truth if
 this drifts: `scripts/main.gd` `_build_plane`, `_hinge`, `_part_visual`, `model`, `ZONES`, and the glb itself.

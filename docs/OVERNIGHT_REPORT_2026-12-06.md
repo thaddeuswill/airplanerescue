@@ -41,3 +41,19 @@ python3 tools/visual_regress.py --baseline --godot /path/to/godot
 ```bash
 git checkout main && git merge --no-ff claude/hopeful-davinci-t93srx && git push origin main
 ```
+
+## Continuation Addendum (2026-12-06)
+Same rules: dev only, no `main.gd` refactor, feature freeze. No task stalled, so no `wip/overnight-*` branch.
+
+| Item | Result |
+|---|---|
+| Full `tools/regress.py` (10 runs: plain x3, easy, hard, all-faults, lessons 1-3, text-fit) | 10 of 10 pass |
+| `--text-fit` run alone (final tutorial page and buttons after the double-NEXT fix) | PASS; the tightest sheet is `settings_access` at the largest text size, 1060x660 of 1280x720 |
+| 30 extra monkey seeds (101-130, 1 min each, headless) | 30 of 30 clean: 0 script errors, 0 stuck, 0 low-FPS (about 1,600-1,800 inputs and 10-14 screens each) |
+| `tools/verify_assets.py` | 618 items, 0 failures, 2 deliberate warnings (GPL Cub R2; music wav, now noted as importing to a smaller sample) |
+| M9 music audit | Corrected: Godot ships a ~5.5 MB sample, not 26 MB, so Ogg q5 saves about 2.3 MB of download (23 MB of repo). Candidates are local and gitignored; A/B steps are in `docs/MORNING_SIGNOFF_P4_P7.md` (P7 addendum). Source wav untouched |
+| Provenance | `textures/bay/` recorded as Claude Design; no Kenney or Quaternius file was ever committed (CREDITS.txt marks them not used); game text recorded as AI-written, human-directed (git cannot split it further) |
+| `docs/CUB_REPLACEMENT_SPEC.md` | Written: placement and scale contract, three code-referenced nodes (`tyre_l`, `rudder`, `antenna_elt`), hinge pivots, zones, sockets, no collision or animation in the glb |
+
+Needs Thad: paste the Meshy receipt ID into `docs/PROVENANCE.md`; say whether the trimesh-tagged glbs (barrel, crate, toolbox, trees) were Meshy; the P7 listening pass; R2.
+Unverified in the spec: the first-person cockpit camera position relative to the model.

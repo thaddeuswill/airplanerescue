@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://11hqnountxo3"
-path="res://.godot/imported/biome_data.png-ccffdbafd160740294ce729e2acc38e2.ctex"
+uid="uid://dqjk7lggq8vd7"
+path="res://.godot/imported/denver_map.png-6ba478b04157652d6a6d709dd978b636.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://data/biome_data.png"
-dest_files=["res://.godot/imported/biome_data.png-ccffdbafd160740294ce729e2acc38e2.ctex"]
+source_file="res://data/biome/denver_map.png"
+dest_files=["res://.godot/imported/denver_map.png-6ba478b04157652d6a6d709dd978b636.ctex"]
 
 [params]
 

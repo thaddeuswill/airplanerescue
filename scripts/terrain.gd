@@ -14,6 +14,13 @@ const SHAPES := {
 	"desert": {"near": 10.0, "far": 75.0, "ridged": false, "mesa": true, "top": "ground_sand", "top_h": 1000.0, "pond": false},
 	"snow": {"near": 8.0, "far": 150.0, "ridged": true, "mesa": false, "top": "ground_snow", "top_h": 18.0, "pond": false},
 }
+## How the biome classes read on each region's ground: straw on the meadow, a colour multiplier on the woodland and ridge classes.
+const BIOME_TINTS := {
+	"plains": {"straw": 0.38, "wood_tint": Vector3(0.78, 0.9, 0.74), "ridge_tint": Vector3(0.62, 0.72, 0.62)},
+	"forest": {"straw": 0.12, "wood_tint": Vector3(0.7, 0.86, 0.7), "ridge_tint": Vector3(0.55, 0.68, 0.58)},
+	"desert": {"straw": 0.0, "wood_tint": Vector3(0.95, 0.9, 0.82), "ridge_tint": Vector3(0.82, 0.62, 0.5)},
+	"snow": {"straw": 0.0, "wood_tint": Vector3(0.92, 0.95, 1.0), "ridge_tint": Vector3(0.62, 0.64, 0.7)},
+}
 const WATER_Y := -0.6
 const GROUND_LAYER := 1 << 9  # physics layer 10: the ground mesh only (it is also on layer 1)
 
@@ -37,14 +44,25 @@ static var _be := PackedFloat32Array()
 static var _bc := PackedByteArray()
 static var _ba := PackedFloat32Array()  # 0..1: how freely a tall thing may stand here
 static var _bimg: Image
+static var _loaded := ""   # the scene the arrays above hold (one field is built at a time)
+static var _meta := {}
 var has_biome := false
+var scene := ""            # the city whose valley this is (data/biome/<slug>_*)
+var meta := {}             # that valley's data/biome/<slug>.json: region, rocks and trees density, the road centre line
 
 
-static func _load_biome() -> void:
-	if not _bh.is_empty():
+static func slug(name: String) -> String:
+	return name.to_lower().replace(" ", "_")
+
+
+static func _load_biome(name: String) -> void:
+	if _loaded == name and not _bh.is_empty():
 		return
-	var d := (load("res://data/biome_data.png") as Texture2D).get_image()
-	var c := (load("res://data/biome_map.png") as Texture2D).get_image()
+	_loaded = name
+	var base := "res://data/biome/%s" % slug(name)
+	_meta = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+	var d := (load(base + "_data.png") as Texture2D).get_image()
+	var c := (load(base + "_map.png") as Texture2D).get_image()
 	_bimg = c
 	_bh.resize(BIOME_N * BIOME_N)
 	_be.resize(BIOME_N * BIOME_N)
@@ -111,12 +129,14 @@ func biome_edge(x: float, z: float) -> float:
 	return _be[int((z + BIOME_HALF) / BIOME_PX) * BIOME_N + int((x + BIOME_HALF) / BIOME_PX)]
 
 
-func _init(region_name: String, seed_value: int) -> void:
+func _init(region_name: String, seed_value: int, scene_name := "") -> void:
 	shape = SHAPES[region_name]
 	region = region_name
-	has_biome = region_name == "plains" or region_name == "forest"
+	scene = scene_name
+	has_biome = scene_name != "" and FileAccess.file_exists("res://data/biome/%s.json" % slug(scene_name))
 	if has_biome:
-		_load_biome()
+		_load_biome(scene_name)
+		meta = _meta
 	noise.seed = seed_value
 	noise.frequency = 0.0045
 	noise.fractal_octaves = 5
@@ -263,7 +283,10 @@ func _material(ground_tex: String) -> ShaderMaterial:
 	sm.set_shader_parameter("n_patches", mini(patches.size(), 10))
 	sm.set_shader_parameter("biome_on", has_biome)
 	if has_biome:
-		sm.set_shader_parameter("biome", load("res://data/biome_map.png"))
+		sm.set_shader_parameter("biome", load("res://data/biome/%s_map.png" % slug(scene)))
+		var tint: Dictionary = BIOME_TINTS[region]
+		for k: String in tint:
+			sm.set_shader_parameter(k, tint[k])
 		sm.set_shader_parameter("wheat", load("res://textures/ground_wheat.png"))
 	var vary := NoiseTexture2D.new()
 	vary.seamless = true
@@ -323,6 +346,9 @@ uniform float top_height = 1000.0;
 uniform sampler2D biome : source_color, filter_linear, repeat_disable;  // class colours of the valley map
 uniform sampler2D wheat : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool biome_on = false;
+uniform float straw = 0.38;
+uniform vec3 wood_tint = vec3(0.78, 0.9, 0.74);
+uniform vec3 ridge_tint = vec3(0.62, 0.72, 0.62);
 uniform vec4 seg[10];   // worn ground: x1, z1, x2, z2 of a line (a blob when both ends match)
 uniform vec4 info[10];  // radius, kind (0 packed dirt, 1 gravel), 0, 0
 uniform int n_patches = 0;
@@ -376,9 +402,9 @@ void fragment() {
 		float w_wood = exp(-dot(bc - vec3(0.176, 0.416, 0.31), bc - vec3(0.176, 0.416, 0.31)) * 60.0);
 		float w_ridge = exp(-dot(bc - vec3(0.106, 0.231, 0.169), bc - vec3(0.106, 0.231, 0.169)) * 60.0);
 		vec3 wh = mix(texture(wheat, wp.xz * 0.17).rgb, texture(wheat, wp.xz * 0.029).rgb, 0.4);
-		c = mix(c, wh * vec3(1.0, 0.97, 0.88), w_mead * inside * 0.38 * (1.0 - smoothstep(0.25, 0.5, slope)));  // pasture goes to straw
-		c *= mix(vec3(1.0), vec3(0.78, 0.9, 0.74), w_wood * inside);   // woodland floor: darker, greener
-		c *= mix(vec3(1.0), vec3(0.62, 0.72, 0.62), w_ridge * inside); // back ridge: dark needle litter
+		c = mix(c, wh * vec3(1.0, 0.97, 0.88), w_mead * inside * straw * (1.0 - smoothstep(0.25, 0.5, slope)));  // pasture goes to straw
+		c *= mix(vec3(1.0), wood_tint, w_wood * inside);   // woodland floor: darker, greener
+		c *= mix(vec3(1.0), ridge_tint, w_ridge * inside); // back ridge: dark needle litter
 		vec3 rd = mix(texture(gravel, wp.xz * 0.28).rgb, vec3(0.64, 0.55, 0.42), 0.35) * 0.95;
 		c = mix(c, rd, clamp(w_road * inside * (0.85 + edge * 0.2), 0.0, 0.92));  // the access road
 	}

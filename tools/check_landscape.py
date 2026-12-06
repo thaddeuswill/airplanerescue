@@ -10,12 +10,24 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
 ap.add_argument("--cities", default="Billings,Seattle")
 a = ap.parse_args()
-r = subprocess.run([a.godot, "--headless", "--path", ROOT, "--", "--self-test", "--landscape-check=" + a.cities], capture_output=True, text=True, timeout=600)
+out = ""
+code = 0
+summary = []
+for city in a.cities.split(","):  # one process per city: a field's worth of instanced meshes is a lot of memory to keep across loads
+    r = subprocess.run([a.godot, "--headless", "--path", ROOT, "--", "--self-test", "--landscape-check=" + city], capture_output=True, text=True, timeout=600)
+    out += r.stdout + r.stderr
+    if r.returncode != 0:
+        code = 1
+    lines = [l for l in r.stdout.splitlines() if l.startswith("LANDSCAPE")]
+    for l in lines:
+        if ("problem(s)" in l and " 0 problem(s)" not in l) or "rests" in l or "on the gravel" in l and " 0 on the gravel" not in l or "floating" in l or "must be clear" in l or "no ground" in l:
+            print(l)
+    summary.append(([l for l in lines if "problem(s)" in l] or lines)[-1] if lines else "LANDSCAPE %s no result" % city)
+    if not lines:
+        code = 1
 os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
-open(os.path.join(ROOT, "logs", "check_landscape.txt"), "w").write(r.stdout + r.stderr)
-lines = [l for l in r.stdout.splitlines() if l.startswith("LANDSCAPE")]
-for l in lines:
-    if "problem(s)" not in l or " 0 problem(s)" not in l:
-        print(l)
-print(lines[-1] if lines else "LANDSCAPE-CHECK no result")
-sys.exit(0 if r.returncode == 0 else 1)
+open(os.path.join(ROOT, "logs", "check_landscape.txt"), "w").write(out)
+for l in summary:
+    print(l[:230])
+print("LANDSCAPE-CHECK " + ("PASS" if code == 0 else "FAIL"), len(summary), "cities")
+sys.exit(code)

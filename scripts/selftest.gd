@@ -237,7 +237,7 @@ func run(main, args: PackedStringArray) -> void:
 			return
 		if a.begins_with("--landscape-shots="):  # golden-hour stills of the landscape pass: panorama, treeline, rocks and flowers, strip, hangar, ground contact
 			var ls := a.trim_prefix("--landscape-shots=").split(":")  # prefix[:city]
-			await _landscape_shots(ls[0], ls[1] if ls.size() > 1 else "Billings")
+			await _landscape_shots(ls[0], ls[1] if ls.size() > 1 else "Billings", ls[2] if ls.size() > 2 else "")
 			get_tree().quit(0)
 			return
 		if a.begins_with("--cub-shots="):  # the Cub (models/plane_cub.glb) in the real field, real sun, sky and shadows, from fixed angles
@@ -2512,7 +2512,7 @@ func _landscape_check(city: String) -> int:
 
 ## No grass or flower tuft stands on the gravel: nothing within 3.7 m of the road's centre line.
 func _grass_off_road(counts: Dictionary) -> int:
-	var road: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/biome_road.json"))
+	var road: Array = g.terrain.meta.get("road", [])
 	var on := 0
 	for e: Dictionary in g.landscape_log:
 		if e.kind != "tuft":
@@ -2532,9 +2532,9 @@ func _grass_off_road(counts: Dictionary) -> int:
 
 
 ## Lowest world-space vertex of the plane's meshes inside an x/z box, as a gap above the ground ray there.
-func _low_gap(space: PhysicsDirectSpaceState3D, xr: Vector2, zr: Vector2) -> float:
+func _low_gap(space: PhysicsDirectSpaceState3D, xr: Vector2, zr: Vector2, root: Node = null) -> float:
 	var lowest := Vector3(0, 1e9, 0)
-	for mi: MeshInstance3D in g.cub.find_children("*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in (root if root else g.cub).find_children("*", "MeshInstance3D", true, false):
 		if not mi.mesh or not mi.is_inside_tree() or not mi.is_visible_in_tree():
 			continue
 		var xf := mi.global_transform
@@ -2562,10 +2562,23 @@ func _wheel_contact(space: PhysicsDirectSpaceState3D) -> int:
 		print("LANDSCAPE %s gap %.4f m" % [w[0], gap])
 		if gap > 0.005 or gap < -0.02:
 			bad += 1
+	# every regional building and vehicle on the apron (the hangar, shed, sign, fuel truck, parts table...) rests on the ground
+	var worst_prop := -1e9
+	var props := 0
+	for n in g.world.get_children():
+		if not (n is Node3D) or not n.has_meta("bounds") or n.has_meta("tree") or absf((n as Node3D).global_position.x) > 60.0 or absf((n as Node3D).global_position.z) > 45.0:
+			continue
+		var gap := _low_gap(space, Vector2(-1e4, 1e4), Vector2(-1e4, 1e4), n)
+		props += 1
+		worst_prop = maxf(worst_prop, gap)
+		if (gap > 0.005 and gap < 0.3) or gap < -0.12:  # 0.3 m and up is the deliberate crate stack by the shed
+			bad += 1
+			print("LANDSCAPE %s (%s at %s) rests %.4f m off the ground" % [n.name, n.scene_file_path.get_file(), (n as Node3D).global_position, gap])
+	print("LANDSCAPE %d buildings and vehicles, worst gap %.4f m" % [props, worst_prop])
 	return bad
 
 
-func _landscape_shots(prefix: String, city: String) -> void:
+func _landscape_shots(prefix: String, city: String, only := "") -> void:  # only: "a,d,f,g1" = just those views
 	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)
 	g.force_tod = "17.8"
 	g.force_weather = ""
@@ -2617,11 +2630,20 @@ func _landscape_shots(prefix: String, city: String) -> void:
 			rbest = e.height
 			crag = b
 	var toward := Vector3(edge_at.x, 0, edge_at.z).normalized()
+	var road_cam := Vector3(-48, 2.2, -50)  # on the access road about 45 m before the hangar pad, looking at the hangar (Billings keeps its signed-off spot)
+	var road: Array = g.terrain.meta.get("road", [])
+	if city != "Billings" and road.size() > 2:
+		var walked := 0.0
+		for i in range(road.size() - 2, -1, -1):
+			walked += Vector2(road[i][0] - road[i + 1][0], road[i][1] - road[i + 1][1]).length()
+			if walked >= 45.0:
+				road_cam = Vector3(road[i][0], g.terrain.surface_height(road[i][0], road[i][1]) + 2.2, road[i][1])
+				break
 	var shots := [
 		["a_valley_overview", Vector3(-140, 55, 160), Vector3(20, 4, -30), 72.0],
 		["b_treeline_edge", edge_at - toward * 15.0 + Vector3(0, 2.4, 0), edge_at + Vector3(0, 5.0, 0) + toward * 6.0, 55.0],
 		["c_rocky_crag_ridge", crag + Vector3(crag.x, 0, crag.z).normalized() * -24.0 + Vector3(0, 11.0, 0), crag + Vector3(0, 1.5, 0), 55.0],
-		["d_road_hangar_corner", Vector3(-48, 2.2, -50), Vector3(-18, 1.5, -14), 62.0],
+		["d_road_hangar_corner", road_cam, Vector3(-18, 1.5, -14), 62.0],
 		["e_rock_flowers_grass", rock + Vector3(2.4, 0.9, 2.6), rock + Vector3(0, 0.4, 0), 55.0],
 		["f_runway_ramp", Vector3(26, 1.7, 33), Vector3(-10, 1.0, 12), 65.0],
 		["g1_tire_contact", Vector3(-1.2, 0.35, -1.4), Vector3(-0.8, 0.1, -4.0), 55.0],
@@ -2629,6 +2651,8 @@ func _landscape_shots(prefix: String, city: String) -> void:
 		["g3_fence_post", post + Vector3(1.4, 0.7, 1.4), post + Vector3(0, 0.3, 0), 55.0],
 	]
 	for sh in shots:
+		if only != "" and not (sh[0].get_slice("_", 0) in only.split(",")):
+			continue
 		var cam := Camera3D.new()
 		cam.fov = sh[3]
 		cam.far = 900.0

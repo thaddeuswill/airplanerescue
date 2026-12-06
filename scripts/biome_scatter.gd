@@ -24,12 +24,18 @@ var _flower_shader: Shader
 var _road: Array[Vector2] = []
 var _trees: Array[Vector3] = []
 var _saplings := 0
+var region := "plains"   # plains, forest, desert or snow: what the three vegetation classes grow
+var trees_k := 1.0       # this valley's tree and rock density (data/biome/<city>.json)
+var rocks_k := 1.0
 
 
 func _init(main: Node, rng: RandomNumberGenerator) -> void:
 	m = main
 	t = main.terrain
 	r = rng
+	region = t.meta.get("region", "plains")
+	trees_k = float(t.meta.get("trees", 1.0))
+	rocks_k = float(t.meta.get("rocks", 1.0))
 
 
 func run() -> void:
@@ -145,7 +151,10 @@ func _flush() -> void:
 func _place_trees() -> void:
 	var cell := {}
 	var tries := 0
-	while _trees.size() < MAX_TREES and tries < 90000:
+	if region == "desert" or region == "snow":
+		_place_dry_or_snow(cell)
+		return
+	while _trees.size() < int(MAX_TREES * clampf(trees_k, 0.5, 1.0)) and tries < 90000:
 		tries += 1
 		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
 		var cls: int = t.biome_class(p.x, p.z)
@@ -156,7 +165,7 @@ func _place_trees() -> void:
 		var deg := _slope_deg(p.x, p.z)
 		if deg > 28.0:
 			continue
-		var prob: float = (0.7 if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)) * t.biome_clear(p.x, p.z)
+		var prob: float = (0.7 if cls == Biome.RIDGE else 0.22 + 0.6 * t.grove(p.x, p.z)) * t.biome_clear(p.x, p.z) * minf(trees_k, 1.0)
 		if r.randf() > prob:
 			continue
 		if not _spaced(cell, p):
@@ -202,11 +211,15 @@ func _add_tree(p: Vector3, cls: int, deg: float, cell: Dictionary) -> void:
 	var near_edge := edge < 8.0 and cls != Biome.RIDGE
 	var feather := lerpf(r.randf_range(0.65, 0.9), 1.0, clampf(edge / 8.0, 0.0, 1.0)) if near_edge else 1.0
 	var pine_share := 1.0 if cls == Biome.RIDGE else (0.1 if near_edge else (0.35 if cls == Biome.WOODLAND else 0.5))
+	if region == "forest":
+		pine_share = minf(1.0, pine_share + 0.35)  # the northwest and the woods: mostly conifers
 	var pine := deg > 15.0 or r.randf() < pine_share
 	var h: float
 	var col_idx: int
 	var colors: Array = m.PINE_COLORS if pine else m.LEAF_COLORS
 	col_idx = r.randi() % colors.size()
+	if region == "forest" and not pine:
+		col_idx = [0, 4, 4, 1, 4][r.randi() % 5]  # greener broadleaf than the prairie's autumn palette
 	var name: String
 	if pine:
 		name = ["tree_pine_a", "tree_pine_b"][r.randi() % 2]
@@ -241,6 +254,65 @@ func _add_tree(p: Vector3, cls: int, deg: float, cell: Dictionary) -> void:
 				_put("bush", "nat_bush_a", q.x, q.z, 4.5 * r.randf_range(0.45, 0.7), 0.05, r.randf() * TAU, Vector3.UP, bi, [m.LEAF_COLORS[0], m.LEAF_COLORS[1], m.LEAF_COLORS[4]][bi], 170.0, false)
 
 
+## Desert: saguaros and barrel cactus with sage scrub in the scrub belt and thinly on the flats; snow: snow pines in groves.
+## Same rules as the woods: Poisson spacing, off the road and the airfield, nothing over 22 degrees, feathered at the belt's edge.
+func _place_dry_or_snow(cell: Dictionary) -> void:
+	var cap := int((420 if region == "desert" else 900) * clampf(trees_k, 0.4, 1.3))
+	var tries := 0
+	var placed := 0
+	while placed < cap and tries < 90000:
+		tries += 1
+		var p := Vector3(r.randf_range(-196.0, 196.0), 0, r.randf_range(-196.0, 196.0))
+		var cls: int = t.biome_class(p.x, p.z)
+		if cls == Biome.NONE or cls == Biome.EXCLUSION or cls == Biome.ROAD or not _open(p.x, p.z, 5.0):
+			continue
+		var deg := _slope_deg(p.x, p.z)
+		if deg > 22.0:
+			continue
+		var prob: float
+		if region == "desert":
+			prob = (0.16 + 0.4 * t.grove(p.x, p.z)) if cls == Biome.WOODLAND else (0.02 if cls == Biome.MEADOW else 0.05)
+		else:
+			prob = (0.15 + 0.6 * t.grove(p.x, p.z)) if cls == Biome.WOODLAND else (0.01 if cls == Biome.MEADOW else 0.45)
+		if r.randf() > prob * t.biome_clear(p.x, p.z) or not _spaced(cell, p):
+			continue
+		var ci := Vector2i(floori(p.x / MIN_SPACING), floori(p.z / MIN_SPACING))
+		if not cell.has(ci):
+			cell[ci] = []
+		cell[ci].append(p)
+		_trees.append(p)
+		placed += 1
+		var edge: float = t.biome_edge(p.x, p.z)
+		var feather := lerpf(r.randf_range(0.7, 0.9), 1.0, clampf(edge / 8.0, 0.0, 1.0))
+		if region == "snow":
+			var h := r.randf_range(6.0, 11.0) * feather
+			_put("tree", "tree_pine_snow_a", p.x, p.z, h, 0.15, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 300.0)
+			if p.length() < 150.0:
+				m._trunk(Vector3(p.x, t.surface_height(p.x, p.z), p.z))
+			for k in r.randi_range(0, 2):  # a young pine or two beside it
+				var a := r.randf() * TAU
+				var q := p + Vector3(cos(a), 0, sin(a)) * r.randf_range(2.0, 4.5)
+				if _open(q.x, q.z) and _slope_deg(q.x, q.z) <= 28.0 and _saplings < MAX_SAPLINGS:
+					_saplings += 1
+					_put("sapling", "tree_pine_snow_a", q.x, q.z, h * r.randf_range(0.4, 0.65), 0.1, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 200.0)
+			continue
+		var roll := r.randf()
+		if roll < 0.62:  # tall saguaros, one or two arms
+			_put("tree", "cactus_a" if roll < 0.34 else "cactus_b", p.x, p.z, r.randf_range(3.0, 6.0) * feather, 0.1, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 300.0)
+			if p.length() < 150.0:
+				m._trunk(Vector3(p.x, t.surface_height(p.x, p.z), p.z))
+		else:  # low barrel-cactus clump
+			_put("nat", "cactus_c", p.x, p.z, r.randf_range(1.0, 1.8), 0.05, r.randf() * TAU, Vector3.UP, -1, Color.WHITE, 200.0)
+		for k in r.randi_range(1, 3):  # sage scrub round it
+			var a := r.randf() * TAU
+			var q := p + Vector3(cos(a), 0, sin(a)) * r.randf_range(1.5, 4.0)
+			if not _open(q.x, q.z) or _slope_deg(q.x, q.z) > 28.0:
+				continue
+			var sage := [Color(0.55, 0.6, 0.42), Color(0.62, 0.62, 0.45), Color(0.48, 0.55, 0.4)]
+			var si := r.randi() % sage.size()
+			_put("bush", ["nat_bush_a", "nat_bush_b"][r.randi() % 2], q.x, q.z, 4.5 * r.randf_range(0.3, 0.55), 0.05, r.randf() * TAU, Vector3.UP, si, sage[si], 170.0, false)
+
+
 # ---------- rocks ----------
 
 func _place_rocks() -> void:
@@ -250,14 +322,14 @@ func _place_rocks() -> void:
 	# cliff outcrops wherever the ground is steeper than 28 degrees: half buried, leaning with the slope, ringed with grass
 	for gz in range(-196, 197, 7):
 		for gx in range(-196, 197, 7):
-			if placed >= 420:
+			if placed >= int(420 * rocks_k):
 				break
 			var x: float = gx + r.randf_range(-3.0, 3.0)
 			var z: float = gz + r.randf_range(-3.0, 3.0)
 			var c: int = t.biome_class(x, z)
 			if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD or t.in_water(x, z):
 				continue
-			if _slope_deg(x, z) <= 28.0 or r.randf() > 0.5:
+			if _slope_deg(x, z) <= 28.0 or r.randf() > minf(0.5 * rocks_k, 0.95):
 				continue
 			_rock_cluster(x, z, r.randf_range(1.6, 3.6), names, true)
 			bases.append(Vector3(x, 0, z))
@@ -265,7 +337,7 @@ func _place_rocks() -> void:
 	# a few boulders in the meadow and at the foot of the hills
 	var tries := 0
 	var boulders := 0
-	while boulders < 26 and tries < 6000:
+	while boulders < int(26 * rocks_k * (2.0 if region == "desert" else 1.0)) and tries < 6000:
 		tries += 1
 		var x := r.randf_range(-190.0, 190.0)
 		var z := r.randf_range(-190.0, 190.0)
@@ -316,6 +388,8 @@ func _on_gravel(q: Vector2, half := GRAVEL_HALF) -> bool:
 
 
 func _tuft(q: Vector2, short: bool) -> void:
+	if region == "snow" or (region == "desert" and r.randf() < 0.93):
+		return  # snow has no grass; the desert has a few dry tufts
 	var c: int = t.biome_class(q.x, q.y)
 	if c == Biome.NONE or c == Biome.EXCLUSION or c == Biome.ROAD or t.in_water(q.x, q.y) or _on_gravel(q):
 		return
@@ -325,10 +399,14 @@ func _tuft(q: Vector2, short: bool) -> void:
 # ---------- flowers and grass ----------
 
 func _place_flowers_and_grass() -> void:
+	if region == "snow":
+		return  # nothing blooms under the snow
 	var tries := 0
 	var centres := _drift_centres.duplicate()
+	if region == "desert":
+		centres = centres.slice(0, 5)  # a few desert marigold patches among the rocks
 	var meadow_drifts := 0
-	while meadow_drifts < 40 and tries < 5000:
+	while meadow_drifts < (6 if region == "desert" else 40) and tries < 5000:
 		tries += 1
 		var p := Vector3(r.randf_range(-190.0, 190.0), 0, r.randf_range(-190.0, 190.0))
 		var c: int = t.biome_class(p.x, p.z)
@@ -437,10 +515,7 @@ void fragment() {
 # ---------- the access road: fence posts, rails and utility poles ----------
 
 func _load_road() -> void:
-	var f := FileAccess.open("res://data/biome_road.json", FileAccess.READ)
-	if not f:
-		return
-	for p in JSON.parse_string(f.get_as_text()):
+	for p in t.meta.get("road", []):
 		_road.append(Vector2(p[0], p[1]))
 
 

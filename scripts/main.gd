@@ -6725,7 +6725,7 @@ func _load_field(city: String, job) -> void:
 	_relight_t = 0.0
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(city)
-	terrain = Terrain.new(CITIES[city][2], hash(city))
+	terrain = Terrain.new(CITIES[city][2], hash(city), city)
 	terrain.patches = FIELD_PATCHES
 	terrain.build(world, region.tex)
 	var floor_body := StaticBody3D.new()  # safety net under the terrain and pond
@@ -6978,13 +6978,13 @@ func _log_land(kind: String, base: Vector3, radius: float, height: float) -> voi
 
 
 func _scatter_nature(region: Dictionary, r: RandomNumberGenerator) -> void:
-	if (region.prop == "tree" or region.prop == "pine") and terrain.has_biome:
+	if terrain.has_biome:  # every location has its own valley (data/biome/<city>_*)
 		BiomeScatter.new(self, r).run()
 
 
 func _scatter(region: Dictionary, r: RandomNumberGenerator) -> void:
 	var rows := []  # windbreak tree lines along the field edges, like prairie shelterbelts
-	var cluster_mode: bool = region.prop == "tree" or region.prop == "pine"  # woodland groups instead of lines and a sprinkle
+	var cluster_mode: bool = terrain.has_biome  # the biome scatter places the trees, cacti, rocks and ground cover instead of lines and a sprinkle
 	if region.prop != "cactus" and not cluster_mode:
 		for z in [-58.0 + r.randf_range(-8, 8), 72.0 + r.randf_range(-8, 8)]:
 			var x := -170.0
@@ -7071,7 +7071,7 @@ func _scatter(region: Dictionary, r: RandomNumberGenerator) -> void:
 		_woods(region, r)
 	var rocks := 0  # outcrops half-buried in hillsides (the hills and mountains themselves are terrain)
 	var tries := 0
-	while rocks < (0 if region.prop == "tree" else 18) and tries < 2000:
+	while rocks < (0 if terrain.has_biome else 18) and tries < 2000:
 		tries += 1
 		var p := Vector3(r.randf_range(-300, 300), 0, r.randf_range(-300, 300))
 		if p.length() < 70 or terrain.slope(p.x, p.z) < 0.2 or terrain.height(p.x, p.z) < 4.0:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4nclondbiqls"
-path="res://.godot/imported/biome_map.png-8c0f8fb21d83a15928d44757740106f5.ctex"
+uid="uid://7vguys18eyet"
+path="res://.godot/imported/new_york_map.png-c4e56945691b31f32a1ded8c5938f492.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://data/biome_map.png"
-dest_files=["res://.godot/imported/biome_map.png-8c0f8fb21d83a15928d44757740106f5.ctex"]
+source_file="res://data/biome/new_york_map.png"
+dest_files=["res://.godot/imported/new_york_map.png-c4e56945691b31f32a1ded8c5938f492.ctex"]
 
 [params]
 

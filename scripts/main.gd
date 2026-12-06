@@ -179,6 +179,16 @@ const WHY := {
 	"carb_heat": "Carb heat should cost a little rpm on the run-up. No drop means no hot air, and nothing to clear carburetor ice in flight.",
 }
 # Southeast and Midwest: fields cut out of solid woods.
+## Worn ground on the flat pad (terrain.gd shader): bare dirt where the plane sits and people walk, gravel on the aprons.
+## [line from x1,z1 to x2,z2 as a Vector4, Vector4(width in m, kind 0 dirt / 1 gravel)]. The strip's gravel shoulders are in the shader.
+const FIELD_PATCHES := [
+	[Vector4(-2.0, 8.0, 3.0, 8.0), Vector4(11.0, 0, 0, 0)],   # under and around the parked Cub
+	[Vector4(-16.0, -5.0, -16.0, -5.0), Vector4(12.0, 1, 0, 0)],  # in front of the hangar door
+	[Vector4(-8.0, -1.0, -8.0, -1.0), Vector4(7.0, 0, 0, 0)],  # under the fuel truck
+	[Vector4(14.0, -6.5, 14.0, -6.5), Vector4(7.0, 1, 0, 0)],  # the parts shed
+	[Vector4(-13.0, -4.0, -3.0, 6.0), Vector4(1.6, 0, 0, 0)],   # worn path hangar to plane
+	[Vector4(3.0, 10.0, 8.0, 14.0), Vector4(1.6, 0, 0, 0)],    # plane to the strip
+]
 const THICK_WOODS := ["Atlanta", "Nashville", "Miami", "Wichita", "Omaha", "Chicago", "Fargo", "Minneapolis"]
 const HERO_TREES := 250  # full-detail trees around a field in the woods
 const WOODS_TREES := 80000  # 100x the plains count. Canopies already touch at this density, so it's also the cap
@@ -6701,6 +6711,7 @@ func _load_field(city: String, job) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(city)
 	terrain = Terrain.new(CITIES[city][2], hash(city))
+	terrain.patches = FIELD_PATCHES
 	terrain.build(world, region.tex)
 	var floor_body := StaticBody3D.new()  # safety net under the terrain and pond
 	floor_body.position.y = -3.0
@@ -6731,8 +6742,8 @@ func _load_field(city: String, job) -> void:
 	_build_hangar(Vector3(-16, 0, -14), r)
 	_build_shed(Vector3(14, 0, -8))
 	_build_sign(Vector3(9, 0, 4), city)
-	prop("fuel_truck", Vector3(-8, 0, -1), 7.0, null, PI / 2)  # parked by the hangar, cab toward the runway
-	interactable(world, Vector3(-8, 1.3, -1), Vector3(3.2, 2.6, 7.2), "truck")
+	prop("fuel_truck", Vector3(-8, 0, -1), 6.4, null, PI / 2)  # parked by the hangar, cab toward the runway
+	interactable(world, Vector3(-8, 1.3, -1), Vector3(2.9, 2.6, 6.6), "truck")
 	_build_parts_table()
 	_scatter(region, r)
 	var field := Rect2(-120, -120, 240, 240)
@@ -6845,18 +6856,18 @@ func _toolbox_chest(at: Vector3) -> void:
 
 func _build_hangar(at: Vector3, r: RandomNumberGenerator) -> void:
 	# Quonset-hut model: open end faces +Z (the runway). Longest side is its depth;
-	# 15.8 m deep makes it 14 m wide and 7 m tall. Back wall sits near at.z - 7.2.
+	# 15.8 m deep makes it 12 m wide and 5.8 m tall (the model's width and height were baked down with tools/scale_glb.py to a real Quonset). Back wall sits near at.z - 7.2.
 	prop("hangar", at, 15.8, null, 0.0, "mesh")
 	# The model's floor is uneven triangles the player's capsule could wedge into: walk on a flat slab instead.
-	var slab := box(world, Vector3(13.6, 0.12, 15.2), at + Vector3(0, 0.06, -0.2), Color.WHITE, true)
+	var slab := box(world, Vector3(11.6, 0.12, 15.2), at + Vector3(0, 0.06, -0.2), Color.WHITE, true)
 	slab.visible = false
 	# The model's own floor texture has painted-in banding and a hard triangle (audit A4): lay concrete over it.
 	var floor_mat := tmat("concrete_oily", Color(0.88, 0.86, 0.82), 0.3)
 	floor_mat.roughness = 0.95
-	box(world, Vector3(13.4, 0.03, 15.0), at + Vector3(0, 0.10, -0.2), floor_mat)  # top at 0.115, just over the model floor (0.07-0.1)
+	box(world, Vector3(11.4, 0.03, 15.0), at + Vector3(0, 0.10, -0.2), floor_mat)  # top at 0.115, just over the model floor (0.07-0.1)
 	const BACK := -7.0
 	box(world, Vector3(5, 2.4, 0.05), at + Vector3(-1.5, 2.0, BACK + 0.1), tmat("pegboard", Color.WHITE, 0.5))
-	decal(world, Vector2(4.2, 2.9), at + Vector3(0, 4.75, BACK + 0.08), "logo_ghost", Vector3.BACK)  # old paint above the pegboard
+	decal(world, Vector2(3.6, 2.2), at + Vector3(0, 4.2, BACK + 0.08), "logo_ghost", Vector3.BACK)  # old paint above the pegboard
 	_toolbox_chest(at + Vector3(-4.5, 0, BACK + 0.6))  # four drawers facing +Z; the old model has no UVs to carry a texture
 	interactable(world, at + Vector3(-4.5, 0.6, BACK + 1.0), Vector3(1.4, 1.2, 1.2), "toolbox")
 	_icon3d("toolbox", at + Vector3(-4.5, 1.7, BACK + 0.6))
@@ -7530,9 +7541,11 @@ func _build_field_lights() -> void:
 		b.mesh.material.emission = col
 		b.mesh.material.emission_energy_multiplier = 4.0
 		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for x in range(-76, 80, 10):  # white edge lights down both sides of the strip
+	for x in range(-75, 80, 30):  # white edge lights: a 0.35 m post every 30 m, 1.5 m off the asphalt
 		for side in [-1, 1]:
-			bulb.call(Vector3(x, 0.16, 20 + side * 6.4), Color(1.0, 0.95, 0.8), 0.09)
+			var lz: float = 20.0 + side * 7.5
+			cyl(world, 0.03, 0.04, 0.3, Vector3(x, 0.15, lz), Color(0.35, 0.35, 0.33), 6)
+			bulb.call(Vector3(x, 0.33, lz), Color(1.0, 0.95, 0.8), 0.09)
 	for x in [-76.0, 76.0]:  # green at the threshold ends
 		for z in [-5.6, 5.6]:
 			bulb.call(Vector3(x, 0.16, 20 + z), Color(0.3, 1.0, 0.45), 0.12)

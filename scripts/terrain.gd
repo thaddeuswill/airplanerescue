@@ -9,7 +9,7 @@ const FLAT := Vector2(130, 32)  # half-extents (x, z) of the flat airfield pad, 
 # near/far: hill height next to the field and at the horizon. ridged: sharp crests. mesa: terraced buttes.
 # top: texture for high ground, above top_h meters.
 const SHAPES := {
-	"plains": {"near": 7.0, "far": 40.0, "ridged": false, "mesa": false, "top": "ground_wheat", "top_h": 9.0, "pond": true},
+	"plains": {"near": 4.5, "far": 35.0, "ridged": false, "mesa": false, "top": "ground_wheat", "top_h": 9.0, "pond": true},
 	"forest": {"near": 9.0, "far": 80.0, "ridged": false, "mesa": false, "top": "ground_grass", "top_h": 30.0, "pond": true},
 	"desert": {"near": 10.0, "far": 75.0, "ridged": false, "mesa": true, "top": "ground_sand", "top_h": 1000.0, "pond": false},
 	"snow": {"near": 8.0, "far": 150.0, "ridged": true, "mesa": false, "top": "ground_snow", "top_h": 18.0, "pond": false},
@@ -20,6 +20,9 @@ var shape: Dictionary
 var noise := FastNoiseLite.new()
 var detail := FastNoiseLite.new()
 var groves := FastNoiseLite.new()
+## Worn-ground patches the field asks for before build(): [Vector4(x1, z1, x2, z2), Vector4(width, kind, 0, 0)] pairs, kind 0 = packed
+## dirt, 1 = gravel. At most 10. The shader blends them over the grass, so the apron and the paths look walked on.
+var patches: Array = []
 var pond := Vector3.INF  # x, z, radius of a small pond, or INF for none
 
 
@@ -128,6 +131,19 @@ func _material(ground_tex: String) -> ShaderMaterial:
 	sm.set_shader_parameter("rock", load("res://textures/rock.png"))
 	sm.set_shader_parameter("top", load("res://textures/%s.png" % shape.top))
 	sm.set_shader_parameter("top_height", shape.top_h)
+	sm.set_shader_parameter("dirt", load("res://textures/dirt_red.png"))
+	sm.set_shader_parameter("gravel", load("res://textures/gravel.png"))
+	var segs := PackedVector4Array()
+	var infos := PackedVector4Array()
+	for p in patches:
+		segs.append(p[0])
+		infos.append(p[1])
+	while segs.size() < 10:
+		segs.append(Vector4())
+		infos.append(Vector4())
+	sm.set_shader_parameter("seg", segs)
+	sm.set_shader_parameter("info", infos)
+	sm.set_shader_parameter("n_patches", mini(patches.size(), 10))
 	var vary := NoiseTexture2D.new()
 	vary.seamless = true
 	vary.noise = FastNoiseLite.new()
@@ -180,7 +196,12 @@ uniform sampler2D ground : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D top : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D vary : repeat_enable;
+uniform sampler2D dirt : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D gravel : source_color, filter_linear_mipmap, repeat_enable;
 uniform float top_height = 1000.0;
+uniform vec4 seg[10];   // worn ground: x1, z1, x2, z2 of a line (a blob when both ends match)
+uniform vec4 info[10];  // radius, kind (0 packed dirt, 1 gravel), 0, 0
+uniform int n_patches = 0;
 varying vec3 wp;
 varying vec3 wn;
 void vertex() {
@@ -200,6 +221,28 @@ void fragment() {
 	vec3 c = mix(g, tri(rock, 0.06), smoothstep(0.22, 0.42, slope + (v - 0.5) * 0.12));
 	float hi = smoothstep(top_height - 5.0, top_height + 5.0, wp.y + v * 12.0) * (1.0 - smoothstep(0.4, 0.65, slope));
 	c = mix(c, mix(texture(top, wp.xz * 0.17).rgb, texture(top, wp.xz * 0.029).rgb, 0.4), hi);
+	// Worn ground: bare dirt and gravel where people and planes go, broken up by noise so the edges are ragged.
+	float wear = 0.0;
+	float gr = 0.0;
+	float edge = texture(vary, wp.xz * 0.05).r + texture(vary, wp.xz * 0.19).r * 0.5 - 0.5;
+	for (int i = 0; i < n_patches; i++) {
+		vec2 a = seg[i].xy;
+		vec2 b = seg[i].zw;
+		vec2 ab = b - a;
+		float t = clamp(dot(wp.xz - a, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
+		float d = length(wp.xz - (a + ab * t)) - info[i].x * 0.5;
+		float w = 1.0 - smoothstep(0.0, info[i].x * 0.5, d + edge * info[i].x * 0.35);
+		if (info[i].y > 0.5) { gr = max(gr, w); } else { wear = max(wear, w); }
+	}
+	// the strip's 1.5-2 m graded shoulders (runway centre z = 20, 6 m half-width, ends at x = +-80)
+	float sh = (1.0 - smoothstep(0.0, 0.5, abs(abs(wp.z - 20.0) - 6.9) - 0.95 + edge * 0.4)) * (1.0 - smoothstep(78.0, 84.0, abs(wp.x)));
+	gr = max(gr, sh);
+	// sun-bleached: the red dirt texture pulled toward dry tan; grass shows through the ragged edges
+	vec3 dv = mix(texture(dirt, wp.xz * 0.2).rgb, vec3(0.64, 0.55, 0.42), 0.6) * 0.95;
+	vec3 gv = mix(texture(gravel, wp.xz * 0.28).rgb, dv, 0.3 * (edge + 0.5)) * 0.9;
+	float holes = smoothstep(0.30, 0.62, texture(vary, wp.xz * 0.11).r + texture(vary, wp.xz * 0.4).r * 0.35);
+	c = mix(c, dv, clamp(wear, 0.0, 1.0) * mix(0.35, 0.8, holes));
+	c = mix(c, gv, clamp(gr, 0.0, 1.0) * mix(0.55, 0.9, holes));
 	ALBEDO = c;
 	ROUGHNESS = mix(0.78, 1.0, v) - hi * 0.15;  // patchy: packed dirt a touch glossier, snow/wheat tops smoother
 }

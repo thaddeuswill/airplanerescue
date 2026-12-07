@@ -660,6 +660,8 @@ func _vprop(p: Dictionary) -> void:
 		if _vok(q, rad, p.get("flat", false), p.get("in", false), road_clear):
 			_vbuild(p, q, atan2(-q.x, m.PARK_Z - q.y) if p.get("face", "") == "cub" else yaw)  # "face": "cub" turns the prop's +z side to the Cub, where players arrive
 			vignettes_placed += 1
+			if OS.get_cmdline_user_args().has("--vignette-map"):  # tools/vignette_map.py reads these
+				print("VIGMAP|%s|%s|%.2f|%.2f|%.1f" % [t.meta.get("scene", ""), p.name, q.x, q.y, rad_to_deg(yaw)])
 			return
 	vignettes_skipped.append(p.name)
 

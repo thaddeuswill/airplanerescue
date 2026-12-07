@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""2D top-down maps of where every vignette stands, so a prop's spot can be named by its x, z.
+Loads each city in Godot (4 at a time, headless), reads the VIGMAP lines biome_scatter.gd prints under --vignette-map, writes
+logs/vignette_map/placements.json, placements.md (every city, every prop) and one map PNG per template (a representative city).
+Needs Pillow.  Usage: python3 tools/vignette_map.py [--godot PATH] [--cities Chicago,Seattle] [--reuse]
+Axes as in the game: x to the right, z down the page (the strip is at the bottom, the hangar at the upper left)."""
+import argparse, glob, json, os, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "logs", "vignette_map")
+REP = {"valley": "Billings", "ridge": "Denver", "farm": "Chicago", "scrub": "Las Vegas", "pine": "Seattle", "alpine": "Fargo"}
+PARK_Z = -4.0
+S = 10.0                      # pixels per metre
+X0, X1, Z0, Z1 = -66, 66, -44, 46  # the window shown, metres
+LEG = 330                     # legend width
+
+
+def run_city(godot, city):
+    home = "/tmp/vigmap_" + city.replace(" ", "_")
+    shutil.rmtree(home, ignore_errors=True)
+    env = dict(os.environ, XDG_DATA_HOME=home, HOME=home)
+    out = subprocess.run([godot, "--headless", "--path", ROOT, "--", "--self-test", "--landscape-check=" + city, "--vignette-map"],
+                         env=env, capture_output=True, text=True, timeout=600).stdout
+    rows = []
+    for l in out.splitlines():
+        if l.startswith("VIGMAP|"):
+            _, c, name, x, z, _yaw = l.split("|")
+            if c == city:
+                rows.append({"name": name, "x": float(x), "z": float(z)})
+    return city, rows
+
+
+def collect(godot, cities):
+    with ThreadPoolExecutor(4) as pool:
+        return dict(pool.map(lambda c: run_city(godot, c), cities))
+
+
+def draw(template, city, rows, cfg):
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = int((X1 - X0) * S) + LEG, int((Z1 - Z0) * S)
+    im = Image.new("RGB", (W, H), (232, 226, 206))
+    d = ImageDraw.Draw(im, "RGBA")
+    f = ImageFont.load_default(size=13)
+    fb = ImageFont.load_default(size=16)
+
+    def px(x, z):
+        return ((x - X0) * S, (z - Z0) * S)
+
+    def rect(x0, z0, x1, z1, fill, outline=None):
+        a, b = px(x0, z0), px(x1, z1)
+        d.rectangle([a, b], fill=fill, outline=outline)
+
+    for gx in range(-60, X1 + 1, 10):  # grid on round metres, labelled
+        d.line([px(gx, Z0), px(gx, Z1)], fill=(0, 0, 0, 28))
+        d.text((px(gx, Z0)[0] + 2, 2), str(gx), fill=(60, 60, 60), font=f)
+    for gz in range(-40, Z1 + 1, 10):
+        d.line([px(X0, gz), px(X1, gz)], fill=(0, 0, 0, 28))
+        d.text((2, px(X0, gz)[1] + 1), str(gz), fill=(60, 60, 60), font=f)
+    rect(X0, 10, X1, 30, (150, 150, 156))                     # the strip (|z - 20| < 10) with its centre line
+    d.line([px(X0, 20), px(X1, 20)], fill=(235, 235, 235), width=2)
+    try:  # the access road and its 12 m corridor, from data/biome/<city>.json
+        road = json.load(open(os.path.join(ROOT, "data", "biome", city.lower().replace(" ", "_") + ".json")))["road"]
+        pts = [px(x, z) for x, z in road]
+        layer = Image.new("RGBA", im.size, (0, 0, 0, 0))  # the corridor as one flat layer: circles along the road, so overlaps don't stack
+        ld = ImageDraw.Draw(layer)
+        dense = []
+        for (ax, az), (bx, bz) in zip(road, road[1:]):
+            n = max(1, int(((bx - ax) ** 2 + (bz - az) ** 2) ** 0.5 / 0.5))
+            dense += [(ax + (bx - ax) * k / n, az + (bz - az) * k / n) for k in range(n)]
+        for x, z in dense:
+            cxp, czp = px(x, z)
+            ld.ellipse([cxp - 12 * S, czp - 12 * S, cxp + 12 * S, czp + 12 * S], fill=(215, 90, 80, 255))
+        layer.putalpha(layer.getchannel("A").point(lambda v: 70 if v else 0))
+        im.alpha_composite(layer.convert("RGBA")) if im.mode == "RGBA" else im.paste(layer, (0, 0), layer)
+        d = ImageDraw.Draw(im, "RGBA")
+        d.line(pts, fill=(120, 100, 80, 255), width=int(7 * S), joint="curve")
+    except (OSError, KeyError):
+        pass
+    cx, cy = px(0, PARK_Z)
+    d.ellipse([cx - 14 * S, cy - 14 * S, cx + 14 * S, cy + 14 * S], outline=(40, 120, 200), width=3)  # the Cub's 14 m circle
+    rect(-4, PARK_Z - 1, 4, PARK_Z + 1, (240, 200, 40), (90, 70, 0))
+    d.text((cx - 12, cy - 8), "Cub", fill=(0, 0, 0), font=f)
+    rect(-22, -22, -10, -6, (120, 150, 165), (40, 60, 70))
+    d.text(px(-21.5, -21.5), "hangar", fill=(0, 0, 0), font=f)
+    rect(12, -10, 16, -6, (170, 110, 80), (70, 40, 20))
+    d.text(px(10, -11.5), "shed", fill=(0, 0, 0), font=f)
+    rect(-11.2, -2, -4.8, 0, (200, 60, 50), (80, 20, 20))
+    d.text(px(-11, 0.2), "truck", fill=(0, 0, 0), font=f)
+    d.ellipse([px(8.6, 3.6), px(9.4, 4.4)], fill=(60, 60, 60))
+    d.text(px(9.8, 3.2), "sign", fill=(0, 0, 0), font=f)
+    d.ellipse([px(31.6, 29.6), px(32.4, 30.4)], fill=(220, 80, 40))
+    d.text(px(32.8, 29.2), "windsock", fill=(0, 0, 0), font=f)
+    shared = {p["name"] for p in cfg["sets"]["shared"]}
+    ly = 14
+    d.text((int((X1 - X0) * S) + 12, ly), "%s template  -  %s" % (template, city), fill=(0, 0, 0), font=fb)
+    ly += 26
+    for i, r in enumerate(rows, 1):
+        x, y = px(r["x"], r["z"])
+        col = (40, 140, 70) if r["name"] in shared else (220, 110, 30)
+        d.ellipse([x - 11, y - 11, x + 11, y + 11], fill=col + (235,), outline=(0, 0, 0))
+        d.text((x - (4 if i < 10 else 8), y - 8), str(i), fill=(255, 255, 255), font=f)
+        d.text((int((X1 - X0) * S) + 12, ly), "%2d  %s  (%.1f, %.1f)" % (i, r["name"], r["x"], r["z"]), fill=col, font=f)
+        ly += 20
+    ly += 12
+    for t in ["blue circle: the Cub's 14 m walk-around", "grey band: the strip (z 10 to 30)",
+              "pink band: 12 m road corridor", "green = shared kit, orange = this template", "grid: metres; x right, z down"]:
+        d.text((int((X1 - X0) * S) + 12, ly), t, fill=(70, 70, 70), font=f)
+        ly += 18
+    path = os.path.join(OUT, "map_%s_%s.png" % (template, city.replace(" ", "")))
+    im.save(path)
+    return path
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--godot", default=os.environ.get("GODOT") or shutil.which("godot"))
+    ap.add_argument("--cities", default="all")
+    ap.add_argument("--reuse", action="store_true", help="redraw from the saved placements.json")
+    a = ap.parse_args()
+    os.makedirs(OUT, exist_ok=True)
+    cfg = json.load(open(os.path.join(ROOT, "data", "vignettes.json")))
+    jp = os.path.join(OUT, "placements.json")
+    if a.reuse and os.path.exists(jp):
+        data = json.load(open(jp))
+    else:
+        cities = list(cfg["cities"]) if a.cities == "all" else a.cities.split(",")
+        data = collect(a.godot, cities)
+        json.dump(data, open(jp, "w"), indent=1)
+    with open(os.path.join(OUT, "placements.md"), "w") as f:
+        for city in sorted(data):
+            f.write("## %s (%s)\n\n| # | prop | x | z |\n|---|---|---|---|\n" % (city, cfg["cities"].get(city, "?")))
+            for i, r in enumerate(data[city], 1):
+                f.write("| %d | %s | %.1f | %.1f |\n" % (i, r["name"], r["x"], r["z"]))
+            f.write("\n")
+    for tpl, city in REP.items():
+        if city in data:
+            print(draw(tpl, city, data[city], cfg))
+    missing = [c for c in cfg["cities"] if c in data and not data[c]]
+    print("vignette_map: %d cities, %d without placements %s" % (len(data), len(missing), missing))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

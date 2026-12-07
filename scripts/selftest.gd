@@ -251,6 +251,11 @@ func run(main, args: PackedStringArray) -> void:
 			get_tree().quit(0)
 			return
 	for a in args:
+		if a.begins_with("--vignette-shots="):  # close-ups of every vignette in the listed cities, at 1280x720 (also shows the helper banner)
+			var vspec := a.trim_prefix("--vignette-shots=").split(":")  # prefix:city,city
+			await _vignette_shots(vspec[0], Array(vspec[1].split(",")))
+			get_tree().quit(0)
+			return
 		if a.begins_with("--world-shots="):  # the 3D field from four spots, by day and at night, for judging composition (W9)
 			var spec := a.trim_prefix("--world-shots=").split(":")  # prefix[:city,city]
 			await _world_shots(spec[0], Array(spec[1].split(",")) if spec.size() > 1 else ["Wichita", "Seattle", "Phoenix", "Denver"])
@@ -2422,6 +2427,45 @@ func _world_shots(prefix: String, cities: Array) -> void:
 			await _snap(prefix, "%s_%s_%s" % [cities[0].replace(" ", ""), w, v], 0.8)
 	g.force_tod = ""
 	g.force_weather = ""
+
+
+## Close-ups of each vignette (landscape-log entries of kind "vignette", grouped within 3 m): the camera stands 4.5 m off toward
+## the field's centre, looking down a little at the group. The first city also gets the helper banner at 1280x720 (HUD check).
+func _vignette_shots(prefix: String, cities: Array) -> void:
+	get_window().size = Vector2i(1280, 720)
+	await get_tree().create_timer(0.3).timeout
+	g.force_tod = "day"
+	for city in cities:
+		var j := {"city": city, "type": "Test", "faults": [], "fixed": {}, "found": {}, "checked": {}, "work": {}, "reward": 1000,
+			"spent": {"fuel": 0, "parts": 0, "mail": 0}, "reg": "N1234A"}
+		g._assign_faults(j, ["tire"])
+		g.jobs = [j]
+		g._load_field(city, j)
+		var groups: Array[Vector3] = []
+		for e: Dictionary in g.landscape_log:
+			if e.kind != "vignette":
+				continue
+			var placed := false
+			for k in groups.size():
+				if Vector2(groups[k].x - e.base.x, groups[k].z - e.base.z).length() < 3.0:
+					placed = true
+					break
+			if not placed:
+				groups.append(e.base)
+		var n := 0
+		for c in groups:
+			var to_c := Vector2(-c.x, g.PARK_Z - c.z).normalized()  # toward the Cub: open ground, away from the trees
+			var cam := Vector2(c.x, c.z) + to_c * 4.5
+			g.player.position = Vector3(cam.x, g.terrain.surface_height(cam.x, cam.y) + 0.1, cam.y)
+			var look := Vector2(c.x - cam.x, c.z - cam.y).normalized()
+			g.player.rotation = Vector3(0, atan2(-look.x, -look.y), 0)
+			g.player.cam.rotation = Vector3(-0.3, 0, 0)
+			g.player.velocity = Vector3.ZERO
+			if n == 0 and city == cities[0]:
+				g._say("Home base. Take a rescue call from the map on the hangar workbench. WASD walks, E uses things, Esc pauses.")
+			await _snap(prefix, "%s_v%02d" % [city.replace(" ", ""), n], 0.6)
+			n += 1
+	g.force_tod = ""
 
 
 ## Cinematic stills for the store page. Hides every 2D layer (HUD, prompts, markers) and flies the

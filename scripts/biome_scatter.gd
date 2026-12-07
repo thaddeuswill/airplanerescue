@@ -658,7 +658,7 @@ func _vprop(p: Dictionary) -> void:
 	for k in 28:
 		var q := base if k == 0 else base + Vector2.from_angle(_vrng.randf() * TAU) * (1.5 + k * 1.1)
 		if _vok(q, rad, p.get("flat", false), p.get("in", false), road_clear):
-			_vbuild(p, q, yaw)
+			_vbuild(p, q, atan2(-q.x, m.PARK_Z - q.y) if p.get("face", "") == "cub" else yaw)  # "face": "cub" turns the prop's +z side to the Cub, where players arrive
 			vignettes_placed += 1
 			return
 	vignettes_skipped.append(p.name)

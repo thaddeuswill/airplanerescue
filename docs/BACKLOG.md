@@ -640,6 +640,15 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 - **M9. Music track `sounds/music/one_step_at_a_time.wav` is 26 MB uncompressed** (found by `tools/verify_assets.py`, 2026-12-06). Corrected 2026-12-06: Godot ships a ~5.5 MB imported `.sample`, not the 26 MB wav, so an Ogg (q5, 3.2 MB) saves about 2.3 MB of download and 23 MB of repo size. Candidates and A/B steps: `docs/MORNING_SIGNOFF_P4_P7.md`. It changes audio files and `sound.gd`'s path list, so it waits for Thad's listening pass (P7). Not done.
 
+- **LC1. `--landscape-check` fails every city on the right wheel (+107.7 mm), a false failure** (found 2026-12-07, diagnosed
+  from `models/plane_cub.glb` and `main.gd` `_part_visual("tire")`, nothing changed yet). The check runs with the tire fault
+  on. Without `models/plane_cub_commercial.glb` (gitignored, the purchased Cub) the fault hides `tyre_l` and adds a separate
+  `tire_broken` model that is not under `cub`, so the check measures what is left on that side: `wheel_hub_l`, 107.7 mm up. It
+  is not terrain (flat at y = 0.0000 under both wheels) and not the model's tyres (both sit at -15.8 mm, which the check allows).
+  A machine with the purchased Cub takes the `_sag_tyre` path and probably passes. Options, for Thad: measure the flat-tire
+  model too, run the wheel lines with no fault, or put the hub in `tyre_l` (see the Cub spec checklist item 8). Also look at
+  the in-game flat-tire view on the procedural Cub: the hub node stays while the tyre is hidden.
+
 ## Process items
 
 (None. Requests to change how we work go here and are decided between iterations.)

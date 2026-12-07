@@ -157,6 +157,19 @@ are ignored. If it ships an `AnimationPlayer`, remove it or it will sit unused i
    `python3 tools/visual_regress.py --update` (the 13 baseline frames show the Cub).
 7. Remove the GPL file, `models_raw/j3cub_fg/`, the GPL warning entry, and the GPL lines in `CREDITS.md`,
    `README.md`, `docs/PROVENANCE.md` and `docs/STORE_DISCLOSURE.md`.
+8. **Wheel grounding and pivots** (found 2026-12-07 diagnosing the `--landscape-check` wheel lines):
+   - The game places the whole model by its AABB centre (`main.model`), then pitches the plane by `SIT_PITCH` (0.197 rad) about the
+     main-tyre line `MAIN_Z = 0`. So the tyre bottoms must be the lowest points of the whole model (anything below them lifts the
+     plane), and **each main axle centre must sit at plane z = 0 (+-1 cm)**. The pitch moves a tyre's lowest point by
+     (distance aft of z = 0) x sin(0.197); the current procedural Cub has its axles 0.049 m aft, which sinks the tyres 15.8 mm
+     into the ground (the check allows 5 mm above to 20 mm below, so this passes, but with no margin).
+   - `tyre_l` must be **one mesh holding the whole wheel, tyre and hub together**, with its vertices already in plane space
+     (`_sag_tyre` shrinks it to 90% about its ground contact; the fallback path hides it). In the current Cub `wheel_hub_l` is a
+     separate node: with the tire fault on and no purchased Cub the game hides `tyre_l`, the hub stays, and the check
+     measures the hub 107.7 mm above the ground (backlog LC1).
+   - The two main wheels must mirror each other: equal lowest y and equal distance from z = 0.
+   - Proof: `python3 tools/check_landscape.py` prints `left wheel gap`, `right wheel gap` and `tailwheel gap` for every city
+     (the check runs with the tire fault on): each must be between -0.020 and +0.005 m. Tailwheel is +0.002 m today.
 
 ## Sockets (added 2026-12-06)
 

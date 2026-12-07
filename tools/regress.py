@@ -1,11 +1,12 @@
 """Run the definition-of-done self-test set in parallel and print one line per failure plus a summary.
 
-python3 tools/regress.py [--godot PATH] [--quick]
+python3 tools/regress.py [--godot PATH] [--quick] [--jobs N]
 
 Set: plain x3, easy, hard, all-faults, lessons 1-3, text-fit (--quick: plain x2, all-faults, lesson 2).
 Each run gets its own user:// folder. Full output of every run goes to logs/regress_<name>_<date>.txt.
 Visual diff: `--baseline` stores fixed frames, `--compare` shoots them again and fails on a real change
 (tools/visual_regress.py; needs xvfb-run, run it alone). Godot is found from --godot, $GODOT, or `godot` on the PATH.
+--jobs N runs N at a time (default: all at once; on a machine with few cores a full set at once starves the frames and the hang watchdog fires: use 2).
 """
 import datetime, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -45,7 +46,8 @@ def main() -> int:
         return 2
     os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
     runs = QUICK if "--quick" in args else FULL
-    with ThreadPoolExecutor(len(runs)) as pool:
+    jobs = int(args[args.index("--jobs") + 1]) if "--jobs" in args else len(runs)
+    with ThreadPoolExecutor(max(1, min(jobs, len(runs)))) as pool:
         results = list(pool.map(lambda r: run(godot, *r), runs))
     bad = [r for r in results if not r[1]]
     for name, _, line in bad:

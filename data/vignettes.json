@@ -1,5 +1,5 @@
 {
- "_doc": "Environmental storytelling vignettes (scripts/biome_scatter.gd _vignettes). cities maps each location to one template; every template also gets 'shared'. A prop is placed at 'at' [x,z] (or on the road: 'road' 0..1 along it, 'side' m to the left), moved outward until it clears the Cub's 14 m circle, the strip, the hangar and shed, trees, steep ground and (unless 'flat') 12 m of road. Parts: s = box|cyl|cone|torus|glb|stain|label; sz = size (box w,h,d; cyl/cone r,h; torus R,r; glb h); o = [x,z] offset; dy = height above ground (0 = grounded and checked); hor = x|z lays a cylinder down; tilt = [x,z] degrees; c = colour; tex = project texture.",
+ "_doc": "Environmental storytelling vignettes (scripts/biome_scatter.gd _vignettes). cities maps each location to one template; every template also gets 'shared'. A prop is placed at 'at' [x,z] (or on the road: 'road' 0..1 along it, 'side' m to the left), moved outward until it clears the Cub's 14 m circle, the strip, the hangar and shed, trees, steep ground and (unless 'flat') 12 m of road. Parts: s = box|cyl|cone|torus|glb|stain|label; sz = size (box w,h,d; cyl/cone r,h; torus R,r; glb h); o = [x,z] offset; dy = height above ground (0 = grounded and checked); hor = x|z lays a cylinder down; tilt = [x,z] degrees; c = colour; tex = project texture. road_edge = true marks a prop that is meant to stand at the road's edge, so tools/vignette_map.py does not count the 12 m road corridor against it (as for flat).",
  "cities": {
   "Billings": "valley",
   "Atlanta": "valley",
@@ -808,7 +808,8 @@
      -42.5,
      -24.0
     ],
-    "pin": true
+    "pin": true,
+    "road_edge": true
    },
    {
     "name": "drums_and_tires",
@@ -958,7 +959,8 @@
      -44.0,
      -28.5
     ],
-    "pin": true
+    "pin": true,
+    "road_edge": true
    }
   ],
   "scrub": [
@@ -1544,8 +1546,8 @@
    {
     "name": "tool_chest_tarp",
     "at": [
-     -11.5,
-     -6.0
+     -16.0,
+     -4.5
     ],
     "r": 1.4,
     "parts": [

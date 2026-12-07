@@ -2,6 +2,8 @@
 """2D top-down maps of where every vignette stands, so a prop's spot can be named by its x, z.
 Loads each city in Godot (4 at a time, headless), reads the VIGMAP lines biome_scatter.gd prints under --vignette-map, writes
 logs/vignette_map/placements.json, placements.md (every city, every prop) and one map PNG per template (a representative city).
+Fails (exit 1) on a hard break: the Cub's 14 m circle, the strip, a prop buried in a building, the 12 m road corridor (not for 'flat' or
+'road_edge' props), or a prop the engine found no clear spot for. Touching a building is only a note.
 Needs Pillow.  Usage: python3 tools/vignette_map.py [--godot PATH] [--cities Chicago,Seattle] [--reuse]
 Axes as in the game: x to the right, z down the page (the strip is at the bottom, the hangar at the upper left)."""
 import argparse, glob, json, os, shutil, subprocess, sys
@@ -43,30 +45,51 @@ def rect_gap(x, z, x0, z0, x1, z1):
     return (max(x0 - x, 0, x - x1) ** 2 + max(z0 - z, 0, z - z1) ** 2) ** 0.5
 
 
+BUILDINGS = [("hangar", (-22, -22, -10, -6)), ("shed", (12, -10, 16, -6)), ("truck", (-11.2, -2, -4.8, 0))]
+
+
+def depth_inside(x, z, x0, z0, x1, z1):
+    """How far inside a rectangle a point is (0 on or outside its edge)."""
+    return max(0.0, min(x - x0, x1 - x, z - z0, z1 - z))
+
+
 def violations(cfg, city, row):
-    """Which of the placement rules a placed prop breaks (the hard ones should never show: the engine refuses those)."""
+    """-> (hard, notes) for one placed prop.
+    hard: rules a placed prop must not break (the Cub's 14 m circle, the strip, a prop buried in a building: its centre more than its own
+    radius inside, and the road corridor unless the prop is 'flat' or 'road_edge'). The tool fails on these.
+    notes: informational only. A prop that touches a building (a sign on the hangar facade, a post at the shed's edge) is by design."""
     p = prop_of(cfg, row["name"])
     if p is None:
-        return []
+        return [], []
     r, x, z, flat, inside = p.get("r", 1.0), row["x"], row["z"], p.get("flat", False), p.get("in", False)
-    bad = []
+    hard, notes = [], []
     if ((x ** 2) + (z - PARK_Z) ** 2) ** 0.5 < 14.0 + r:
-        bad.append("Cub circle")
+        hard.append("Cub circle")
     if abs(z - 20.0) < 10.0 + r:
-        bad.append("strip")
-    if not inside and rect_gap(x, z, -22, -22, -10, -6) < r:
-        bad.append("hangar")
-    if rect_gap(x, z, 12, -10, 16, -6) < r or rect_gap(x, z, -11.2, -2, -4.8, 0) < r:
-        bad.append("shed/truck")
-    if not flat:
+        hard.append("strip")
+    for name, rc in BUILDINGS:
+        if inside and name == "hangar":  # a prop that belongs inside the hangar
+            continue
+        if depth_inside(x, z, *rc) > r:
+            hard.append("buried in the " + name)
+        elif rect_gap(x, z, *rc) < r:
+            notes.append("touches the " + name)
+    if not (flat or p.get("road_edge", False)):
         try:
             road = json.load(open(os.path.join(ROOT, "data", "biome", city.lower().replace(" ", "_") + ".json")))["road"]
             d = min(seg_dist(x, z, a[0], a[1], b[0], b[1]) for a, b in zip(road, road[1:]))
             if d < (12.0 if tall_of(p) >= 1.2 else 5.0) + r:
-                bad.append("road corridor (%.0f m off)" % d)
+                hard.append("road corridor (%.0f m off)" % d)
         except (OSError, KeyError):
             pass
-    return bad
+    return hard, notes
+
+
+def unplaced(cfg, city, rows):
+    """Props the city's template asks for that the engine found no clear spot for (it prints 'no clear spot' and skips them)."""
+    want = [q["name"] for q in cfg["sets"]["shared"] + cfg["sets"].get(cfg["cities"].get(city, ""), [])]
+    have = {r["name"] for r in rows}
+    return [n for n in want if n not in have]
 
 
 def run_city(godot, city):
@@ -152,7 +175,7 @@ def draw(template, city, rows, cfg):
     for i, r in enumerate(rows, 1):
         x, y = px(r["x"], r["z"])
         col = (40, 140, 70) if r["name"] in shared else (220, 110, 30)
-        bad = violations(cfg, city, r)
+        bad, _notes = violations(cfg, city, r)
         if bad:
             d.ellipse([x - 17, y - 17, x + 17, y + 17], outline=(220, 0, 0), width=4)
         d.ellipse([x - 11, y - 11, x + 11, y + 11], fill=col + (235,), outline=(0, 0, 0))
@@ -164,7 +187,7 @@ def draw(template, city, rows, cfg):
             ly += 17
     ly += 12
     for t in ["blue circle: the Cub's 14 m walk-around", "grey band: the strip (z 10 to 30)",
-              "pink band: 12 m road corridor", "green = shared kit, orange = this template", "red ring + ! = breaks a rule (listed)", "grid: metres; x right, z down"]:
+              "pink band: 12 m road corridor", "green = shared kit, orange = this template", "red ring + ! = breaks a hard rule (listed)", "grid: metres; x right, z down"]:
         d.text((int((X1 - X0) * S) + 12, ly), t, fill=(70, 70, 70), font=f)
         ly += 18
     path = os.path.join(OUT, "map_%s_%s.png" % (template, city.replace(" ", "")))
@@ -187,14 +210,19 @@ def main():
         cities = list(cfg["cities"]) if a.cities == "all" else a.cities.split(",")
         data = collect(a.godot, cities)
         json.dump(data, open(jp, "w"), indent=1)
-    allbad = []
+    allbad, allnotes, allmissing = [], [], []
     with open(os.path.join(OUT, "placements.md"), "w") as f:
         for city in sorted(data):
-            f.write("## %s (%s)\n\n| # | prop | x | z | breaks |\n|---|---|---|---|---|\n" % (city, cfg["cities"].get(city, "?")))
+            f.write("## %s (%s)\n\n| # | prop | x | z | breaks | notes |\n|---|---|---|---|---|---|\n" % (city, cfg["cities"].get(city, "?")))
             for i, r in enumerate(data[city], 1):
-                bad = violations(cfg, city, r)
+                bad, notes = violations(cfg, city, r)
                 allbad.extend((city, r["name"], b) for b in bad)
-                f.write("| %d | %s | %.1f | %.1f | %s |\n" % (i, r["name"], r["x"], r["z"], ", ".join(bad)))
+                allnotes.extend((city, r["name"], n) for n in notes)
+                f.write("| %d | %s | %.1f | %.1f | %s | %s |\n" % (i, r["name"], r["x"], r["z"], ", ".join(bad), ", ".join(notes)))
+            gone = unplaced(cfg, city, data[city])
+            allmissing.extend((city, n) for n in gone)
+            if gone:
+                f.write("\nNOT PLACED: %s\n" % ", ".join(gone))
             f.write("\n")
     for tpl, city in REP.items():
         if city in data:
@@ -202,8 +230,11 @@ def main():
     missing = [c for c in cfg["cities"] if c in data and not data[c]]
     for c, n, b in allbad:
         print("BREAKS %s %s: %s" % (c, n, b))
-    print("vignette_map: %d cities, %d without placements %s" % (len(data), len(missing), missing))
-    return 0
+    for c, n in allmissing:
+        print("NOT PLACED %s %s" % (c, n))
+    print("vignette_map: %d cities, %d hard break(s), %d not placed, %d note(s) (touching a building, informational; see logs/vignette_map/placements.md), %d without placements %s"
+          % (len(data), len(allbad), len(allmissing), len(allnotes), len(missing), missing))
+    return 1 if (allbad or allmissing or missing) else 0
 
 
 if __name__ == "__main__":

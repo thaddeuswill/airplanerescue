@@ -1,0 +1,10 @@
+{
+  "id": "plane_cub",
+  "tol_pct": 5,
+  "size_m": {
+    "w": {"value": 6.8199, "source": "Piper J3C-65 owner's manual p.11: overall length 22 ft 4-1/2 in (268.5 in) with engine. The 1941 Cub Trainer manual gives 22 ft 2-3/4 in; the owner's manual wins for our J3C-65 (docs/CUB_SOURCE_DATA.md). The scans are local only.", "confidence": "high"},
+    "d": {"value": 10.7315, "source": "Piper J3C-65 owner's manual p.11 and Cub Trainer service manual p.vi: wing span 35 ft 2-1/2 in (422.5 in); the J3-50 skeleton drawing gives a semispan of 211-1/4 in, the same span (docs/CUB_SOURCE_DATA.md). The scans are local only.", "confidence": "high"}
+  },
+  "colors": {},
+  "notes": "Spec for models/plane_cub.glb (the game's load name, so id is plane_cub, not cub). verify_world.py reads the model's axes as w = x, h = y, d = z; the Cub glb has its length along x (nose toward -x), height along y and wingspan along z, so w is the LENGTH and d is the SPAN here. Only these two are checked: the check compares proportions, and needs two sourced sides. tol_pct 5 is a tolerance chosen for this model, not a sourced value; the procedural Cub reads -1.3% (6.689 / 10.65 m against 6.8199 / 10.7315 m). The manual's overall height 6 ft 8 in (2.032 m) is deliberately NOT in size_m: it is the wing upper surface above the ground in level attitude (owner's manual; 6 ft 5-1/2 in in the three-point attitude), and the model's wing top is 2.088 m above its tyre bottoms (+2.8%), but the model's bounding-box height (2.744 m) is set by the fin top in its level attitude, and no sourced fin-top height exists. Colours are not sourced: no paint colour is in docs/ or reference/ (paint schemes are backlog P1), so ask before filling them. verify_world.py reads models/plane_cub.glb only: to check a Blender export before swapping it in, copy it there. Other sourced values (chord 63 in, airfoil USA-35B, incidence, dihedral, tread 71 in, tyres 8.00 x 4) are in docs/CUB_SOURCE_DATA.md, and the game's own contract (node names, pivots, wheel grounding) is in docs/CUB_REPLACEMENT_SPEC.md."
+}

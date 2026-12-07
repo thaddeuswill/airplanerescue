@@ -170,6 +170,11 @@ are ignored. If it ships an `AnimationPlayer`, remove it or it will sit unused i
    - The two main wheels must mirror each other: equal lowest y and equal distance from z = 0.
    - Proof: `python3 tools/check_landscape.py` prints `left wheel gap`, `right wheel gap` and `tailwheel gap` for every city
      (the check runs with the tire fault on): each must be between -0.020 and +0.005 m. Tailwheel is +0.002 m today.
+9. **Proportions** (spec `docs/world/specs/plane_cub.json`, the pipeline's "specs before geometry"): length 6.8199 m and span
+   10.7315 m, each from the J3C-65 owner's manual, checked within 5% by `python3 tools/verify_world.py plane_cub`. The tool reads
+   `models/plane_cub.glb` with w = x (length) and d = z (span); copy a Blender export there to check it before swapping it in. The
+   manual's 6 ft 8 in height is the wing top in level attitude, so it is a hand check, not part of the tool: the wing top should sit
+   about 2.03 m above the tyre bottoms (the procedural Cub: 2.088 m).
 
 ## Sockets (added 2026-12-06)
 

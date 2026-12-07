@@ -640,14 +640,17 @@ Easy fun is weak and social fun barely there; top games have at least three of t
 
 - **M9. Music track `sounds/music/one_step_at_a_time.wav` is 26 MB uncompressed** (found by `tools/verify_assets.py`, 2026-12-06). Corrected 2026-12-06: Godot ships a ~5.5 MB imported `.sample`, not the 26 MB wav, so an Ogg (q5, 3.2 MB) saves about 2.3 MB of download and 23 MB of repo size. Candidates and A/B steps: `docs/MORNING_SIGNOFF_P4_P7.md`. It changes audio files and `sound.gd`'s path list, so it waits for Thad's listening pass (P7). Not done.
 
-- **LC1. `--landscape-check` fails every city on the right wheel (+107.7 mm), a false failure** (found 2026-12-07, diagnosed
-  from `models/plane_cub.glb` and `main.gd` `_part_visual("tire")`, nothing changed yet). The check runs with the tire fault
-  on. Without `models/plane_cub_commercial.glb` (gitignored, the purchased Cub) the fault hides `tyre_l` and adds a separate
-  `tire_broken` model that is not under `cub`, so the check measures what is left on that side: `wheel_hub_l`, 107.7 mm up. It
-  is not terrain (flat at y = 0.0000 under both wheels) and not the model's tyres (both sit at -15.8 mm, which the check allows).
-  A machine with the purchased Cub takes the `_sag_tyre` path and passes: **verified 2026-12-07** by copying `game-ready/plane_cub_commercial.glb` from `airplanerescue-assets` into `models/` here (gitignored): `check_landscape.py` then passes all 20 cities with left wheel +0.5 mm, right wheel -0.5 mm, tailwheel -7.4 mm. A gate run on a machine with that file therefore exercises the commercial path; to test the fallback a fresh clone gets, remove it. Options, for Thad: measure the flat-tire
-  model too, run the wheel lines with no fault, or put the hub in `tyre_l` (see the Cub spec checklist item 8). Also look at
-  the in-game flat-tire view on the procedural Cub: the hub node stays while the tyre is hidden.
+- **LC1. `--landscape-check` fails every city on the right wheel with the procedural Cub and passes with the purchased Cub. DEFERRED to the Blender Cub remake** (found and diagnosed 2026-12-07; Thad, 2026-12-07: leave the fix for the remake, no change to aircraft or gameplay placement code during the feature freeze).
+  The check runs with the tire fault on and measures each wheel's lowest vertex against the ground (allowed: 5 mm above to 20 mm below). Same 20 cities, same flat ground (y = 0.0000 under both wheels):
+
+  | Cub files in `models/` | left wheel | right wheel | tailwheel | `check_landscape.py` |
+  |---|---|---|---|---|
+  | procedural `plane_cub.glb` only (what a fresh clone has) | -15.8 mm | **+107.7 mm** | +2.0 mm | FAIL, all 20 cities |
+  | plus the purchased `plane_cub_commercial.glb` | +0.5 mm | -0.5 mm | -7.4 mm | PASS, all 20 cities |
+
+  Cause, reproduced from the glb vertices and the game's own placement maths (`main.model`, then the `SIT_PITCH` pitch about `MAIN_Z = 0`): without `plane_cub_commercial.glb` (gitignored) `_part_visual("tire")` hides `tyre_l` and adds a separate `tire_broken` model that is not under `cub`, so the check measures what is left on that side, `wheel_hub_l`, 107.7 mm up. It is not terrain and not the tyres: with every mesh visible both wheels sit at -15.8 mm (the axles are 0.049 m aft of the pitch pivot, which the check allows). The purchased Cub takes the `_sag_tyre` path instead: tyre and hub shrink together about the ground contact, so nothing floats.
+  Verified by copying `game-ready/plane_cub_commercial.glb` from the private repo `airplanerescue-assets` into `models/` (gitignored, never committed). A gate run on a machine with that file exercises the commercial path; to test the fallback a fresh clone gets, remove it.
+  For the remake: Cub spec checklist item 8 (`docs/CUB_REPLACEMENT_SPEC.md`): `tyre_l` is one mesh holding tyre and hub, axle centres at plane z = 0 (+-1 cm), mirrored wheels, tyre bottoms the lowest points of the model. If it is wanted sooner (Thad's call): measure the replacement tire in the check, run the wheel lines with no fault, or put the hub inside `tyre_l`. Also look at the in-game flat-tire view on the procedural Cub, where the hub node stays while the tyre is hidden.
 
 ## Process items
 

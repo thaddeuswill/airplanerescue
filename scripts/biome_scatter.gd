@@ -636,7 +636,9 @@ func _vignettes() -> void:
 		print("VIGNETTES %s (%s): placed %d, no clear spot for %s" % [city, kind, vignettes_placed, ", ".join(vignettes_skipped)])
 
 
-## Finds a clear spot at or near the anchor, then builds the prop's parts there.
+## Finds a clear spot at or near the anchor, then builds the prop's parts there. A "pin" prop goes at exactly its x, z (set by
+## hand from the map): only the hard rules can refuse it (map edge, Cub circle, strip, water), the soft ones (hangar, buildings,
+## trees, slope, road corridor) are for tools/vignette_map.py to flag.
 func _vprop(p: Dictionary) -> void:
 	var rad: float = p.get("r", 1.0)
 	var base := Vector2.ZERO
@@ -655,43 +657,65 @@ func _vprop(p: Dictionary) -> void:
 	for part: Dictionary in p.parts:
 		tall = maxf(tall, float(part.get("dy", 0.0)) + (float(part.sz[0]) if part.s == "glb" else float(part.sz[1]) if part.s in ["box", "cyl", "cone"] else 0.0))
 	var road_clear := ROAD_CLEAR if tall >= 1.2 else 5.0
-	for k in 28:
+	var pinned: bool = p.get("pin", false)
+	for k in (1 if pinned else 28):
 		var q := base if k == 0 else base + Vector2.from_angle(_vrng.randf() * TAU) * (1.5 + k * 1.1)
-		if _vok(q, rad, p.get("flat", false), p.get("in", false), road_clear):
-			_vbuild(p, q, atan2(-q.x, m.PARK_Z - q.y) if p.get("face", "") == "cub" else yaw)  # "face": "cub" turns the prop's +z side to the Cub, where players arrive
+		var why := _vok(q, rad, p.get("flat", false), p.get("in", false), road_clear, pinned)
+		if why == "":
+			var y := yaw
+			if p.get("face", "") == "cub":  # "face": "cub" turns the prop's +z side to the Cub, where players arrive
+				y = atan2(-q.x, m.PARK_Z - q.y)
+			elif p.get("align_road", false) and _road.size() > 2:  # bars across the nearest stretch of road
+				var near := 0
+				for j in _road.size():
+					if _road[j].distance_squared_to(q) < _road[near].distance_squared_to(q):
+						near = j
+				var rd := (_road[mini(near + 1, _road.size() - 1)] - _road[maxi(near - 1, 0)]).normalized()
+				y = atan2(-rd.y, rd.x)
+			_vbuild(p, q, y)
 			vignettes_placed += 1
 			if OS.get_cmdline_user_args().has("--vignette-map"):  # tools/vignette_map.py reads these
-				print("VIGMAP|%s|%s|%.2f|%.2f|%.1f" % [t.meta.get("scene", ""), p.name, q.x, q.y, rad_to_deg(yaw)])
+				print("VIGMAP|%s|%s|%.2f|%.2f|%.1f" % [t.meta.get("scene", ""), p.name, q.x, q.y, rad_to_deg(y)])
+			return
+		if pinned:
+			vignettes_skipped.append("%s (pinned spot: %s)" % [p.name, why])
 			return
 	vignettes_skipped.append(p.name)
 
 
-## True where a vignette may stand: outside the Cub's 14 m circle, the strip, the hangar, shed, truck and sign; clear of
-## trees and steep ground; and (unless flat on the track, like a cattle guard) 12 m off the road's centre line.
-func _vok(q: Vector2, rad: float, flat: bool, inside: bool, road_clear := ROAD_CLEAR) -> bool:
+## "" where a vignette may stand, else why not: outside the Cub's 14 m circle, the strip, the hangar, shed, truck and sign;
+## clear of trees and steep ground; and (unless flat on the track, like a cattle guard) 12 m off the road's centre line.
+## A pinned prop is only held to the hard rules (map edge, Cub circle, strip, water).
+func _vok(q: Vector2, rad: float, flat: bool, inside: bool, road_clear := ROAD_CLEAR, pinned := false) -> String:
 	if absf(q.x) > 150.0 or absf(q.y) > 150.0:
-		return false
-	if q.distance_to(Vector2(0, m.PARK_Z)) < 14.0 + rad or absf(q.y - 20.0) < 10.0 + rad:
-		return false
+		return "off the map"
+	if q.distance_to(Vector2(0, m.PARK_Z)) < 14.0 + rad:
+		return "inside the Cub's 14 m circle"
+	if absf(q.y - 20.0) < 10.0 + rad:
+		return "on the strip"
+	if t.in_water(q.x, q.y):
+		return "in water"
+	if pinned:
+		return ""
 	var in_hangar := q.x > -22.0 and q.x < -10.0 and q.y > -22.0 and q.y < -6.5
 	if inside != in_hangar:
 		if inside or (q.x > -23.0 - rad and q.x < -9.0 + rad and q.y > -23.0 - rad and q.y < -5.0 + rad):
-			return false
+			return "on the hangar"
 	for c: Vector3 in [Vector3(-8, -1, 5.0), Vector3(14, -8, 7.0), Vector3(9, 4, 2.5), Vector3(32, 30, 3.0)]:
 		if q.distance_to(Vector2(c.x, c.y)) < c.z + rad:
-			return false
-	if t.in_water(q.x, q.y) or _slope_deg(q.x, q.y) > 12.0:
-		return false
+			return "on a building or vehicle"
+	if _slope_deg(q.x, q.y) > 12.0:
+		return "too steep"
 	if flat:
 		var c: int = t.biome_class(q.x, q.y)
-		return c != Biome.NONE and c != Biome.EXCLUSION
+		return "" if c != Biome.NONE and c != Biome.EXCLUSION else "off the map's ground"
 	if not inside:
 		if not _open(q.x, q.y) or _road_d(q.x, q.y) < road_clear + rad:
-			return false
+			return "on the road or its corridor"
 		for tr in _trees:
 			if Vector2(tr.x, tr.z).distance_to(q) < rad + 2.0:
-				return false
-	return true
+				return "among trees"
+	return ""
 
 
 func _vmat(hex: String, tex: String) -> Material:

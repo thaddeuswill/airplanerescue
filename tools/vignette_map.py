@@ -16,6 +16,59 @@ X0, X1, Z0, Z1 = -66, 66, -44, 46  # the window shown, metres
 LEG = 330                     # legend width
 
 
+def prop_of(cfg, name):
+    for lst in cfg["sets"].values():
+        for p in lst:
+            if p["name"] == name:
+                return p
+    return None
+
+
+def tall_of(p):
+    t = 0.0
+    for part in p["parts"]:
+        t = max(t, part.get("dy", 0.0) + (part["sz"][0] if part["s"] == "glb" else part["sz"][1] if part["s"] in ("box", "cyl", "cone") else 0.0))
+    return t
+
+
+def seg_dist(px_, pz_, ax, az, bx, bz):
+    dx, dz = bx - ax, bz - az
+    L = dx * dx + dz * dz
+    t = 0.0 if L == 0 else max(0.0, min(1.0, ((px_ - ax) * dx + (pz_ - az) * dz) / L))
+    return ((px_ - (ax + t * dx)) ** 2 + (pz_ - (az + t * dz)) ** 2) ** 0.5
+
+
+def rect_gap(x, z, x0, z0, x1, z1):
+    """Distance from a point to a rectangle (0 inside)."""
+    return (max(x0 - x, 0, x - x1) ** 2 + max(z0 - z, 0, z - z1) ** 2) ** 0.5
+
+
+def violations(cfg, city, row):
+    """Which of the placement rules a placed prop breaks (the hard ones should never show: the engine refuses those)."""
+    p = prop_of(cfg, row["name"])
+    if p is None:
+        return []
+    r, x, z, flat, inside = p.get("r", 1.0), row["x"], row["z"], p.get("flat", False), p.get("in", False)
+    bad = []
+    if ((x ** 2) + (z - PARK_Z) ** 2) ** 0.5 < 14.0 + r:
+        bad.append("Cub circle")
+    if abs(z - 20.0) < 10.0 + r:
+        bad.append("strip")
+    if not inside and rect_gap(x, z, -22, -22, -10, -6) < r:
+        bad.append("hangar")
+    if rect_gap(x, z, 12, -10, 16, -6) < r or rect_gap(x, z, -11.2, -2, -4.8, 0) < r:
+        bad.append("shed/truck")
+    if not flat:
+        try:
+            road = json.load(open(os.path.join(ROOT, "data", "biome", city.lower().replace(" ", "_") + ".json")))["road"]
+            d = min(seg_dist(x, z, a[0], a[1], b[0], b[1]) for a, b in zip(road, road[1:]))
+            if d < (12.0 if tall_of(p) >= 1.2 else 5.0) + r:
+                bad.append("road corridor (%.0f m off)" % d)
+        except (OSError, KeyError):
+            pass
+    return bad
+
+
 def run_city(godot, city):
     home = "/tmp/vigmap_" + city.replace(" ", "_")
     shutil.rmtree(home, ignore_errors=True)
@@ -27,6 +80,7 @@ def run_city(godot, city):
         if l.startswith("VIGMAP|"):
             _, c, name, x, z, _yaw = l.split("|")
             if c == city:
+                rows = [r for r in rows if r["name"] != name]  # the boot field (Wichita) loads twice: keep the last
                 rows.append({"name": name, "x": float(x), "z": float(z)})
     return city, rows
 
@@ -98,13 +152,19 @@ def draw(template, city, rows, cfg):
     for i, r in enumerate(rows, 1):
         x, y = px(r["x"], r["z"])
         col = (40, 140, 70) if r["name"] in shared else (220, 110, 30)
+        bad = violations(cfg, city, r)
+        if bad:
+            d.ellipse([x - 17, y - 17, x + 17, y + 17], outline=(220, 0, 0), width=4)
         d.ellipse([x - 11, y - 11, x + 11, y + 11], fill=col + (235,), outline=(0, 0, 0))
         d.text((x - (4 if i < 10 else 8), y - 8), str(i), fill=(255, 255, 255), font=f)
-        d.text((int((X1 - X0) * S) + 12, ly), "%2d  %s  (%.1f, %.1f)" % (i, r["name"], r["x"], r["z"]), fill=col, font=f)
+        d.text((int((X1 - X0) * S) + 12, ly), "%2d  %s  (%.1f, %.1f)%s" % (i, r["name"], r["x"], r["z"], "  !" if bad else ""), fill=(200, 0, 0) if bad else col, font=f)
         ly += 20
+        if bad:
+            d.text((int((X1 - X0) * S) + 40, ly - 3), "breaks: " + ", ".join(bad), fill=(200, 0, 0), font=f)
+            ly += 17
     ly += 12
     for t in ["blue circle: the Cub's 14 m walk-around", "grey band: the strip (z 10 to 30)",
-              "pink band: 12 m road corridor", "green = shared kit, orange = this template", "grid: metres; x right, z down"]:
+              "pink band: 12 m road corridor", "green = shared kit, orange = this template", "red ring + ! = breaks a rule (listed)", "grid: metres; x right, z down"]:
         d.text((int((X1 - X0) * S) + 12, ly), t, fill=(70, 70, 70), font=f)
         ly += 18
     path = os.path.join(OUT, "map_%s_%s.png" % (template, city.replace(" ", "")))
@@ -127,16 +187,21 @@ def main():
         cities = list(cfg["cities"]) if a.cities == "all" else a.cities.split(",")
         data = collect(a.godot, cities)
         json.dump(data, open(jp, "w"), indent=1)
+    allbad = []
     with open(os.path.join(OUT, "placements.md"), "w") as f:
         for city in sorted(data):
-            f.write("## %s (%s)\n\n| # | prop | x | z |\n|---|---|---|---|\n" % (city, cfg["cities"].get(city, "?")))
+            f.write("## %s (%s)\n\n| # | prop | x | z | breaks |\n|---|---|---|---|---|\n" % (city, cfg["cities"].get(city, "?")))
             for i, r in enumerate(data[city], 1):
-                f.write("| %d | %s | %.1f | %.1f |\n" % (i, r["name"], r["x"], r["z"]))
+                bad = violations(cfg, city, r)
+                allbad.extend((city, r["name"], b) for b in bad)
+                f.write("| %d | %s | %.1f | %.1f | %s |\n" % (i, r["name"], r["x"], r["z"], ", ".join(bad)))
             f.write("\n")
     for tpl, city in REP.items():
         if city in data:
             print(draw(tpl, city, data[city], cfg))
     missing = [c for c in cfg["cities"] if c in data and not data[c]]
+    for c, n, b in allbad:
+        print("BREAKS %s %s: %s" % (c, n, b))
     print("vignette_map: %d cities, %d without placements %s" % (len(data), len(missing), missing))
     return 0
 

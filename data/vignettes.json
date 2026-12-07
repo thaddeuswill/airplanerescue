@@ -27,8 +27,8 @@
    {
     "name": "line_service",
     "at": [
-     -19.5,
-     1.5
+     -15.5,
+     3.5
     ],
     "r": 2.2,
     "parts": [
@@ -173,15 +173,16 @@
       ],
       "c": "#a58f5c"
      }
-    ]
+    ],
+    "pin": true
    }
   ],
   "valley": [
    {
     "name": "bay_15_sign",
     "at": [
-     -23.5,
-     -3.0
+     -16.5,
+     -6.2
     ],
     "r": 0.8,
     "parts": [
@@ -222,7 +223,8 @@
       ],
       "dy": 1.45
      }
-    ]
+    ],
+    "pin": true
    },
    {
     "name": "hangar_radio_crate",
@@ -293,8 +295,8 @@
    {
     "name": "slab_leaves",
     "at": [
-     -25.0,
-     -10.0
+     -23.0,
+     -8.0
     ],
     "r": 1.4,
     "parts": [
@@ -342,15 +344,16 @@
        0.1
       ]
      }
-    ]
+    ],
+    "pin": true
    }
   ],
   "ridge": [
    {
     "name": "limed_boulders_a",
     "at": [
-     46,
-     -26
+     36.0,
+     8.5
     ],
     "r": 1.4,
     "parts": [
@@ -378,13 +381,14 @@
       ],
       "c": "#ece9df"
      }
-    ]
+    ],
+    "pin": true
    },
    {
     "name": "limed_boulders_b",
     "at": [
-     58,
-     -22
+     52.0,
+     8.5
     ],
     "r": 1.4,
     "parts": [
@@ -412,7 +416,8 @@
       ],
       "c": "#ece9df"
      }
-    ]
+    ],
+    "pin": true
    },
    {
     "name": "log_stack",
@@ -723,8 +728,6 @@
   "farm": [
    {
     "name": "prop_gatepost",
-    "road": 0.88,
-    "side": 14.0,
     "r": 1.0,
     "parts": [
      {
@@ -800,13 +803,18 @@
       "c": "#2a2a2a"
      }
     ],
-    "face": "cub"
+    "face": "cub",
+    "at": [
+     -42.5,
+     -24.0
+    ],
+    "pin": true
    },
    {
     "name": "drums_and_tires",
     "at": [
-     52,
-     -34
+     21.0,
+     -12.0
     ],
     "r": 2.0,
     "parts": [
@@ -887,12 +895,11 @@
       "dy": 0.28,
       "c": "#1d1d1d"
      }
-    ]
+    ],
+    "pin": true
    },
    {
     "name": "wired_mailbox",
-    "road": 0.8,
-    "side": 14.0,
     "r": 0.8,
     "parts": [
      {
@@ -946,15 +953,17 @@
       "c": "#5a4a3a"
      }
     ],
-    "face": "cub"
+    "face": "cub",
+    "at": [
+     -44.0,
+     -28.5
+    ],
+    "pin": true
    }
   ],
   "scrub": [
    {
     "name": "cattle_guard",
-    "road": 0.93,
-    "side": 0.0,
-    "align": true,
     "flat": true,
     "r": 2.2,
     "parts": [
@@ -1049,13 +1058,19 @@
       ],
       "c": "#6e3b24"
      }
-    ]
+    ],
+    "at": [
+     -38.5,
+     -32.0
+    ],
+    "pin": true,
+    "align_road": true
    },
    {
     "name": "drum_dust",
     "at": [
-     -40,
-     -26
+     -24.5,
+     -12.0
     ],
     "r": 1.6,
     "parts": [
@@ -1107,7 +1122,8 @@
        0.4
       ]
      }
-    ]
+    ],
+    "pin": true
    },
    {
     "name": "pallet_crates",
@@ -1155,10 +1171,7 @@
   "pine": [
    {
     "name": "culvert",
-    "road": 0.55,
-    "side": 0.0,
     "flat": true,
-    "align": true,
     "r": 1.4,
     "parts": [
      {
@@ -1176,7 +1189,13 @@
       "c": "#8d9296",
       "tex": "galvanized_metal"
      }
-    ]
+    ],
+    "at": [
+     -45.5,
+     -42.0
+    ],
+    "pin": true,
+    "align_road": true
    },
    {
     "name": "mossy_boulders",
@@ -1296,8 +1315,8 @@
    {
     "name": "extinguisher_post",
     "at": [
-     22,
-     -30
+     16.5,
+     -8.5
     ],
     "r": 1.0,
     "parts": [
@@ -1340,15 +1359,16 @@
       ],
       "c": "#b59f6b"
      }
-    ]
+    ],
+    "pin": true
    }
   ],
   "alpine": [
    {
     "name": "snow_rail_fence",
     "at": [
-     30,
-     -30
+     18.0,
+     -10.5
     ],
     "r": 3.5,
     "parts": [
@@ -1450,7 +1470,8 @@
       "dy": 0.99,
       "c": "#f2f4f6"
      }
-    ]
+    ],
+    "pin": true
    },
    {
     "name": "threshold_cones_w",
@@ -1523,8 +1544,8 @@
    {
     "name": "tool_chest_tarp",
     "at": [
-     -8.0,
-     -8.5
+     -11.5,
+     -6.0
     ],
     "r": 1.4,
     "parts": [
@@ -1555,7 +1576,8 @@
       "yaw": 12,
       "c": "#7d8466"
      }
-    ]
+    ],
+    "pin": true
    }
   ]
  }

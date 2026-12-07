@@ -4387,7 +4387,7 @@ func _say(text: String) -> void:
 	msg.text = text
 	var long := text.length() > 70  # long messages wrap instead of running off both edges
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
-	msg.custom_minimum_size.x = 560.0 if long else 0.0
+	msg.custom_minimum_size.x = minf(560.0, get_viewport().get_visible_rect().size.x * 0.375) if long else 0.0  # 480 at 1280: its right edge stays left of the top-right squawk card
 	msg_time = 4.0 + text.length() / 40.0  # long run-up reports stay up long enough to read
 
 

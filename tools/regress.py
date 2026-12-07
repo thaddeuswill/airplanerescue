@@ -20,7 +20,7 @@ QUICK = [("plain1", []), ("plain2", []), ("allfaults", ["--all-faults"]), ("less
 def run(godot: str, name: str, flags: list) -> tuple:
     home = "/tmp/regress_" + name
     shutil.rmtree(home, ignore_errors=True)
-    env = dict(os.environ, XDG_DATA_HOME=home)
+    env = dict(os.environ, XDG_DATA_HOME=home, HOME=home)  # XDG_DATA_HOME is Linux; macOS takes user:// from $HOME, so parallel runs shared one save folder there
     log = os.path.join(ROOT, "logs", "regress_%s_%s.txt" % (name, datetime.date.today().isoformat()))
     try:
         out = subprocess.run([godot, "--headless", "--path", ROOT, "--", "--self-test"] + flags, env=env,

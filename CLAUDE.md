@@ -107,6 +107,10 @@ No new content before 1.0, only what `docs/V1_PLAN.md` lists: player-test fixes,
 
 W3 props, W4 nature, W5 toolbox drawers, W6 airport layouts, W7 3D supplies, W9 arrival framing and W10 place charm were built without his input and removed because they looked wrong. Each is redone one at a time. Before any visual or world change: ask Thad what he wants (what it should look like, where, how much), build only that, show it, and wait for his OK before the next. Don't batch, and don't hand a world change to an agent unprompted. Cost in tokens doesn't matter. Weather, the hidden clock and the environment sounds stay as built.
 
+## Picture first (Thad, 2026-12-07)
+
+Before you commit any change that can be seen in the game (a world prop or layout, a model, art, a sheet or the HUD), take a picture of it and show it to Thad. Use the project's own stills at 1280x720: `--vignette-shots`, `--cub-shots`, `--world-shots`, `--scene-shots`, `--shot` (they need a display, see above), and look at the picture yourself first. A change with no visible effect (data tables, tools, docs) needs no picture.
+
 ## Settled decisions (don't change without asking)
 
 - The Cub is a J-3 with a **C85-12 with a starter** (not the C-65), drum brakes with expander tubes.
